@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>بيتنا</title>
+<meta name="description" content="تطبيق مشترك لإدارة البيت: الالتزامات، المصاريف والميزانية، المهام والتسوق. يعمل بدون إنترنت ويتزامن عند الاتصال.">
+<meta name="theme-color" content="#c4402c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="بيتنا">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf5,#16110e);--card:light-dark(#fff,#221a16);--ink:light-dark(#2a1f1a,#f4ece5);--mute:light-dark(#7d6c62,#a9998d);--line:light-dark(#efe3d8,#382d27);--brand:light-dark(#c4402c,#b93a27);--brand2:light-dark(#a8321f,#8f2a1b);--teal:light-dark(#0d7377,#41b8ba);--tealbg:light-dark(#e3f4f3,#163332);--warnbg:light-dark(#fde9e5,#3a1d17);--chip:light-dark(#f6ede5,#2c231e);--gold:light-dark(#b7791f,#e3a948);--goldbg:light-dark(#fbf0db,#33281a)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.gut{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto}
+header{background:var(--brand);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:700 34px/1.05 "Reem Kufi","IBM Plex Sans Arabic",sans-serif;margin:0}
+.hbtns{display:flex;align-items:center;gap:6px}
+.syncpill{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;min-height:36px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.syncpill i{width:8px;height:8px;border-radius:50%;background:#7ee0c3;flex:none}
+.syncpill.wait i{background:#ffd23f}
+.syncpill.off i{background:#ffb4a6}
+.syncpill.spin i{animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.3}}
+.gear{background:rgba(255,255,255,.16);border:0;color:#fff;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;padding:0}
+.gear svg{width:20px;height:20px}
+.mrow{display:flex;justify-content:center;margin-top:14px}
+.mnav{display:flex;align-items:center;gap:4px;background:var(--brand2);border-radius:999px;padding:4px}
+.mnav button{background:none;border:0;color:#fff;width:40px;height:40px;border-radius:50%;font-size:20px}
+.mnav span{font-weight:600;min-width:7.5em;text-align:center;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.stat{background:rgba(255,255,255,.13);border-radius:14px;padding:10px 12px}
+.stat small{display:block;font-size:13px;opacity:.85}
+.stat b{display:block;font-size:19px;line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
+.budget{margin-top:14px;font-size:14px}
+.btrack{height:10px;background:rgba(255,255,255,.22);border-radius:6px;overflow:hidden;margin-top:6px}
+.btrack i{display:block;height:100%;background:#fff;border-radius:6px}
+.btrack.over i{background:#ffd23f}
+.budget button{background:none;border:0;color:#fff;text-decoration:underline;padding:4px 0;font-size:14px}
+main{padding-block:18px calc(110px + env(safe-area-inset-bottom,0px))}
+h2{font-size:19px;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2:first-child{margin-top:4px}
+h2 small{font-size:14px;color:var(--mute);font-weight:500}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);min-height:60px}
+.row:first-child{border-top:0}
+.row .main{flex:1;cursor:pointer}
+.row .t{font-weight:600}
+.row .s{font-size:13px;color:var(--mute)}
+.row .body{font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.amt{font-weight:700;white-space:nowrap;font-size:15px}
+.amt.in{color:var(--teal)}
+.chip{border:0;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;background:var(--chip);min-height:40px;white-space:nowrap}
+.chip.paid{background:var(--tealbg);color:var(--teal)}
+.chip.late{background:var(--warnbg);color:var(--brand)}
+.chip.pay{background:var(--brand);color:#fff}
+.chip.gold{background:var(--goldbg);color:var(--gold)}
+.tag{font-size:12px;font-weight:600;background:var(--goldbg);color:var(--gold);border-radius:6px;padding:1px 7px;margin-inline-start:6px;vertical-align:2px}
+.empty{padding:26px 18px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.bars .bar{padding:10px 14px;border-top:1px solid var(--line)}
+.bars .bar:first-child{border-top:0}
+.bars .lab{display:flex;justify-content:space-between;font-size:14px;gap:8px}
+.bars .tr{height:8px;background:var(--chip);border-radius:5px;margin-top:6px;overflow:hidden}
+.bars .tr i{display:block;height:100%;background:var(--brand);border-radius:5px}
+.day{font-size:13px;color:var(--mute);font-weight:600;margin:16px 4px 6px}
+.check{width:28px;height:28px;border-radius:8px;border:2px solid var(--mute);background:none;flex:none;display:grid;place-items:center;color:#fff;padding:0}
+.check.on{background:var(--teal);border-color:var(--teal)}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.x{background:none;border:0;color:var(--mute);min-width:44px;height:44px;border-radius:10px;font-size:14px}
+.x.armed{background:var(--warnbg);color:var(--brand);font-weight:600}
+.quick{display:flex;gap:8px;margin-bottom:12px}
+.quick input{flex:1;height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;font-size:16px}
+.quick button,.btn{height:48px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:600;padding:0 18px}
+.btn:disabled{opacity:.6}
+.ghost{background:var(--chip);color:var(--ink)}
+.linkbtn{background:none;border:0;color:var(--teal);font-weight:600;font-size:14px;padding:8px 0}
+.sub{margin-bottom:14px}
+.carcard{padding:16px;display:grid;gap:4px;cursor:pointer}
+.carcard .big{font:700 24px/1.15 "Reem Kufi","IBM Plex Sans Arabic",sans-serif}
+.kgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.kgrid div{background:var(--chip);border-radius:12px;padding:8px 12px}
+.kgrid small{display:block;font-size:13px;color:var(--mute)}
+.kgrid b{font-size:16px}
+.ai{padding:16px}
+.ai p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.aibtns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.aibtns button{border:0;border-radius:999px;padding:10px 16px;font-weight:600;background:var(--tealbg);color:var(--teal);min-height:44px}
+.ai textarea{width:100%;height:140px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px;font-size:14px;margin-top:10px;direction:rtl}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav button{background:none;border:0;padding:8px 2px 10px;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:58px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--brand);font-weight:700}
+.fab{position:fixed;left:max(5vw,18px,env(safe-area-inset-left,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(120,30,15,.35);z-index:6}
+.sheetbg{position:fixed;inset:0;background:rgba(20,10,5,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px max(5vw,18px) calc(20px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+.sheet h3{margin:0 0 14px;font-size:20px}
+.f{display:grid;gap:6px;margin-bottom:12px}
+.f label{font-size:14px;font-weight:600;color:var(--mute)}
+.f input,.f select{height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:16px;width:100%}
+.f textarea{min-height:110px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;font-size:16px;width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;min-height:40px;border-radius:9px;font-weight:600;font-size:14.5px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.acts{display:flex;gap:8px;margin-top:6px}
+.acts .btn{flex:1}
+.note{font-size:13px;color:var(--mute);text-align:center;margin-top:14px}
+.banner{background:var(--warnbg);color:var(--brand);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.code{font:700 30px/1.2 ui-monospace,Menlo,monospace;letter-spacing:6px;text-align:center;background:var(--chip);border-radius:14px;padding:14px;margin:6px 0 4px;direction:ltr}
+/* شاشة الدخول */
+#gate{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto}
+#gate .ghead{background:var(--brand);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 40px);padding-bottom:36px;text-align:center}
+#gate .ghead h1{font-size:44px}
+#gate .ghead p{margin:6px 0 0;opacity:.9}
+#gate .gbody{max-width:440px;margin:0 auto;padding-top:24px;padding-bottom:40px}
+#gate .err{background:var(--warnbg);color:var(--brand);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+#gate .ok{background:var(--tealbg);color:var(--teal);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+#gate .btn{width:100%}
+#gate .or{text-align:center;color:var(--mute);margin:18px 0 10px;font-size:14px}
+@media(max-width:380px){.stat b{font-size:16px}h1{font-size:28px}nav button{font-size:11px}.syncpill span{display:none}}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+</head>
+<body>
+<div id="gate" hidden></div>
+
+<div id="app" hidden>
+<header class="gut"><div class="wrap">
+  <div class="top"><h1>بيتنا</h1>
+    <div class="hbtns">
+      <button class="syncpill" id="syncPill" data-act="settings"><i></i><span id="syncTxt">…</span></button>
+      <button class="gear" data-act="settings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </div>
+  <div class="mrow"><div class="mnav"><button id="mprev" aria-label="الشهر السابق">›</button><span id="mlabel">—</span><button id="mnext" aria-label="الشهر التالي">‹</button></div></div>
+  <div class="stats">
+    <div class="stat"><small>المصاريف</small><b id="sOut">—</b></div>
+    <div class="stat"><small>الدخل</small><b id="sIn">—</b></div>
+    <div class="stat"><small>المتبقي</small><b id="sNet">—</b></div>
+  </div>
+  <div class="budget" id="budget"></div>
+</div></header>
+
+<main class="gut"><div class="wrap">
+  <div id="banner"></div>
+  <form class="quick" id="qShop" hidden><input id="qShopIn" placeholder="غرض للتسوق… مثلاً: طماطة" autocomplete="off"><button>أضف</button></form>
+  <form class="quick" id="qTask" hidden><input id="qTaskIn" placeholder="مهمة جديدة… مثلاً: تنظيف المطبخ" autocomplete="off"><button>أضف</button></form>
+  <div id="subBar"></div>
+  <form class="quick" id="qGen" hidden><input id="qGenIn" autocomplete="off"><button>أضف</button></form>
+  <div id="view"><div class="empty">جارٍ التحميل…</div></div>
+  <section id="aiBox" hidden>
+    <h2>اسأل الذكاء الاصطناعي</h2>
+    <div class="card ai">
+      <p>اختر سؤالاً، فيُنسخ مع ملخص بيانات البيت. افتح ChatGPT أو Claude أو Gemini والصق النص.</p>
+      <div class="aibtns">
+        <button data-act="ai" data-q="analyze">حلّل هذا الشهر</button>
+        <button data-act="ai" data-q="save">كيف نوفّر؟</button>
+        <button data-act="ai" data-q="plan">جهّزني للشهر القادم</button>
+      </div>
+      <form class="quick" id="aiForm" style="margin:0"><input id="aiQ" placeholder="سؤالك: هل نقدر نشتري غسالة الشهر الجاي؟" autocomplete="off"><button>انسخ</button></form>
+      <div id="copyOut"></div>
+    </div>
+  </section>
+</div></main>
+
+<button class="fab" id="fab" aria-label="إضافة">+</button>
+
+<nav><div class="wrap" id="tabs">
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الرئيسية</button>
+  <button data-tab="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 9.5v6M18 9.5v6"/></svg>المال</button>
+  <button data-tab="wife"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7a2 2 0 1 1 2-2c0 1-.6 1.5-2 2.6V9"/><path d="M12 9L2.8 15.6c-.8.6-.4 1.9.6 1.9h17.2c1 0 1.4-1.3.6-1.9z"/></svg>الزوجة</button>
+  <button data-tab="husb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 16v-4l2-5h12l2 5v4z"/><path d="M4 12h16"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>الزوج</button>
+  <button data-tab="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>المهام</button>
+</div></nav>
+</div>
+
+<div id="sheet"></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
