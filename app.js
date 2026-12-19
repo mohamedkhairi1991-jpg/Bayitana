@@ -22,7 +22,7 @@ const SEC={
 };
 const SUBS={wife:[['w-home','تدبير المنزل'],['w-laundry','الغسيل'],['w-clothes','الملابس']],husb:[['car','السيارة'],['h-repairs','التصليحات'],['h-notes','الملاحظات']]};
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
-const S={ob:[],tx:[],tasks:[],shop:[],items:[],profiles:[],settings:{},car:{},tab:'home',sub:{money:'ob',wife:'w-home',husb:'car'},month:ymOf(new Date()),loaded:0,canWrite:true,uid:null,names:{},asked:new Set()};
+const S={ob:[],tx:[],tasks:[],shop:[],req:[],items:[],profiles:[],reqList:'week',settings:{},car:{},tab:'home',sub:{money:'ob',wife:'w-home',husb:'car'},month:ymOf(new Date()),loaded:0,canWrite:true,uid:null,names:{},asked:new Set()};
 let db=null,user=null;
 const dlabel=s=>{const d=pd(s);return d.getDate()+' '+MONTHS[d.getMonth()]};
 const monthLabel=k=>{const d=pd(k+'-01');return MONTHS[d.getMonth()]+' '+d.getFullYear()};
@@ -80,6 +80,60 @@ function carAlerts(){
   for(const[f,n]of[['insurance','تجديد تأمين السيارة'],['inspection','السنوية والتسجيل']])if(c[f]){const d=daysTo(pd(c[f]));if(d<=30)a.push({t:n,s:rel(d)+' · '+dlabel(c[f]),late:d<0})}
   return a;
 }
+/* ---------- الطلبات: أسبوعية / شهرية / سنوية ---------- */
+const RL={week:{name:'أسبوعية',full:'طلبات الأسبوع',cat:'أكل وبقالة',reset:'تتصفّر كل سبت'},month:{name:'شهرية',full:'طلبات الشهر',cat:'أخرى',reset:'تتصفّر أول كل شهر'},year:{name:'سنوية',full:'طلبات السنة',cat:'أخرى',reset:'تتصفّر أول كل سنة'}};
+const RLK=['week','month','year'];
+// بداية الدورة الحالية: آخر سبت، أول الشهر، أول السنة
+function periodStart(l){const d=today();if(l==='week'){d.setDate(d.getDate()-((d.getDay()+1)%7))}else if(l==='month')d.setDate(1);else{d.setMonth(0,1)}return d.getTime()}
+const reqOf=l=>S.req.filter(r=>(r.list||'week')===l&&!r.archived);
+// تصفير تلقائي: المشترى من دورة سابقة يختفي، وغير المشترى يبقى للدورة الجاية
+let resetting=false;
+async function autoReset(){
+  if(resetting||!S.loaded)return;const todo=S.req.filter(r=>!r.archived&&r.done&&(r.doneAt||0)<periodStart(r.list||'week'));
+  if(!todo.length)return;resetting=true;
+  try{for(const r of todo)await db.collection('req').doc(r.id).update({archived:true})}finally{resetting=false}
+}
+function reqWidget(full){
+  const L=S.reqList,open=reqOf(L).filter(r=>!r.done).sort((a,b)=>(a.ts||0)-(b.ts||0)),bought=reqOf(L).filter(r=>r.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  const cnt=l=>reqOf(l).filter(r=>!r.done).length;
+  const row=r=>{const w=who(r.by);const sub=[r.qty,w&&w!=='أنت'?w:''].filter(Boolean).join(' · ');return`<div class="row${r.done?' done':''}"><button class="check${r.done?' on':''}" data-act="reqtoggle" data-id="${esc(r.id)}" aria-label="تم">${r.done?'✓':''}</button><div class="main" data-act="edit" data-kind="req" data-id="${esc(r.id)}"><div class="t">${esc(r.title)}</div>${sub?`<div class="s">${esc(sub)}</div>`:''}</div>${full?`<button class="x" data-act="del" data-kind="req" data-id="${esc(r.id)}">حذف</button>`:''}</div>`};
+  const lim=full?999:5,shown=open.slice(0,lim);
+  let h=`<div class="card reqw" id="reqW"><div class="seg">${RLK.map(l=>`<button type="button" data-act="reqtab" data-v="${l}" class="${l===L?'on':''}">${RL[l].name}${cnt(l)?`<small>${cnt(l)}</small>`:''}</button>`).join('')}</div>`;
+  h+=shown.length?shown.map(row).join(''):`<div class="empty" style="padding:16px">${bought.length?'كل الطلبات انشترت ✓':`ما أكو ${esc(RL[L].full)}. اكتب اللي تحتاجه تحت.`}</div>`;
+  if(open.length>lim)h+=`<div class="row" style="min-height:44px"><button class="linkbtn" data-act="go" data-tab="todo">+${open.length-lim} غيرها ‹</button></div>`;
+  if(full&&bought.length)h+=bought.map(row).join('');
+  if(bought.length)h+=`<div class="closebar"><span>انشترى ${bought.length}${open.length?` · باقي ${open.length}`:''}</span><button type="button" data-act="reqclose">خلصت · شكد كلفت؟</button></div>`;
+  h+=`<form id="reqForm" autocomplete="off"><input id="reqIn" placeholder="${L==='week'?'مثلاً: طماطة، خبز، دجاج':L==='month'?'مثلاً: منظفات، شامبو':'مثلاً: صوبة، بطانيات'}"><button>أضف</button></form>`;
+  h+=`<div class="hint">${esc(RL[L].reset)} أو لما تأشّرون إنها خلصت</div></div>`;
+  return h;
+}
+function reqCloseSheet(l,auto){
+  const bought=reqOf(l).filter(r=>r.done);if(!bought.length)return;
+  sheetKind='reqclose';sheetId=l;
+  showSheet(`<h3>${auto?'🎉 خلصت '+esc(RL[l].full)+'!':'تسجيل كلفة '+esc(RL[l].full)}</h3>
+  <p class="note" style="text-align:start;margin:0 0 12px">${bought.length} غرض: ${esc(bought.slice(0,8).map(r=>r.title).join('، '))}${bought.length>8?'…':''}</p>
+  ${fld('fAmt','شكد كلفتك؟ (دينار)','','inputmode="numeric" placeholder="45000"')}
+  <div class="f"><label for="fCat">التصنيف</label><select id="fCat">${opt(EXP,RL[l].cat)}</select></div>
+  <div class="acts"><button class="btn">سجّل وصفّر القائمة</button><button class="btn ghost" type="button" data-act="close">بعدين</button></div>
+  <div class="note">ينسجل كمصروف متغير، والأشياء اللي ما انشترت تبقى بالقائمة.</div>`,async()=>{
+    const a=num(g('#fAmt'));if(!a)return mark('#fAmt');const cat=g('#fCat');closeSheet();
+    let ref=null;
+    if(!await write(async()=>{ref=await db.collection('tx').add({type:'expense',amount:a,cat,date:ymd(new Date()),note:`${RL[l].full} · ${bought.length} غرض`,req:l,items:bought.map(r=>r.title),ts:Date.now(),by:S.uid||''})}))return;
+    for(const r of bought)await write(()=>db.collection('req').doc(r.id).update({archived:true,tx:ref.id}));
+    tell(`تم تسوّق ${RL[l].full} · ${fmt(a)} — ${me()}`);
+  });
+  setTimeout(()=>$('#fAmt')&&$('#fAmt').focus(),80);
+}
+async function reqToggle(r){
+  const nowDone=!r.done;
+  await write(()=>db.collection('req').doc(r.id).update({done:nowDone,doneAt:nowDone?Date.now():null}));
+  const l=r.list||'week';
+  if(nowDone&&!reqOf(l).some(x=>!x.done&&x.id!==r.id))setTimeout(()=>reqCloseSheet(l,true),250);
+}
+// نقل قائمة التسوق القديمة إلى الطلبات الأسبوعية (مرة وحدة)
+async function migrateShop(){
+  for(const t of S.shop){await db.collection('req').doc('shop-'+t.id).set({title:t.title,qty:t.qty||'',list:'week',done:!!t.done,doneAt:t.done?(t.dts||Date.now()):null,by:t.by||'',ts:t.ts||Date.now()});await db.collection('shop').doc(t.id).delete()}
+}
 function itemRow(i){
   const cfg=SEC[i.sec],st=+i.stage||0;
   const sub=[i.who&&('لـ '+i.who),i.size&&('مقاس '+i.size),+i.amount?fmt(i.amount):'',i.note].filter(Boolean).join(' · ');
@@ -102,13 +156,15 @@ function vDuties(){
 }
 function vHome(){
   const items=upcoming();
-  const tasksOpen=S.tasks.filter(t=>!t.done).length,shopOpen=S.shop.filter(t=>!t.done).length;
+  const tasksOpen=S.tasks.filter(t=>!t.done).length;
   let h='';
   // المصاريف الثابتة المستحقة قريباً
   const rows=items.map(({o,x,n})=>`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}${o.kind==='yearly'?'<span class="tag">سنوي</span>':''}</div><div class="s">${esc(rel(n))} · ${esc(fmt(o.amount))}</div></div>${obChip(o,x.k,x.d)}</div>`);
   if(rows.length)h+=`<h2>يستحق قريباً</h2><div class="card">${rows.join('')}</div>`;
   else if(!S.ob.length)h+=`<div class="card"><div class="empty"><b>ابدأ بإضافة مصاريفكم الثابتة</b>المولدة، الإيجار، الإنترنت، أقساط المدارس… وتظهر هنا قبل موعدها.<br><button class="linkbtn" data-act="new" data-kind="ob">+ أضف مصروف ثابت</button></div></div>`;
   else h+=`<div class="allgood">✓ لا شيء مستحق قريباً</div>`;
+  // الطلبات
+  h+=`<h2>الطلبات</h2>`+reqWidget(false);
   // واجباتي
   h+=vDuties();
   // المصاريف المتغيرة لهذا الشهر
@@ -119,7 +175,7 @@ function vHome(){
   if(vt.length>6)h+=`<div class="row" style="min-height:48px"><button class="linkbtn" data-act="go" data-tab="money">عرض الكل (${vt.length}) ‹</button></div>`;
   h+=`</div>`;
   // المهام والتسوق
-  const chips=[[tasksOpen,'مهام'],[shopOpen,'للتسوق']].filter(c=>c[0]>0);
+  const chips=[[tasksOpen,'مهام']].filter(c=>c[0]>0);
   if(chips.length)h+=`<div class="chips" style="margin-top:14px">${chips.map(([c,l])=>`<button class="hchip" data-act="go" data-tab="todo"><b>${c}</b> ${l}</button>`).join('')}</div>`;
   h+=`<button class="linkrow" data-act="aisheet"><span>✦ اسأل الذكاء الاصطناعي عن بيتكم</span><span class="go">‹</span></button>`;
   return h;
@@ -225,13 +281,12 @@ function listItems(arr,kind){
   return{open,done,row};
 }
 function vTodo(){
-  const T=listItems(S.tasks,'tasks'),P=listItems(S.shop,'shop');
-  let h=`<h2>قائمة التسوق <small>${P.open.length} غرض</small></h2><div class="card">`;
-  h+=P.open.length?P.open.map(P.row).join(''):`<div class="empty">القائمة فارغة. اكتب الغرض في الخانة فوق، ويظهر عند الاثنين عند المزامنة.</div>`;
-  h+=`</div>`;
-  if(P.done.length)h+=`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span style="color:var(--mute);font-size:14px">تم شراء ${P.done.length}</span><button class="linkbtn" data-act="clearshop">مسح المشترى</button></div><div class="card">${P.done.map(P.row).join('')}</div>`;
-  h+=`<h2>المهام <small>${T.open.length} مفتوحة</small></h2><div class="card">`;
-  h+=T.open.length?T.open.map(T.row).join(''):`<div class="empty">لا مهام مفتوحة. أضف مهمة من الخانة الثانية فوق، أو اضغط + لمهمة بموعد.</div>`;
+  const T=listItems(S.tasks,'tasks');
+  let h=`<h2 style="margin-top:4px">الطلبات</h2>`+reqWidget(true);
+  const spent=RLK.map(l=>{const m=txOf(S.month).filter(t=>t.req===l);return[l,m.reduce((a,t)=>a+(+t.amount||0),0),m.length]}).filter(x=>x[2]);
+  if(spent.length)h+=`<div class="day" style="margin-top:10px">كلفة الطلبات بـ ${esc(monthLabel(S.month))}: ${spent.map(([l,v,n])=>`${RL[l].name} ${fmt(v)}${n>1?` (${n} مرات)`:''}`).join(' · ')}</div>`;
+  h+=`<h2>المهام <small>${T.open.length} مفتوحة</small></h2><form class="quick" id="qTask2" style="margin-bottom:10px"><input id="qTaskIn2" placeholder="مهمة جديدة… مثلاً: تنظيف المطبخ" autocomplete="off"><button>أضف</button></form><div class="card">`;
+  h+=T.open.length?T.open.map(T.row).join(''):`<div class="empty">لا مهام مفتوحة.</div>`;
   h+=`</div>`;
   if(T.done.length)h+=`<h2>أُنجزت <small>${T.done.length}</small></h2><div class="card">${T.done.slice(0,15).map(T.row).join('')}</div>`;
   return h;
@@ -241,7 +296,7 @@ function render(){
   if(!db)return;
   header();
   for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('on',b.dataset.tab===S.tab);
-  $('#qTask').hidden=$('#qShop').hidden=S.tab!=='todo';
+  $('#qTask').hidden=true;
   const c=cur(),cfg=SEC[c];
   $('#qGen').hidden=!cfg;if(cfg)$('#qGenIn').placeholder=cfg.ph;
   const subs=SUBS[S.tab],sk=S.tab+':'+c;
@@ -254,7 +309,7 @@ function render(){
 }
 async function resolveNames(){
   if(!user)return;
-  const ids=new Set();for(const a of[S.tx,S.tasks,S.shop,S.items])for(const t of a)if(t.by&&t.by!==S.uid&&!S.names[t.by])ids.add(t.by);
+  const ids=new Set();for(const a of[S.tx,S.tasks,S.req,S.items])for(const t of a)if(t.by&&t.by!==S.uid&&!S.names[t.by])ids.add(t.by);
   if(!ids.size)return;
   try{const ps=await user.profiles([...ids]);let ch=0;for(const i of ids){const n=ps?.[i]?.name||'';if(n){S.names[i]=n.split(' ')[0];ch=1}}if(ch)render()}catch(e){}
 }
@@ -265,7 +320,7 @@ let sheetKind=null,sheetId=null,txType='expense',obKind='monthly';
 const guessCat=n=>{n=String(n||'');const m=[[/مولد/,'مولدة'],[/ايجار|إيجار|أجار|اجار/,'إيجار'],[/انترنت|إنترنت|نت\b|اشتراك نت|موبايل|رصيد|اتصال/,'اتصالات وإنترنت'],[/مدرس|جامع|روض|دروس/,'مدارس وتعليم'],[/كهرب|ماء|مي\b/,'كهرباء وماء'],[/سيار|بانزين|بنزين/,'السيارة'],[/قرض|سلف|قسط|اقساط|أقساط/,'أقساط']];for(const[r,c]of m)if(r.test(n))return c;return'أخرى'};
 const opt=(arr,v)=>arr.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('');
 const fld=(id,lab,val,attrs='')=>`<div class="f"><label for="${id}">${lab}</label><input id="${id}" value="${esc(val??'')}" ${attrs}></div>`;
-function srcOf(kind){return kind==='ob'?S.ob:kind==='tx'||kind==='car'?S.tx:kind==='tasks'?S.tasks:kind==='shop'?S.shop:S.items}
+function srcOf(kind){return kind==='ob'?S.ob:kind==='tx'||kind==='car'?S.tx:kind==='tasks'?S.tasks:kind==='shop'?S.shop:kind==='req'?S.req:S.items}
 function openSheet(kind,id){
   sheetKind=kind;sheetId=id||null;
   const it=id?srcOf(kind).find(x=>x.id===id)||{}:{};
@@ -292,6 +347,9 @@ function openSheet(kind,id){
     <div class="f" id="fDayW" ${obKind==='once'?'hidden':''}><label for="fDay">اليوم</label><input id="fDay" type="number" min="1" max="31" inputmode="numeric" value="${esc(it.day||1)}"></div></div>
     <div class="f" id="fDateW" ${obKind!=='once'?'hidden':''}><label for="fDate">تاريخ الاستحقاق</label><input id="fDate" type="date" value="${esc(it.date||ymd(new Date()))}"></div>
     <div class="f"><label for="fCat">التصنيف</label><select id="fCat">${opt(EXP,it.cat||'أخرى')}</select></div>`}
+  if(kind==='req'){const l=it.list||S.reqList;
+    h=`<h3>${id?'تعديل طلب':'طلب جديد'}</h3>${fld('fName','الطلب',it.title)}${fld('fQty','الكمية (اختياري)',it.qty,'placeholder="مثلاً: ٢ كيلو"')}
+    <div class="f"><label for="fList">القائمة</label><select id="fList">${RLK.map(k=>`<option value="${k}"${k===l?' selected':''}>${RL[k].name}</option>`).join('')}</select></div>`}
   if(kind==='tasks'||kind==='shop'){
     h=`<h3>${kind==='shop'?(id?'تعديل غرض':'غرض جديد'):(id?'تعديل مهمة':'مهمة جديدة')}</h3>
     ${fld('fName',kind==='shop'?'الغرض':'المهمة',it.title)}
@@ -330,6 +388,7 @@ async function saveSheet(){
     if(obKind==='once'){body.date=g('#fDate')||ymd(new Date());delete body.day;delete body.month}
     else if(obKind==='yearly'){body.day=day;body.month=+g('#fMon')||1;delete body.date}
     else{body.day=day;delete body.date;delete body.month;body.start=old.start||ymd(new Date())}}
+  if(kind==='req'){const n=g('#fName');if(!n)return mark('#fName');body={...old,title:n,qty:g('#fQty'),list:g('#fList')||'week'};if(!id){body.done=false}}
   if(kind==='tasks'||kind==='shop'){const n=g('#fName');if(!n)return mark('#fName');body={...old,title:n};if(kind==='shop')body.qty=g('#fQty');else body.due=g('#fDate')}
   if(SEC[kind]){const n=g('#fName');if(!n)return mark('#fName');col='items';body={...old,sec:kind,title:n,note:g('#fNote')};
     if($('#fWho'))body.who=g('#fWho');if($('#fSize'))body.size=g('#fSize');if($('#fAmt'))body.amount=num(g('#fAmt'));if($('#fStage'))body.stage=+g('#fStage')||0}
@@ -337,6 +396,7 @@ async function saveSheet(){
   if(!id){body.ts=Date.now();body.by=S.uid||''}
   closeSheet();
   await write(()=>id?db.collection(col).doc(id).set(body):db.collection(col).add(body));
+  if(!id&&kind==='req')tell(`${RL[body.list].full}: ${body.title} — ${me()}`);
   if(!id&&(kind==='shop'||kind==='tasks'))tell(kind==='shop'?`للتسوق: ${body.title} — ${me()}`:`مهمة جديدة: ${body.title} — ${me()}`);
   if(kind==='car'&&body.km){const c={...S.car};let ch=0;if(body.km>(+c.mileage||0)){c.mileage=body.km;ch=1}if(body.car==='تبديل زيت'&&body.km>=(+c.lastOilKm||0)){c.lastOilKm=body.km;ch=1}if(ch)await write(()=>db.doc('settings/car').set(c))}
 }
@@ -493,7 +553,8 @@ function dataSummary(){
     ملاحظات_تدبير_المنزل:it('w-home').filter(i=>!i.done).slice(0,15).map(i=>i.title+(i.note?': '+i.note.slice(0,80):'')),
     ملاحظات_البيت:it('h-notes').slice(0,15).map(i=>i.title+(i.note?': '+i.note.slice(0,80):'')),
     مهام_مفتوحة:S.tasks.filter(t=>!t.done).slice(0,20).map(t=>t.title),
-    أغراض_التسوق:S.shop.filter(t=>!t.done).length
+    طلبات_مفتوحة:Object.fromEntries(RLK.map(l=>[RL[l].name,reqOf(l).filter(r=>!r.done).map(r=>r.title)])),
+    كلفة_الطلبات_آخر_3_أشهر:Object.fromEntries(months.map(k=>[monthLabel(k),Object.fromEntries(RLK.map(l=>[RL[l].name,txOf(k).filter(t=>t.req===l).reduce((a,t)=>a+(+t.amount||0),0)]))]))
   };
 }
 const ASK={
@@ -534,6 +595,9 @@ document.addEventListener('click',async e=>{
   else if(a==='logout')logout(el);
   else if(a==='ai')copyPrompt(ASK[el.dataset.q]);
   else if(a==='aisheet')aiSheet();
+  else if(a==='reqtab'){S.reqList=el.dataset.v;render()}
+  else if(a==='reqtoggle'){const r=S.req.find(x=>x.id===el.dataset.id);if(r){el.disabled=true;await reqToggle(r)}}
+  else if(a==='reqclose')reqCloseSheet(S.reqList,false);
   else if(a==='role'){await write(()=>db.collection('profiles').doc(S.uid).set({role:el.dataset.v,name:Store.meta.myName||''}));if(sheetKind==='settings')setTimeout(paintSettings,60)}
   else if(a==='pushon'||a==='pushoff'||a==='pushtest')pushAct(a,el);
   else if(a==='calsheet')calSheet();
@@ -562,10 +626,18 @@ document.addEventListener('click',e=>{
   const s=e.target.closest('#txSeg button');if(s){txType=s.dataset.t;for(const b of s.parentNode.children)b.classList.toggle('on',b===s);$('#fCat').innerHTML=opt(txType==='income'?INC:EXP);$('#sForm h3').textContent=(sheetId?'تعديل ':'تسجيل ')+(txType==='income'?'دخل':'مصروف')}
   const o=e.target.closest('#obSeg button');if(o){obKind=o.dataset.k;for(const b of o.parentNode.children)b.classList.toggle('on',b===o);$('#fDayW').hidden=obKind==='once';$('#fDateW').hidden=obKind!=='once';$('#fMonW').hidden=obKind!=='yearly'}
 });
-$('#fab').onclick=()=>{const c=cur();if(c==='money')return addChooser();openSheet(S.tab==='todo'?'tasks':c==='car'?'car':SEC[c]?c:'tx')};
+$('#fab').onclick=()=>{const c=cur();if(c==='money')return addChooser();openSheet(S.tab==='todo'?'req':c==='car'?'car':SEC[c]?c:'tx')};
 $('#mprev').onclick=()=>{S.month=shiftMonth(S.month,-1);render()};
 $('#mnext').onclick=()=>{S.month=shiftMonth(S.month,1);render()};
-for(const[f,i,k]of[['#qTask','#qTaskIn','tasks'],['#qShop','#qShopIn','shop']])$(f).addEventListener('submit',async e=>{e.preventDefault();const v=$(i).value.trim();if(!v)return;$(i).value='';await write(()=>db.collection(k).add({title:v,done:false,ts:Date.now(),by:S.uid||''}));tell(k==='shop'?`للتسوق: ${v} — ${me()}`:`مهمة جديدة: ${v} — ${me()}`)});
+for(const[f,i,k]of[['#qTask','#qTaskIn','tasks']])$(f).addEventListener('submit',async e=>{e.preventDefault();const v=$(i).value.trim();if(!v)return;$(i).value='';await write(()=>db.collection(k).add({title:v,done:false,ts:Date.now(),by:S.uid||''}));tell(k==='shop'?`للتسوق: ${v} — ${me()}`:`مهمة جديدة: ${v} — ${me()}`)});
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='reqForm'){e.preventDefault();const i=$('#reqIn'),v=i.value.trim();if(!v)return;const l=S.reqList;await write(()=>db.collection('req').add({title:v,qty:'',list:l,done:false,ts:Date.now(),by:S.uid||''}));tell(`${RL[l].full}: ${v} — ${me()}`);setTimeout(()=>$('#reqIn')&&$('#reqIn').focus(),30)}
+  else if(e.target.id==='qTask2'){e.preventDefault();const i=$('#qTaskIn2'),v=i.value.trim();if(!v)return;await write(()=>db.collection('tasks').add({title:v,done:false,ts:Date.now(),by:S.uid||''}));tell(`مهمة جديدة: ${v} — ${me()}`);setTimeout(()=>$('#qTaskIn2')&&$('#qTaskIn2').focus(),30)}
+});
+// سحب القائمة يمين/يسار للتنقل بين أسبوعية وشهرية وسنوية
+let tx0=null;
+document.addEventListener('touchstart',e=>{const w=e.target.closest('#reqW');tx0=w&&!e.target.closest('input,button')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!tx0)return;const dx=e.changedTouches[0].clientX-tx0.x,dy=e.changedTouches[0].clientY-tx0.y;tx0=null;if(Math.abs(dx)<50||Math.abs(dy)>Math.abs(dx))return;const i=RLK.indexOf(S.reqList),n=dx<0?Math.max(0,i-1):Math.min(2,i+1);/* RTL: السحب لليسار يرجع للسابقة */if(n!==i){S.reqList=RLK[n];render()}},{passive:true});
 $('#qGen').addEventListener('submit',async e=>{e.preventDefault();const sec=cur();if(!SEC[sec])return;const v=$('#qGenIn').value.trim();if(!v)return;$('#qGenIn').value='';const b={sec,title:v,note:'',done:false,ts:Date.now(),by:S.uid||''};if(SEC[sec].stages)b.stage=0;await write(()=>db.collection('items').add(b))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetKind)closeSheet()});
 
@@ -625,8 +697,9 @@ function startApp(){
   if(started){render();return}started=true;
   db=Store.db;user=Store.user;S.uid=Store.meta.uid;
   Store.onStatus(paintSync);
-  const cols=['ob','tx','tasks','shop','items','profiles'];
-  for(const k of cols)db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));S.loaded=1;render()});
+  const cols=['ob','tx','tasks','shop','req','items','profiles'];
+  for(const k of cols)db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));S.loaded=1;render();if(k==='shop'&&S.shop.length)migrateShop();if(k==='req')autoReset()});
+  setInterval(autoReset,60*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoReset()});
   db.doc('settings/main').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};render()});
   db.doc('settings/car').onSnapshot(s=>{S.car=s.exists?{...s.data()}:{};render()});
   render();
