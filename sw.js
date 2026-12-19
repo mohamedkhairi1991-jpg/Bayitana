@@ -1,6 +1,6 @@
 /* بيتنا — يحفظ ملفات التطبيق على الجهاز حتى يفتح بدون إنترنت.
  * عند تعديل أي ملف من ملفات التطبيق: غيّر رقم VERSION حتى يحدّث الجهاز نسخته. */
-const VERSION = 'bayitana-v4';
+const VERSION = 'bayitana-v5';
 const FONT_CACHE = 'bayitana-fonts';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

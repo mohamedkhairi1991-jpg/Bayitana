@@ -47,16 +47,17 @@ const txOf=k=>S.tx.filter(t=>(t.date||'').slice(0,7)===k);
 function header(){
   $('#mlabel').textContent=monthLabel(S.month);
   let out=0,inn=0;for(const t of txOf(S.month)){if(t.type==='income')inn+=+t.amount||0;else out+=+t.amount||0}
-  $('#sOut').textContent=fmt(out);$('#sIn').textContent=fmt(inn);$('#sNet').textContent=fmt(inn-out);
+  const n=x=>Math.round(+x||0).toLocaleString('en-US');
+  $('#sOut').textContent=n(out);$('#sIn').textContent=n(inn);$('#sNet').innerHTML=`${esc(n(inn-out))}<u>د.ع</u>`;
   const b=+S.settings.budget||0,el=$('#budget');
-  if(b){const p=Math.min(100,out/b*100);el.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><span>صُرف ${Math.round(out/b*100)}% من ميزانية ${esc(fmt(b))}</span><button data-act="budget">تعديل</button></div><div class="btrack${out>b?' over':''}"><i style="width:${p}%"></i></div>`}
-  else el.innerHTML=`<button data-act="budget">حدّد ميزانية شهرية لتتابع الصرف</button>`;
+  if(b){const p=Math.min(100,out/b*100);el.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><span>صُرف ${Math.round(out/b*100)}% من الميزانية</span><span>${esc(n(b))}</span></div><div class="btrack${out>b?' over':''}"><i style="width:${p}%"></i></div>`}
+  else el.innerHTML='';
 }
 function catBars(tx){
   const m={};for(const t of tx)if(t.type!=='income')m[t.cat||'أخرى']=(m[t.cat||'أخرى']||0)+(+t.amount||0);
   const a=Object.entries(m).sort((x,y)=>y[1]-x[1]);if(!a.length)return'';
   const max=a[0][1];
-  return`<h2>أين ذهبت الفلوس <small>${esc(monthLabel(S.month))}</small></h2><div class="card bars">${a.map(([c,v])=>`<div class="bar"><div class="lab"><span>${esc(c)}</span><b>${esc(fmt(v))}</b></div><div class="tr"><i style="width:${v/max*100}%"></i></div></div>`).join('')}</div>`;
+  return`<h2>أين ذهبت الفلوس</h2><div class="card bars">${a.map(([c,v])=>`<div class="bar"><div class="lab"><span>${esc(c)}</span><b>${esc(fmt(v))}</b></div><div class="tr"><i style="width:${v/max*100}%"></i></div></div>`).join('')}</div>`;
 }
 function obChip(o,k,d){
   if(isPaid(o,k))return`<button class="chip paid" data-act="unpay" data-id="${esc(o.id)}" data-k="${esc(k)}">✓ مدفوع</button>`;
@@ -77,15 +78,18 @@ function carAlerts(){
 function vHome(){
   const items=upcoming(),ca=carAlerts();
   const tasksOpen=S.tasks.filter(t=>!t.done).length,shopOpen=S.shop.filter(t=>!t.done).length,rep=S.items.filter(i=>i.sec==='h-repairs'&&!i.done).length,laund=S.items.filter(i=>i.sec==='w-laundry'&&(+i.stage||0)<3).length;
-  let h=`<h2>يستحق قريباً <small>الشهري خلال ٧ أيام، السنوي خلال ٣٠</small></h2><div class="card">`;
-  const rows=items.map(({o,x,n})=>`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}${o.kind==='yearly'?'<span class="tag">سنوي</span>':''}</div><div class="s">${esc(rel(n))} · ${esc(dlabel(ymd(x.d)))}</div></div><span class="amt">${esc(fmt(o.amount))}</span>${obChip(o,x.k,x.d)}</div>`)
+  let h='';
+  const rows=items.map(({o,x,n})=>`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}${o.kind==='yearly'?'<span class="tag">سنوي</span>':''}</div><div class="s">${esc(rel(n))} · ${esc(fmt(o.amount))}</div></div>${obChip(o,x.k,x.d)}</div>`)
     .concat(ca.map(a=>`<div class="row"><div class="main" data-act="go" data-tab="husb" data-sub="car"><div class="t">${esc(a.t)}</div><div class="s">${esc(a.s)}</div></div><span class="chip ${a.late?'late':'gold'}" data-act="go" data-tab="husb" data-sub="car">السيارة</span></div>`));
-  h+=rows.length?rows.join(''):S.ob.length?`<div class="empty"><b>لا شيء مستحق قريباً</b>كل الالتزامات القريبة مدفوعة.</div>`:`<div class="empty"><b>أضف التزاماتكم الشهرية والسنوية</b>المولدة، الإيجار، الإنترنت، أقساط المدارس السنوية… وسيظهر هنا ما يستحق قريباً.<br><button class="linkbtn" data-act="new" data-kind="ob">+ أضف أول التزام</button></div>`;
-  h+=`</div><h2>في البيت</h2><div class="card">
-   <div class="row"><div class="main" data-act="go" data-tab="todo"><div class="t">${tasksOpen} مهام مفتوحة · ${shopOpen} أغراض للتسوق</div><div class="s">المهام وقائمة التسوق المشتركة</div></div></div>
-   <div class="row"><div class="main" data-act="go" data-tab="wife" data-sub="w-laundry"><div class="t">${laund} غسلات معلّقة</div><div class="s">قسم الزوجة</div></div></div>
-   <div class="row"><div class="main" data-act="go" data-tab="husb" data-sub="h-repairs"><div class="t">${rep} تصليحات معلّقة</div><div class="s">قسم الزوج</div></div></div></div>`;
-  h+=catBars(txOf(S.month))||`<h2>المصاريف</h2><div class="card"><div class="empty"><b>لا مصاريف مسجّلة في ${esc(monthLabel(S.month))}</b>اضغط + لتسجيل أول مصروف.</div></div>`;
+  if(rows.length)h+=`<h2>يستحق قريباً</h2><div class="card">${rows.join('')}</div>`;
+  else if(!S.ob.length)h+=`<div class="card"><div class="empty"><b>ابدأ بإضافة التزاماتكم</b>المولدة، الإيجار، الإنترنت، أقساط المدارس… وتظهر هنا قبل موعدها.<br><button class="linkbtn" data-act="new" data-kind="ob">+ أضف التزاماً</button></div></div>`;
+  else h+=`<div class="allgood">✓ لا شيء مستحق قريباً</div>`;
+  const chips=[[tasksOpen,'مهام','todo',''],[shopOpen,'للتسوق','todo',''],[laund,'غسيل','wife','w-laundry'],[rep,'تصليحات','husb','h-repairs']].filter(c=>c[0]>0);
+  if(chips.length)h+=`<h2>في البيت</h2><div class="chips">${chips.map(([c,l,t,sb])=>`<button class="hchip" data-act="go" data-tab="${t}"${sb?` data-sub="${sb}"`:''}><b>${c}</b> ${l}</button>`).join('')}</div>`;
+  const m={};for(const t of txOf(S.month))if(t.type!=='income')m[t.cat||'أخرى']=(m[t.cat||'أخرى']||0)+(+t.amount||0);
+  const top=Object.entries(m).sort((x,y)=>y[1]-x[1])[0];
+  if(top)h+=`<button class="linkrow" data-act="go" data-tab="money" data-sub="tx"><span>أكثر صرف: <b>${esc(top[0])}</b> · ${esc(fmt(top[1]))}</span><span class="go">‹</span></button>`;
+  h+=`<button class="linkrow" data-act="aisheet"><span>✦ اسأل الذكاء الاصطناعي عن بيتكم</span><span class="go">‹</span></button>`;
   return h;
 }
 function nextYearKey(o){const t=today();let k=t.getFullYear()+'-'+pad(+o.month||1);if(dueIn(k,+o.day||1)<t&&isPaid(o,k))k=(t.getFullYear()+1)+'-'+pad(+o.month||1);else if(dueIn(k,+o.day||1)<t&&daysTo(dueIn(k,+o.day||1))<-60)k=(t.getFullYear()+1)+'-'+pad(+o.month||1);return k}
@@ -94,7 +98,7 @@ function vOb(){
   if(!S.ob.length)return`<div class="card"><div class="empty"><b>لا توجد التزامات بعد</b>أضف الفواتير الشهرية والدفعات السنوية (كأقساط المدارس) مرة واحدة، وعند الدفع اضغط "دفعت".<br><button class="linkbtn" data-act="new" data-kind="ob">+ أضف التزاماً</button></div></div>`;
   const list=S.ob.map(o=>({o,x:occ(o,k)[0]})).filter(r=>r.x).sort((a,b)=>a.x.d-b.x.d);
   let tot=0,paid=0;for(const r of list){tot+=+r.o.amount||0;if(isPaid(r.o,r.x.k))paid+=+r.o.amount||0}
-  let h=`<h2>التزامات ${esc(monthLabel(k))} <small>دُفع ${esc(fmt(paid))} من ${esc(fmt(tot))}</small></h2><div class="card">`;
+  let h=`<h2>هذا الشهر <small>دُفع ${esc(fmt(paid))} من ${esc(fmt(tot))}</small></h2><div class="card">`;
   h+=list.length?list.map(({o,x})=>`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}${o.kind==='yearly'?'<span class="tag">سنوي</span>':''}</div><div class="s">${esc(obWhen(o))}${o.cat?' · '+esc(o.cat):''}</div></div><span class="amt">${esc(fmt(o.amount))}</span>${obChip(o,x.k,x.d)}</div>`).join(''):`<div class="empty">لا التزامات مستحقة في هذا الشهر.</div>`;
   h+=`</div>`;
   const yr=S.ob.filter(o=>o.kind==='yearly').sort((a,b)=>(+a.month-+b.month)||(+a.day-+b.day));
@@ -180,7 +184,7 @@ function render(){
   $('#qGen').hidden=!cfg;if(cfg)$('#qGenIn').placeholder=cfg.ph;
   const subs=SUBS[S.tab],sk=S.tab+':'+c;
   if(sk!==lastSub){lastSub=sk;$('#subBar').innerHTML=subs?`<div class="seg sub">${subs.map(([v,l])=>`<button data-act="sub" data-v="${v}" class="${v===c?'on':''}">${l}</button>`).join('')}</div>`:''}
-  $('#aiBox').hidden=S.tab!=='home';
+  $('#hero').hidden=S.tab!=='home';$('#mrow').hidden=!(S.tab==='home'||S.tab==='money');
   if(!S.loaded)return;
   const v=S.tab==='home'?vHome():S.tab==='todo'?vTodo():c==='ob'?vOb():c==='tx'?vTx():c==='car'?vCar():vItems(c);
   $('#view').innerHTML=v;
@@ -322,7 +326,7 @@ function syncLabel(st){
   if(st.state==='auth')return['سجّل الدخول','off'];
   if(st.state==='error')return[p?`لم يُرفع ${p}`:'خطأ بالمزامنة','off'];
   if(p)return[`${p} بانتظار`,'wait'];
-  return['متزامن','']
+  return['','']
 }
 function paintSync(st){
   const[t,c]=syncLabel(st);$('#syncTxt').textContent=t;$('#syncPill').className='syncpill '+c;
@@ -337,6 +341,8 @@ function paintSettings(){
   el.innerHTML=`<h3>الإعدادات</h3>
   <h2 style="margin-top:0">المزامنة</h2>
   <div class="card"><div class="row"><div class="main"><div class="t">${esc(stateTxt)}</div><div class="s">آخر مزامنة: ${esc(timeAgo(st.lastSync))}${st.pending?` · ${st.pending} تعديل بانتظار الرفع`:''}</div></div><button class="chip" type="button" data-act="syncnow">زامن الآن</button></div></div>
+  <h2>الميزانية الشهرية</h2>
+  <div class="card"><div class="row"><div class="main" data-act="budget"><div class="t">${+S.settings.budget?esc(fmt(S.settings.budget)):'غير محددة'}</div><div class="s">الحد الأعلى للمصاريف في الشهر</div></div><button class="chip" type="button" data-act="budget">${+S.settings.budget?'تعديل':'حدّد'}</button></div></div>
   <h2>رمز دعوة البيت</h2>
   <div class="card" style="padding:14px"><div class="code">${esc(h.code||'—')}</div><div class="note" style="margin-top:6px">زوجتك تنشئ حساباً بإيميلها، ثم تختار "عندي رمز دعوة" وتكتب هذا الرمز.</div>
   ${members.length?`<div class="note">أفراد البيت: ${esc(members.join('، '))}</div>`:''}</div>
@@ -377,6 +383,15 @@ const ASK={
   plan:'جهّز خطة للشهر القادم: كم يجب أن نخصص للالتزامات الشهرية والسنوية القادمة، ميزانية مقترحة لكل تصنيف بناءً على الصرف السابق، وما يجب الانتباه له في السيارة والبيت. لا تتجاوز 200 كلمة.'
 };
 const sysText='أنت مساعد مالي ومنزلي لزوجين في الموصل، العراق. العملة دينار عراقي. اكتب بالعربية المبسّطة بجمل قصيرة تناسب شاشة الهاتف. اعتمد فقط على الأرقام الموجودة في البيانات ولا تخترع أرقاماً، وإذا كانت البيانات قليلة قل ذلك بوضوح واقترح ما يجب تسجيله.';
+function aiSheet(){
+  sheetKind='ai';sheetId='ai';
+  showSheet(`<h3>اسأل الذكاء الاصطناعي</h3>
+  <p class="note" style="text-align:start;margin:0 0 12px">اختر سؤالاً فيُنسخ مع ملخص بيانات البيت، ثم الصقه في ChatGPT أو Claude أو Gemini.</p>
+  <div class="aiq"><button type="button" data-act="ai" data-q="analyze">حلّل هذا الشهر</button><button type="button" data-act="ai" data-q="save">كيف نوفّر؟</button><button type="button" data-act="ai" data-q="plan">جهّزني للشهر القادم</button></div>
+  <div class="f"><label for="aiQ">أو اكتب سؤالك</label><input id="aiQ" placeholder="هل نقدر نشتري غسالة الشهر الجاي؟" autocomplete="off"></div>
+  <div class="acts"><button class="btn">انسخ السؤال</button><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>
+  <div id="copyOut"></div>`,()=>{const q=$('#aiQ').value.trim();if(!q)return mark('#aiQ');copyPrompt('أجب عن سؤال أصحاب البيت بالاعتماد على بياناتهم، باختصار (لا يتجاوز 150 كلمة): '+q)});
+}
 async function copyPrompt(q){
   const txt=`${sysText}\n\nبيانات بيتنا:\n${JSON.stringify(dataSummary(),null,1)}\n\nالمطلوب: ${q}`;
   const box=$('#copyOut');
@@ -399,6 +414,7 @@ document.addEventListener('click',async e=>{
   else if(a==='syncnow'){Store.syncNow()}
   else if(a==='logout')logout(el);
   else if(a==='ai')copyPrompt(ASK[el.dataset.q]);
+  else if(a==='aisheet')aiSheet();
   else if(a==='pay'){el.disabled=true;await pay(el.dataset.id,el.dataset.k)}
   else if(a==='unpay'){el.disabled=true;await unpay(el.dataset.id,el.dataset.k)}
   else if(a==='budget')budget();
@@ -428,7 +444,6 @@ $('#mprev').onclick=()=>{S.month=shiftMonth(S.month,-1);render()};
 $('#mnext').onclick=()=>{S.month=shiftMonth(S.month,1);render()};
 for(const[f,i,k]of[['#qTask','#qTaskIn','tasks'],['#qShop','#qShopIn','shop']])$(f).addEventListener('submit',async e=>{e.preventDefault();const v=$(i).value.trim();if(!v)return;$(i).value='';await write(()=>db.collection(k).add({title:v,done:false,ts:Date.now(),by:S.uid||''}))});
 $('#qGen').addEventListener('submit',async e=>{e.preventDefault();const sec=cur();if(!SEC[sec])return;const v=$('#qGenIn').value.trim();if(!v)return;$('#qGenIn').value='';const b={sec,title:v,note:'',done:false,ts:Date.now(),by:S.uid||''};if(SEC[sec].stages)b.stage=0;await write(()=>db.collection('items').add(b))});
-$('#aiForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#aiQ').value.trim();if(!q)return;copyPrompt('أجب عن سؤال أصحاب البيت بالاعتماد على بياناتهم، باختصار (لا يتجاوز 150 كلمة): '+q)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetKind)closeSheet()});
 
 /* ---------- شاشة الدخول ---------- */

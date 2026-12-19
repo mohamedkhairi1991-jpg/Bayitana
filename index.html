@@ -27,11 +27,12 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .gut{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:760px;margin:0 auto}
-header{background:var(--brand);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:22px}
+header{background:var(--brand);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:14px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font:700 34px/1.05 "Reem Kufi","IBM Plex Sans Arabic",sans-serif;margin:0}
+h1{font:700 26px/1.1 "Reem Kufi","IBM Plex Sans Arabic",sans-serif;margin:0}
 .hbtns{display:flex;align-items:center;gap:6px}
-.syncpill{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;min-height:36px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.syncpill{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;min-height:36px;min-width:36px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.syncpill span:empty{display:none}
 .syncpill i{width:8px;height:8px;border-radius:50%;background:#7ee0c3;flex:none}
 .syncpill.wait i{background:#ffd23f}
 .syncpill.off i{background:#ffb4a6}
@@ -39,20 +40,27 @@ h1{font:700 34px/1.05 "Reem Kufi","IBM Plex Sans Arabic",sans-serif;margin:0}
 @keyframes pulse{to{opacity:.3}}
 .gear{background:rgba(255,255,255,.16);border:0;color:#fff;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;padding:0}
 .gear svg{width:20px;height:20px}
-.mrow{display:flex;justify-content:center;margin-top:14px}
-.mnav{display:flex;align-items:center;gap:4px;background:var(--brand2);border-radius:999px;padding:4px}
-.mnav button{background:none;border:0;color:#fff;width:40px;height:40px;border-radius:50%;font-size:20px}
-.mnav span{font-weight:600;min-width:7.5em;text-align:center;font-size:15px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
-.stat{background:rgba(255,255,255,.13);border-radius:14px;padding:10px 12px}
-.stat small{display:block;font-size:13px;opacity:.85}
-.stat b{display:block;font-size:19px;line-height:1.2;margin-top:2px;overflow-wrap:anywhere}
-.budget{margin-top:14px;font-size:14px}
+.mrow{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:8px}
+.mrow button{background:none;border:0;color:#fff;opacity:.85;width:40px;height:36px;border-radius:50%;font-size:20px}
+.mrow span{font-weight:600;min-width:7.5em;text-align:center;font-size:15px}
+.hero{text-align:center;margin-top:4px}
+.hero small{font-size:13px;opacity:.85}
+.hero .big{font:700 34px/1.15 "IBM Plex Sans Arabic",sans-serif;margin:2px 0 4px;direction:ltr}
+.hero .big u{text-decoration:none;font-size:15px;font-weight:600;opacity:.85;margin-inline-start:4px}
+.hsub{display:flex;justify-content:center;gap:18px;font-size:14px;opacity:.92}
+.hsub b{font-weight:700}
+.budget{margin-top:10px;font-size:13px;text-align:start}
 .btrack{height:10px;background:rgba(255,255,255,.22);border-radius:6px;overflow:hidden;margin-top:6px}
 .btrack i{display:block;height:100%;background:#fff;border-radius:6px}
 .btrack.over i{background:#ffd23f}
 .budget button{background:none;border:0;color:#fff;text-decoration:underline;padding:4px 0;font-size:14px}
-main{padding-block:18px calc(110px + env(safe-area-inset-bottom,0px))}
+main{padding-block:16px calc(120px + env(safe-area-inset-bottom,0px))}
+.allgood{background:var(--tealbg);color:var(--teal);border-radius:14px;padding:14px 16px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.hchip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;min-height:44px;font-size:15px;color:var(--ink)}
+.hchip b{color:var(--brand)}
+.linkrow{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-height:52px;font-size:15px;text-align:start;margin-top:12px}
+.linkrow .go{color:var(--mute)}
 h2{font-size:19px;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 h2:first-child{margin-top:4px}
 h2 small{font-size:14px;color:var(--mute);font-weight:500}
@@ -112,6 +120,8 @@ nav button.on{color:var(--brand);font-weight:700}
 .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px max(5vw,18px) calc(20px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
 .sheet h3{margin:0 0 14px;font-size:20px}
 .f{display:grid;gap:6px;margin-bottom:12px}
+.aiq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.aiq button{border:0;border-radius:999px;padding:10px 16px;font-weight:600;background:var(--tealbg);color:var(--teal);min-height:44px}
 .f label{font-size:14px;font-weight:600;color:var(--mute)}
 .f input,.f select{height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:16px;width:100%}
 .f textarea{min-height:110px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;font-size:16px;width:100%}
@@ -134,7 +144,7 @@ nav button.on{color:var(--brand);font-weight:700}
 #gate .ok{background:var(--tealbg);color:var(--teal);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
 #gate .btn{width:100%}
 #gate .or{text-align:center;color:var(--mute);margin:18px 0 10px;font-size:14px}
-@media(max-width:380px){.stat b{font-size:16px}h1{font-size:28px}nav button{font-size:11px}.syncpill span{display:none}}
+@media(max-width:380px){.hero .big{font-size:30px}nav button{font-size:11px}}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 </style>
 </head>
@@ -145,17 +155,17 @@ nav button.on{color:var(--brand);font-weight:700}
 <header class="gut"><div class="wrap">
   <div class="top"><h1>بيتنا</h1>
     <div class="hbtns">
-      <button class="syncpill" id="syncPill" data-act="settings"><i></i><span id="syncTxt">…</span></button>
+      <button class="syncpill" id="syncPill" data-act="settings" aria-label="حالة المزامنة"><i></i><span id="syncTxt"></span></button>
       <button class="gear" data-act="settings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </div>
-  <div class="mrow"><div class="mnav"><button id="mprev" aria-label="الشهر السابق">›</button><span id="mlabel">—</span><button id="mnext" aria-label="الشهر التالي">‹</button></div></div>
-  <div class="stats">
-    <div class="stat"><small>المصاريف</small><b id="sOut">—</b></div>
-    <div class="stat"><small>الدخل</small><b id="sIn">—</b></div>
-    <div class="stat"><small>المتبقي</small><b id="sNet">—</b></div>
+  <div class="mrow" id="mrow"><button id="mprev" aria-label="الشهر السابق">›</button><span id="mlabel">—</span><button id="mnext" aria-label="الشهر التالي">‹</button></div>
+  <div class="hero" id="hero">
+    <small>المتبقي هذا الشهر</small>
+    <div class="big" id="sNet">—</div>
+    <div class="hsub"><span>المصاريف <b id="sOut">—</b></span><span>الدخل <b id="sIn">—</b></span></div>
+    <div class="budget" id="budget"></div>
   </div>
-  <div class="budget" id="budget"></div>
 </div></header>
 
 <main class="gut"><div class="wrap">
@@ -165,19 +175,6 @@ nav button.on{color:var(--brand);font-weight:700}
   <div id="subBar"></div>
   <form class="quick" id="qGen" hidden><input id="qGenIn" autocomplete="off"><button>أضف</button></form>
   <div id="view"><div class="empty">جارٍ التحميل…</div></div>
-  <section id="aiBox" hidden>
-    <h2>اسأل الذكاء الاصطناعي</h2>
-    <div class="card ai">
-      <p>اختر سؤالاً، فيُنسخ مع ملخص بيانات البيت. افتح ChatGPT أو Claude أو Gemini والصق النص.</p>
-      <div class="aibtns">
-        <button data-act="ai" data-q="analyze">حلّل هذا الشهر</button>
-        <button data-act="ai" data-q="save">كيف نوفّر؟</button>
-        <button data-act="ai" data-q="plan">جهّزني للشهر القادم</button>
-      </div>
-      <form class="quick" id="aiForm" style="margin:0"><input id="aiQ" placeholder="سؤالك: هل نقدر نشتري غسالة الشهر الجاي؟" autocomplete="off"><button>انسخ</button></form>
-      <div id="copyOut"></div>
-    </div>
-  </section>
 </div></main>
 
 <button class="fab" id="fab" aria-label="إضافة">+</button>
@@ -193,10 +190,10 @@ nav button.on{color:var(--brand);font-weight:700}
 
 <div id="sheet"></div>
 
-<script src="config.js?v=4"></script>
-<script src="vendor/supabase.js?v=4"></script>
-<script src="store.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="vendor/supabase.js?v=5"></script>
+<script src="store.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}
 </script>
