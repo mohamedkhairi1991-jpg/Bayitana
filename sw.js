@@ -1,8 +1,9 @@
 /* بيتنا — يحفظ ملفات التطبيق على الجهاز حتى يفتح بدون إنترنت.
  * عند تعديل أي ملف من ملفات التطبيق: غيّر رقم VERSION حتى يحدّث الجهاز نسخته. */
-const VERSION = 'bayitana-v5';
+const V = '6'; // نفس الرقم المكتوب بعد ?v= في index.html
+const VERSION = 'bayitana-v' + V;
 const FONT_CACHE = 'bayitana-fonts';
-const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'app.js?v=' + V, 'store.js?v=' + V, 'config.js?v=' + V, 'vendor/supabase.js?v=' + V, 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -39,7 +40,7 @@ self.addEventListener('fetch', e => {
 
   // باقي الملفات: من الذاكرة فوراً، مع تحديث في الخلفية
   e.respondWith(caches.open(VERSION).then(async c => {
-    const hit = await c.match(req, { ignoreSearch: true });
+    const hit = await c.match(req); // مطابقة تامة مع ?v= حتى لا يُخدم ملف قديم
     const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
     return hit || net;
   }));
