@@ -433,29 +433,33 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetKind)closeShee
 
 /* ---------- شاشة الدخول ---------- */
 const gate=$('#gate');
-function gateShell(inner){gate.innerHTML=`<div class="ghead gut"><h1>بيتنا</h1><p>إدارة البيت، مشتركة بينكم وتعمل بدون إنترنت</p></div><div class="gbody gut">${inner}</div>`;gate.hidden=false;$('#app').hidden=true}
-function showAuth(msg,ok){
-  gateShell(`${msg?`<div class="${ok?'ok':'err'}">${esc(msg)}</div>`:''}
+function gateShell(inner){gate.innerHTML=`<div class="ghead gut"><h1>بيتنا</h1></div><div class="gbody gut">${inner}</div>`;gate.hidden=false;$('#app').hidden=true}
+function showAuth(msg,ok,em){
+  gateShell(`<div id="aMsg">${msg?`<div class="${ok?'ok':'err'}">${esc(msg)}</div>`:''}</div>
   <form id="authF" novalidate>
-   <div class="f"><label for="aEmail">البريد الإلكتروني</label><input id="aEmail" type="email" autocomplete="email" dir="ltr" required></div>
-   <div class="f"><label for="aPass">كلمة المرور</label><input id="aPass" type="password" autocomplete="current-password" dir="ltr" minlength="6" required></div>
-   <button class="btn" id="aIn">دخول</button>
+   <div class="f"><label for="aEmail">البريد الإلكتروني</label><input id="aEmail" name="email" type="email" autocomplete="username" dir="ltr" value="${esc(em||'')}"></div>
+   <div class="f"><label for="aPass">كلمة المرور (٦ أحرف على الأقل)</label><input id="aPass" name="password" type="password" autocomplete="current-password" dir="ltr"></div>
+   <button class="btn" type="submit" value="in">دخول</button>
    <div class="or">أول مرة؟</div>
-   <button class="btn ghost" type="button" id="aUp">إنشاء حساب جديد</button>
+   <button class="btn ghost" type="submit" value="up">إنشاء حساب جديد</button>
    <div class="note">الدخول أول مرة يحتاج إنترنت. بعدها يعمل التطبيق بدون إنترنت.</div>
   </form>`);
-  const go=async(up)=>{
-    const em=$('#aEmail').value.trim(),pw=$('#aPass').value;
-    if(!em)return mark('#aEmail');if(pw.length<6)return mark('#aPass');
-    for(const b of gate.querySelectorAll('button'))b.disabled=true;
+  const f=$('#authF'),say=(m,good)=>{$('#aMsg').innerHTML=`<div class="${good?'ok':'err'}">${esc(m)}</div>`;scrollTo(0,0)};
+  f.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const up=e.submitter&&e.submitter.value==='up';
+    const fd=new FormData(f),em=String(fd.get('email')||$('#aEmail').value||'').trim(),pw=String(fd.get('password')||$('#aPass').value||'');
+    if(!em||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){mark('#aEmail');return say('اكتب بريدك الإلكتروني بشكل صحيح.')}
+    if(pw.length<6){mark('#aPass');return say('كلمة المرور لازم تكون ٦ أحرف أو أكثر.')}
+    if(!navigator.onLine)return say('لا يوجد اتصال بالإنترنت. الدخول أول مرة يحتاج إنترنت.');
+    const btns=[...f.querySelectorAll('button')];btns.forEach(b=>b.disabled=true);
+    if(e.submitter)e.submitter.textContent=up?'جارٍ إنشاء الحساب…':'جارٍ الدخول…';
     try{
       const r=up?await Store.signUp(em,pw):await Store.signIn(em,pw);
-      if(r==='confirm')return showAuth('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ارجع هنا واضغط "دخول".',true);
+      if(r==='confirm')return showAuth('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ارجع هنا واضغط "دخول".',true,em);
       route(r);
-    }catch(e){showAuth(e.message||String(e));$('#aEmail').value=em}
-  };
-  $('#authF').addEventListener('submit',e=>{e.preventDefault();go(false)});
-  $('#aUp').onclick=()=>go(true);
+    }catch(err){showAuth(err.message||String(err),false,em)}
+  });
 }
 function showHousehold(msg){
   gateShell(`${msg?`<div class="err">${esc(msg)}</div>`:''}

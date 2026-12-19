@@ -208,6 +208,8 @@
     if (/Password should be at least/i.test(m)) return 'كلمة المرور قصيرة، استخدم ٦ أحرف على الأقل.';
     if (/invalid code/i.test(m)) return 'رمز الدعوة غير صحيح.';
     if (/already in another household/i.test(m)) return 'هذا الحساب منضم لبيت آخر.';
+    if (/not authorized|sending confirmation|sending.*email/i.test(m)) return 'تعذّر إرسال رسالة التأكيد إلى هذا البريد من الخادم. (' + m + ')';
+    if (/invalid format|validate email/i.test(m)) return 'صيغة البريد الإلكتروني غير صحيحة.';
     if (/rate limit/i.test(m)) return 'محاولات كثيرة، انتظر قليلاً ثم حاول.';
     if (/Failed to fetch|NetworkError|network/i.test(m)) return 'لا يوجد اتصال بالإنترنت. الدخول أول مرة يحتاج إنترنت.';
     return m;
