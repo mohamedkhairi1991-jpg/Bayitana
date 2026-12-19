@@ -434,31 +434,36 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetKind)closeShee
 /* ---------- شاشة الدخول ---------- */
 const gate=$('#gate');
 function gateShell(inner){gate.innerHTML=`<div class="ghead gut"><h1>بيتنا</h1></div><div class="gbody gut">${inner}</div>`;gate.hidden=false;$('#app').hidden=true}
-function showAuth(msg,ok,em){
-  gateShell(`<div id="aMsg">${msg?`<div class="${ok?'ok':'err'}">${esc(msg)}</div>`:''}</div>
-  <form id="authF" novalidate>
-   <div class="f"><label for="aEmail">البريد الإلكتروني</label><input id="aEmail" name="email" type="email" autocomplete="username" dir="ltr" value="${esc(em||'')}"></div>
-   <div class="f"><label for="aPass">كلمة المرور (٦ أحرف على الأقل)</label><input id="aPass" name="password" type="password" autocomplete="current-password" dir="ltr"></div>
-   <button class="btn" type="submit" value="in">دخول</button>
-   <div class="or">أول مرة؟</div>
-   <button class="btn ghost" type="submit" value="up">إنشاء حساب جديد</button>
-   <div class="note">الدخول أول مرة يحتاج إنترنت. بعدها يعمل التطبيق بدون إنترنت.</div>
-  </form>`);
+// mode: 'in' = دخول بحساب موجود، 'up' = إنشاء حساب جديد (شاشتان منفصلتان)
+function showAuth(msg,ok,em,mode='in'){
+  const up=mode==='up';
+  gateShell(`<h2 style="margin-top:0">${up?'إنشاء حساب جديد':'تسجيل الدخول'}</h2>
+  <div id="aMsg">${msg?`<div class="${ok?'ok':'err'}">${esc(msg)}</div>`:''}</div>
+  <form id="authF" novalidate autocomplete="${up?'off':'on'}">
+   <div class="f"><label for="aEmail">البريد الإلكتروني</label><input id="aEmail" name="${up?'bayitana-new-email':'email'}" type="email" inputmode="email" autocomplete="${up?'off':'username'}" autocapitalize="off" spellcheck="false" dir="ltr" value="${esc(em||'')}"></div>
+   <div class="f"><label for="aPass">${up?'اختر كلمة مرور (٦ أحرف على الأقل)':'كلمة المرور'}</label><input id="aPass" name="${up?'bayitana-new-password':'password'}" type="password" autocomplete="${up?'new-password':'current-password'}" dir="ltr"></div>
+   ${up?`<div class="f"><label for="aPass2">أعد كتابة كلمة المرور</label><input id="aPass2" type="password" autocomplete="new-password" dir="ltr"></div>`:''}
+   <button class="btn" type="submit" id="aGo">${up?'إنشاء الحساب':'دخول'}</button>
+  </form>
+  <div class="or">${up?'عندك حساب؟':'أول مرة؟'}</div>
+  <button class="btn ghost" type="button" id="aSwitch">${up?'تسجيل الدخول':'إنشاء حساب جديد'}</button>
+  <div class="note">الدخول أول مرة يحتاج إنترنت. بعدها يعمل التطبيق بدون إنترنت.</div>`);
   const f=$('#authF'),say=(m,good)=>{$('#aMsg').innerHTML=`<div class="${good?'ok':'err'}">${esc(m)}</div>`;scrollTo(0,0)};
+  $('#aSwitch').onclick=()=>showAuth('',false,'',up?'in':'up');
+  if(up)setTimeout(()=>$('#aEmail').focus(),50);
   f.addEventListener('submit',async e=>{
     e.preventDefault();
-    const up=e.submitter&&e.submitter.value==='up';
-    const fd=new FormData(f),em=String(fd.get('email')||$('#aEmail').value||'').trim(),pw=String(fd.get('password')||$('#aPass').value||'');
+    const em=$('#aEmail').value.trim(),pw=$('#aPass').value;
     if(!em||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){mark('#aEmail');return say('اكتب بريدك الإلكتروني بشكل صحيح.')}
     if(pw.length<6){mark('#aPass');return say('كلمة المرور لازم تكون ٦ أحرف أو أكثر.')}
+    if(up&&$('#aPass2').value!==pw){mark('#aPass2');return say('كلمتا المرور غير متطابقتين.')}
     if(!navigator.onLine)return say('لا يوجد اتصال بالإنترنت. الدخول أول مرة يحتاج إنترنت.');
-    const btns=[...f.querySelectorAll('button')];btns.forEach(b=>b.disabled=true);
-    if(e.submitter)e.submitter.textContent=up?'جارٍ إنشاء الحساب…':'جارٍ الدخول…';
+    const go=$('#aGo');go.disabled=$('#aSwitch').disabled=true;go.textContent=up?'جارٍ إنشاء الحساب…':'جارٍ الدخول…';
     try{
       const r=up?await Store.signUp(em,pw):await Store.signIn(em,pw);
-      if(r==='confirm')return showAuth('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ارجع هنا واضغط "دخول".',true,em);
+      if(r==='confirm')return showAuth('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ارجع هنا وسجّل الدخول.',true,em,'in');
       route(r);
-    }catch(err){showAuth(err.message||String(err),false,em)}
+    }catch(err){showAuth(err.message||String(err),false,em,mode)}
   });
 }
 function showHousehold(msg){
