@@ -1,0 +1,87 @@
+// بيتنا — الإشعارات
+// ١) التذكير اليومي: يستدعيه pg_cron كل يوم الساعة ٩ صباحاً بتوقيت بغداد مع الترويسة x-cron-secret
+// ٢) إشعار الطرف الآخر: يستدعيه التطبيق بجلسة المستخدم {events:["زينب دفعت ..."]}
+// ٣) تجربة: {test:true} يرسل إشعاراً تجريبياً لأجهزة المستخدم نفسه
+import webpush from "npm:web-push@3.6.7";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { dueReminders, baghdadToday } from "./logic.js";
+
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+
+let cfg: Record<string, string> | null = null;
+async function config() {
+  if (cfg) return cfg;
+  const { data } = await sb.from("app_config").select("key,value");
+  cfg = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
+  webpush.setVapidDetails("mailto:bayitana@users.noreply.github.com", cfg.vapid_public, cfg.vapid_private);
+  return cfg;
+}
+
+async function sendTo(subs: any[], payload: object) {
+  let sent = 0;
+  for (const s of subs) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 60 * 60 * 24 * 3, urgency: "high" });
+      sent++;
+    } catch (e: any) {
+      if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint);
+      else console.error("push failed", e?.statusCode, e?.body);
+    }
+  }
+  return sent;
+}
+
+async function daily(force = false) {
+  const t = baghdadToday();
+  const day = `${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}`;
+  const { data: hs } = await sb.from("households").select("id");
+  const report: any[] = [];
+  for (const h of hs || []) {
+    const { data: subs } = await sb.from("push_subs").select("*").eq("household_id", h.id);
+    if (!subs?.length) continue;
+    if (!force) { const { data: done } = await sb.from("notif_log").select("day").eq("household_id", h.id).eq("day", day).maybeSingle(); if (done) continue; }
+    const { data: rows } = await sb.from("records").select("col,id,data").eq("household_id", h.id).eq("deleted", false).in("col", ["ob", "settings"]);
+    const obs = (rows || []).filter((r) => r.col === "ob");
+    const car = (rows || []).find((r) => r.col === "settings" && r.id === "car")?.data || {};
+    const items = dueReminders(obs, car, t);
+    if (!items.length) { report.push({ h: h.id, items: 0 }); continue; }
+    const late = items.filter((i) => i.late).length;
+    const title = late ? `بيتنا · ${items.length} تذكير (${late} متأخر)` : `بيتنا · ${items.length === 1 ? "تذكير" : items.length + " تذكيرات"}`;
+    const sent = await sendTo(subs, { title, body: items.map((i) => "• " + i.text).join("\n"), tag: "daily-" + day, url: "./" });
+    if (sent) await sb.from("notif_log").upsert({ household_id: h.id, day });
+    report.push({ h: h.id, items: items.length, sent });
+  }
+  return report;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const c = await config();
+    const body = await req.json().catch(() => ({}));
+    if (req.headers.get("x-cron-secret")) {
+      if (req.headers.get("x-cron-secret") !== c.cron_secret) return json({ error: "forbidden" }, 403);
+      return json({ ok: true, report: await daily(!!body.force) });
+    }
+    // طلب من التطبيق: نتحقق من المستخدم
+    const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: u } = await sb.auth.getUser(jwt);
+    if (!u?.user) return json({ error: "not signed in" }, 401);
+    const { data: m } = await sb.from("members").select("household_id,name").eq("user_id", u.user.id).maybeSingle();
+    if (!m) return json({ error: "no household" }, 403);
+    if (body.test) {
+      const { data: subs } = await sb.from("push_subs").select("*").eq("user_id", u.user.id);
+      return json({ ok: true, sent: await sendTo(subs || [], { title: "بيتنا", body: "الإشعارات تعمل ✓", tag: "test", url: "./" }) });
+    }
+    const events = (Array.isArray(body.events) ? body.events : []).map((e: unknown) => String(e).slice(0, 160)).slice(0, 20);
+    if (!events.length) return json({ ok: true, sent: 0 });
+    const { data: subs } = await sb.from("push_subs").select("*").eq("household_id", m.household_id).neq("user_id", u.user.id);
+    const sent = await sendTo(subs || [], { title: "بيتنا", body: events.join("\n"), tag: "partner-" + Date.now(), url: "./" });
+    return json({ ok: true, sent });
+  } catch (e: any) {
+    console.error(e);
+    return json({ error: String(e?.message || e) }, 500);
+  }
+});

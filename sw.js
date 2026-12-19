@@ -1,6 +1,6 @@
 /* بيتنا — يحفظ ملفات التطبيق على الجهاز حتى يفتح بدون إنترنت.
  * عند تعديل أي ملف من ملفات التطبيق: غيّر رقم VERSION حتى يحدّث الجهاز نسخته. */
-const V = '6'; // نفس الرقم المكتوب بعد ?v= في index.html
+const V = '7'; // نفس الرقم المكتوب بعد ?v= في index.html
 const VERSION = 'bayitana-v' + V;
 const FONT_CACHE = 'bayitana-fonts';
 const SHELL = ['./', 'index.html', 'app.js?v=' + V, 'store.js?v=' + V, 'config.js?v=' + V, 'vendor/supabase.js?v=' + V, 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
@@ -43,5 +43,22 @@ self.addEventListener('fetch', e => {
     const hit = await c.match(req); // مطابقة تامة مع ?v= حتى لا يُخدم ملف قديم
     const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
     return hit || net;
+  }));
+});
+
+/* ---------- الإشعارات ---------- */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'بيتنا', {
+    body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, dir: 'rtl', lang: 'ar',
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    for (const w of ws) if ('focus' in w) return w.focus();
+    return self.clients.openWindow((e.notification.data && e.notification.data.url) || './');
   }));
 });

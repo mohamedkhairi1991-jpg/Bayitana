@@ -1,5 +1,7 @@
 // إعدادات الاتصال بـ Supabase. المفتاح هنا عام (publishable) ومحمي بقواعد الصلاحيات (RLS) في قاعدة البيانات.
 window.BAYITANA_CONFIG = {
   supabaseUrl: 'https://thnfewbzqrahzvehwnrv.supabase.co',
-  supabaseKey: 'sb_publishable_pzEnlYAt_1bzPHc6WXwJOQ_dGfUxWPR'
+  supabaseKey: 'sb_publishable_pzEnlYAt_1bzPHc6WXwJOQ_dGfUxWPR',
+  // المفتاح العام للإشعارات (Web Push / VAPID)
+  vapidPublic: 'BPhc-P2W3PS-0Po43xLlHDHMeHs3JY9Zp1OCLXA26n6vwzwRiIzjo06-rQQIrPirfi_6w8A0gxuVqpoZUjsxUfI'
 };

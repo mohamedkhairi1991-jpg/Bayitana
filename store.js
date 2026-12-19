@@ -153,6 +153,13 @@
         }
       }
 
+      // إشعارات للطرف الآخر (دفع، تسوق، مهام) بعد رفع التعديلات
+      if (meta.events && meta.events.length) {
+        const ev = meta.events.slice(0, 20);
+        const { error: ne } = await sb.functions.invoke('notify', { body: { events: ev.map(x => x.t) } });
+        if (!ne) meta.events = meta.events.slice(ev.length);
+      }
+
       // ٢) سحب تعديلات الطرف الآخر
       const since = meta.cursor ? new Date(Date.parse(meta.cursor) - 120000).toISOString() : '1970-01-01T00:00:00Z';
       let maxT = meta.cursor ? Date.parse(meta.cursor) : 0;
@@ -169,6 +176,8 @@
       if (Date.now() - lastMembers > 300000) {
         const { data: mem } = await sb.from('members').select('user_id,name').eq('household_id', hh);
         if (mem) { meta.names = {}; for (const m of mem) meta.names[m.user_id] = m.name || ''; meta.members = mem.length; lastMembers = Date.now(); }
+        const { data: hrow } = await sb.from('households').select('id,code,name,cal_token').eq('id', hh).maybeSingle();
+        if (hrow) meta.household = { id: hrow.id, code: hrow.code, name: hrow.name, cal_token: hrow.cal_token };
       }
 
       meta.lastSync = Date.now(); status.error = null;
@@ -216,7 +225,7 @@
   };
 
   async function loadHousehold(uid) {
-    const { data, error } = await sb.from('members').select('household_id,name,households(id,code,name)').eq('user_id', uid).maybeSingle();
+    const { data, error } = await sb.from('members').select('household_id,name,households(id,code,name,cal_token)').eq('user_id', uid).maybeSingle();
     if (error) throw error;
     return data && data.households ? { ...data.households, myName: data.name } : null;
   }
@@ -258,7 +267,7 @@
       await adoptUser(session.user);
       try {
         const h = await loadHousehold(session.user.id);
-        if (h) { meta.household = { id: h.id, code: h.code, name: h.name }; meta.myName = h.myName; await persistNow(); scheduleSync(100); return 'ready'; }
+        if (h) { meta.household = { id: h.id, code: h.code, name: h.name, cal_token: h.cal_token }; meta.myName = h.myName; await persistNow(); scheduleSync(100); return 'ready'; }
       } catch (e) { console.warn(e); }
       await persistNow();
       return 'household';
@@ -269,7 +278,7 @@
       if (error) throw new Error(errMsg(error));
       await adoptUser(data.user);
       const h = await loadHousehold(data.user.id).catch(() => null);
-      if (h) { meta.household = { id: h.id, code: h.code, name: h.name }; meta.myName = h.myName; await persistNow(); scheduleSync(100); return 'ready'; }
+      if (h) { meta.household = { id: h.id, code: h.code, name: h.name, cal_token: h.cal_token }; meta.myName = h.myName; await persistNow(); scheduleSync(100); return 'ready'; }
       await persistNow(); return 'household';
     },
 
@@ -285,20 +294,66 @@
     async createHousehold(myName) {
       const { data, error } = await sb.rpc('create_household', { p_member_name: myName });
       if (error) throw new Error(errMsg(error));
-      meta.household = { id: data.id, code: data.code, name: data.name }; meta.myName = myName;
+      meta.household = { id: data.id, code: data.code, name: data.name, cal_token: data.cal_token }; meta.myName = myName;
       lastMembers = 0; await persistNow(); scheduleSync(100); return 'ready';
     },
 
     async joinHousehold(code, myName) {
       const { data, error } = await sb.rpc('join_household', { p_code: code, p_member_name: myName });
       if (error) throw new Error(errMsg(error));
-      meta.household = { id: data.id, code: data.code, name: data.name }; meta.myName = myName;
+      meta.household = { id: data.id, code: data.code, name: data.name, cal_token: data.cal_token }; meta.myName = myName;
       lastMembers = 0; await persistNow(); scheduleSync(100); return 'ready';
     },
 
     async signOut() {
       try { await sb.auth.signOut(); } catch (e) { }
       await wipeLocal();
+    },
+
+    // إشعار للطرف الآخر يُرسل مع المزامنة القادمة (حتى لو التعديل صار بدون نت)
+    notifyPartner(text) {
+      if (!text || !meta.household) return;
+      meta.events = (meta.events || []).filter(x => Date.now() - x.at < 2 * 864e5);
+      meta.events.push({ t: String(text).slice(0, 160), at: Date.now() });
+      persistSoon(); scheduleSync(1500);
+    },
+
+    calendarUrl() {
+      const t = meta.household && meta.household.cal_token;
+      return t ? CFG.supabaseUrl + '/functions/v1/calendar?t=' + t : null;
+    },
+
+    async pushState() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported';
+      if (Notification.permission === 'denied') return 'denied';
+      try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); return sub && meta.push ? 'on' : 'off'; } catch (e) { return 'off'; }
+    },
+
+    async enablePush() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) throw new Error('unsupported');
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') throw new Error('denied');
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const b = atob(CFG.vapidPublic.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - CFG.vapidPublic.length % 4) % 4));
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(b, c => c.charCodeAt(0)) });
+      }
+      const j = sub.toJSON();
+      const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, household_id: meta.household.id, user_id: meta.uid, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
+      if (error) throw new Error(errMsg(error));
+      meta.push = true; await persistNow();
+    },
+
+    async disablePush() {
+      try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } } catch (e) { }
+      meta.push = false; await persistNow();
+    },
+
+    async testPush() {
+      const { data, error } = await sb.functions.invoke('notify', { body: { test: true } });
+      if (error) throw new Error(errMsg(error));
+      return data && data.sent;
     },
 
     errMsg

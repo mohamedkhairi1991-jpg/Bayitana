@@ -33,6 +33,8 @@ const daysTo=d=>Math.round((d-today())/864e5);
 const rel=n=>n===0?'اليوم':n===1?'غداً':n===-1?'متأخر يوم':n<0?`متأخر ${-n} يوم`:n===2?'بعد يومين':`بعد ${n} يوم`;
 const who=id=>id?(id===S.uid?'أنت':(S.names[id]||'')):'';
 const cur=()=>S.tab in SUBS?S.sub[S.tab]:S.tab;
+const me=()=>(window.Store&&Store.meta.myName)||'';
+const tell=t=>{try{Store.notifyPartner(t)}catch(e){}};
 
 const occ=(o,k)=>{
   if(o.kind==='once')return o.date&&o.date.slice(0,7)===k?[{d:pd(o.date),k:'once'}]:[];
@@ -273,6 +275,7 @@ async function saveSheet(){
   if(!id){body.ts=Date.now();body.by=S.uid||''}
   closeSheet();
   await write(()=>id?db.collection(col).doc(id).set(body):db.collection(col).add(body));
+  if(!id&&(kind==='shop'||kind==='tasks'))tell(kind==='shop'?`للتسوق: ${body.title} — ${me()}`:`مهمة جديدة: ${body.title} — ${me()}`);
   if(kind==='car'&&body.km){const c={...S.car};let ch=0;if(body.km>(+c.mileage||0)){c.mileage=body.km;ch=1}if(body.car==='تبديل زيت'&&body.km>=(+c.lastOilKm||0)){c.lastOilKm=body.km;ch=1}if(ch)await write(()=>db.doc('settings/car').set(c))}
 }
 function carProfile(){
@@ -298,6 +301,7 @@ async function pay(id,k){
   const o=S.ob.find(x=>x.id===id);if(!o)return;let ref=null;
   if(!await write(async()=>{ref=await db.collection('tx').add({type:'expense',amount:+o.amount||0,cat:o.cat||'أخرى',date:ymd(new Date()),note:o.name,ob:id,ts:Date.now(),by:S.uid||''})}))return;
   await write(()=>db.collection('ob').doc(id).update({paid:{[k]:ref.id}}));
+  tell(`دُفع ${o.name} · ${fmt(o.amount)} — ${me()}`);
 }
 async function unpay(id,k){
   const o=S.ob.find(x=>x.id===id);if(!o)return;const tid=o.paid&&o.paid[k];
@@ -341,6 +345,11 @@ function paintSettings(){
   el.innerHTML=`<h3>الإعدادات</h3>
   <h2 style="margin-top:0">المزامنة</h2>
   <div class="card"><div class="row"><div class="main"><div class="t">${esc(stateTxt)}</div><div class="s">آخر مزامنة: ${esc(timeAgo(st.lastSync))}${st.pending?` · ${st.pending} تعديل بانتظار الرفع`:''}</div></div><button class="chip" type="button" data-act="syncnow">زامن الآن</button></div></div>
+  <h2>التنبيهات</h2>
+  <div class="card">
+   <div class="row"><div class="main"><div class="t">إشعارات الموبايل</div><div class="s" id="pushS">…</div></div><span id="pushB"></span></div>
+   <div class="row"><div class="main" data-act="calsheet"><div class="t">تقويم الموبايل <span class="tag">بدون نت</span></div><div class="s">كل التزام يصير موعد بتقويمك ويرن قبله بيوم ويوم الاستحقاق، الساعة ٩ الصبح.</div></div><button class="chip" type="button" data-act="calsheet">إضافة</button></div>
+  </div>
   <h2>الميزانية الشهرية</h2>
   <div class="card"><div class="row"><div class="main" data-act="budget"><div class="t">${+S.settings.budget?esc(fmt(S.settings.budget)):'غير محددة'}</div><div class="s">الحد الأعلى للمصاريف في الشهر</div></div><button class="chip" type="button" data-act="budget">${+S.settings.budget?'تعديل':'حدّد'}</button></div></div>
   <h2>رمز دعوة البيت</h2>
@@ -349,6 +358,52 @@ function paintSettings(){
   <h2>الحساب</h2>
   <div class="card"><div class="row"><div class="main"><div class="t">${esc(m.myName||'')}</div><div class="s" style="direction:ltr;text-align:right">${esc(m.email||'')}</div></div><button class="x" type="button" data-act="logout">خروج</button></div></div>
   <div class="acts" style="margin-top:16px"><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>`;
+  paintPush();
+}
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+async function paintPush(){
+  const sEl=$('#pushS'),bEl=$('#pushB');if(!sEl)return;
+  const st=await Store.pushState();
+  let t='',b='';
+  if(st==='unsupported')t=isIOS()&&!standalone()?'على الآيفون: أضف التطبيق للشاشة الرئيسية (زر المشاركة ← إضافة إلى الشاشة الرئيسية) وافتحه من الأيقونة، بعدها فعّل الإشعارات من هنا.':'هذا المتصفح ما يدعم الإشعارات. جرّب Chrome على الأندرويد.';
+  else if(st==='denied')t='الإشعارات مرفوضة. فعّلها من إعدادات الموبايل لهذا التطبيق ثم ارجع هنا.';
+  else if(st==='on'){t='مفعّلة: تذكير يومي الساعة ٩ الصبح، وإشعار لما الطرف الثاني يدفع أو يضيف للتسوق. تحتاج نت حتى توصل.';b='<button class="chip" type="button" data-act="pushtest">تجربة</button> <button class="x" type="button" data-act="pushoff">إيقاف</button>'}
+  else{t='تذكير يومي بالالتزامات، وإشعار لما الطرف الثاني يدفع أو يضيف.';b='<button class="chip pay" type="button" data-act="pushon">فعّل</button>'}
+  sEl.textContent=t;bEl.innerHTML=b;
+}
+async function pushAct(a,el){
+  const sEl=$('#pushS');el.disabled=true;
+  try{
+    if(a==='pushon'){if(!navigator.onLine)throw new Error('تحتاج إنترنت حتى تفعّل الإشعارات.');await Store.enablePush();await paintPush();try{await Store.testPush()}catch(e){}}
+    else if(a==='pushoff'){await Store.disablePush();await paintPush()}
+    else if(a==='pushtest'){const n=await Store.testPush();sEl.textContent=n?'انرسل إشعار تجريبي، لازم يوصلك هسه.':'ما لكيت هذا الجهاز بالاشتراكات، اضغط إيقاف ثم فعّل من جديد.'}
+  }catch(e){
+    const m=e.message||String(e);
+    sEl.textContent=m==='denied'?'ما تم السماح بالإشعارات. إذا ضغطت "رفض" بالغلط، فعّلها من إعدادات الموبايل.':m==='unsupported'?'هذا الجهاز ما يدعم الإشعارات هنا.':m;
+  }finally{if(el.isConnected)el.disabled=false}
+}
+function calSheet(){
+  const url=Store.calendarUrl();
+  sheetKind='cal';sheetId='cal';
+  if(!url){showSheet(`<h3>تقويم الموبايل</h3><p class="note" style="text-align:start">لازم تتزامن مرة وحدة بالنت أولاً. افتح التطبيق وانت متصل وجرّب مرة ثانية.</p><div class="acts"><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>`);return}
+  const web=url.replace(/^https:/,'webcal:');
+  showSheet(`<h3>الالتزامات بتقويم الموبايل</h3>
+  <p class="note" style="text-align:start;margin:0 0 6px">كل التزام يصير موعد يتكرر (شهري أو سنوي)، ويرن الساعة ٩ الصبح قبله بيوم ويوم الاستحقاق (والسنوي قبله بأسبوع هم). التنبيهات تشتغل <b>بدون نت</b>، والتقويم يتحدث من يتوفر النت، وتنشال منه الأشهر المدفوعة.</p>
+  <h2>آيفون</h2>
+  <a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(web)}">اشترك بالتقويم</a>
+  <p class="note" style="text-align:start">اضغط الزر ← "اشتراك". <b>مهم:</b> بصفحة الاشتراك طفّي خيار <b>"إزالة التنبيهات" (Remove Alerts)</b> حتى يرن التقويم.</p>
+  <h2>أندرويد (Google Calendar)</h2>
+  <button class="btn ghost" type="button" data-act="calcopy" style="width:100%">انسخ رابط التقويم</button>
+  <p class="note" style="text-align:start">افتح calendar.google.com من متصفح (اختر "إصدار سطح المكتب" إذا بالموبايل) ← جنب "تقاويم أخرى" اضغط <b>+</b> ← <b>من عنوان URL</b> ← الصق الرابط. بعدها بتطبيق Google Calendar: الإعدادات ← تقويم <b>بيتنا</b> ← فعّل المزامنة واختر الإشعارات. Google ممكن يتأخر ساعات بتحديث التقويم.</p>
+  <div id="calOut"></div>
+  <p class="note">لا تشارك هذا الرابط إلا ويا أهل البيت.</p>
+  <div class="acts"><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>`);
+}
+async function calCopy(){
+  const url=Store.calendarUrl(),box=$('#calOut');
+  try{await navigator.clipboard.writeText(url);box.innerHTML='<div class="allgood" style="margin-top:8px">✓ تم نسخ الرابط</div>'}
+  catch(e){box.innerHTML='<textarea readonly id="calTa" style="width:100%;height:90px;direction:ltr;margin-top:8px"></textarea>';$('#calTa').value=url;$('#calTa').select()}
 }
 async function logout(el){
   if(Store.status.pending&&!el.classList.contains('armed2')){el.classList.add('armed','armed2');el.textContent='في تعديلات ما انرفعت! اضغط للتأكيد';return}
@@ -415,6 +470,9 @@ document.addEventListener('click',async e=>{
   else if(a==='logout')logout(el);
   else if(a==='ai')copyPrompt(ASK[el.dataset.q]);
   else if(a==='aisheet')aiSheet();
+  else if(a==='pushon'||a==='pushoff'||a==='pushtest')pushAct(a,el);
+  else if(a==='calsheet')calSheet();
+  else if(a==='calcopy')calCopy();
   else if(a==='pay'){el.disabled=true;await pay(el.dataset.id,el.dataset.k)}
   else if(a==='unpay'){el.disabled=true;await unpay(el.dataset.id,el.dataset.k)}
   else if(a==='budget')budget();
@@ -442,7 +500,7 @@ document.addEventListener('click',e=>{
 $('#fab').onclick=()=>{const c=cur();openSheet(S.tab==='todo'?'tasks':c==='ob'?'ob':c==='car'?'car':SEC[c]?c:'tx')};
 $('#mprev').onclick=()=>{S.month=shiftMonth(S.month,-1);render()};
 $('#mnext').onclick=()=>{S.month=shiftMonth(S.month,1);render()};
-for(const[f,i,k]of[['#qTask','#qTaskIn','tasks'],['#qShop','#qShopIn','shop']])$(f).addEventListener('submit',async e=>{e.preventDefault();const v=$(i).value.trim();if(!v)return;$(i).value='';await write(()=>db.collection(k).add({title:v,done:false,ts:Date.now(),by:S.uid||''}))});
+for(const[f,i,k]of[['#qTask','#qTaskIn','tasks'],['#qShop','#qShopIn','shop']])$(f).addEventListener('submit',async e=>{e.preventDefault();const v=$(i).value.trim();if(!v)return;$(i).value='';await write(()=>db.collection(k).add({title:v,done:false,ts:Date.now(),by:S.uid||''}));tell(k==='shop'?`للتسوق: ${v} — ${me()}`:`مهمة جديدة: ${v} — ${me()}`)});
 $('#qGen').addEventListener('submit',async e=>{e.preventDefault();const sec=cur();if(!SEC[sec])return;const v=$('#qGenIn').value.trim();if(!v)return;$('#qGenIn').value='';const b={sec,title:v,note:'',done:false,ts:Date.now(),by:S.uid||''};if(SEC[sec].stages)b.stage=0;await write(()=>db.collection('items').add(b))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetKind)closeSheet()});
 
