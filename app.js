@@ -20,7 +20,7 @@ const SEC={
  'h-repairs':{tab:'husb',name:'تصليحات البيت',ph:'مثلاً: تسريب حنفية المطبخ',check:true,buy:'تصليحات البيت',emptyT:'لا تصليحات معلّقة',empty:'سجّل ما يحتاج تصليحاً والتكلفة. عند التأشير "تم" تُسجَّل التكلفة في المصاريف.'},
  'h-notes':{tab:'husb',name:'ملاحظات البيت',ph:'مثلاً: رقم فني التبريد',note:true,emptyT:'لا ملاحظات بعد',empty:'أرقام الفنيين، مقاسات الفلاتر، مواعيد الصيانة، أماكن العدادات… أي شيء تحتاج تتذكره.'}
 };
-const SUBS={money:[['ob','الالتزامات'],['tx','المصاريف']],wife:[['w-home','تدبير المنزل'],['w-laundry','الغسيل'],['w-clothes','الملابس']],husb:[['car','السيارة'],['h-repairs','التصليحات'],['h-notes','الملاحظات']]};
+const SUBS={wife:[['w-home','تدبير المنزل'],['w-laundry','الغسيل'],['w-clothes','الملابس']],husb:[['car','السيارة'],['h-repairs','التصليحات'],['h-notes','الملاحظات']]};
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const S={ob:[],tx:[],tasks:[],shop:[],items:[],settings:{},car:{},tab:'home',sub:{money:'ob',wife:'w-home',husb:'car'},month:ymOf(new Date()),loaded:0,canWrite:true,uid:null,names:{},asked:new Set()};
 let db=null,user=null;
@@ -84,7 +84,7 @@ function vHome(){
   const rows=items.map(({o,x,n})=>`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}${o.kind==='yearly'?'<span class="tag">سنوي</span>':''}</div><div class="s">${esc(rel(n))} · ${esc(fmt(o.amount))}</div></div>${obChip(o,x.k,x.d)}</div>`)
     .concat(ca.map(a=>`<div class="row"><div class="main" data-act="go" data-tab="husb" data-sub="car"><div class="t">${esc(a.t)}</div><div class="s">${esc(a.s)}</div></div><span class="chip ${a.late?'late':'gold'}" data-act="go" data-tab="husb" data-sub="car">السيارة</span></div>`));
   if(rows.length)h+=`<h2>يستحق قريباً</h2><div class="card">${rows.join('')}</div>`;
-  else if(!S.ob.length)h+=`<div class="card"><div class="empty"><b>ابدأ بإضافة التزاماتكم</b>المولدة، الإيجار، الإنترنت، أقساط المدارس… وتظهر هنا قبل موعدها.<br><button class="linkbtn" data-act="new" data-kind="ob">+ أضف التزاماً</button></div></div>`;
+  else if(!S.ob.length)h+=`<div class="card"><div class="empty"><b>ابدأ بإضافة فواتيركم الثابتة</b>المولدة، الإيجار، الإنترنت، أقساط المدارس… وتظهر هنا قبل موعدها.<br><button class="linkbtn" data-act="new" data-kind="ob">+ أضف فاتورة ثابتة</button></div></div>`;
   else h+=`<div class="allgood">✓ لا شيء مستحق قريباً</div>`;
   const chips=[[tasksOpen,'مهام','todo',''],[shopOpen,'للتسوق','todo',''],[laund,'غسيل','wife','w-laundry'],[rep,'تصليحات','husb','h-repairs']].filter(c=>c[0]>0);
   if(chips.length)h+=`<h2>في البيت</h2><div class="chips">${chips.map(([c,l,t,sb])=>`<button class="hchip" data-act="go" data-tab="${t}"${sb?` data-sub="${sb}"`:''}><b>${c}</b> ${l}</button>`).join('')}</div>`;
@@ -97,7 +97,7 @@ function vHome(){
 function nextYearKey(o){const t=today();let k=t.getFullYear()+'-'+pad(+o.month||1);if(dueIn(k,+o.day||1)<t&&isPaid(o,k))k=(t.getFullYear()+1)+'-'+pad(+o.month||1);else if(dueIn(k,+o.day||1)<t&&daysTo(dueIn(k,+o.day||1))<-60)k=(t.getFullYear()+1)+'-'+pad(+o.month||1);return k}
 function vOb(){
   const k=S.month;
-  if(!S.ob.length)return`<div class="card"><div class="empty"><b>لا توجد التزامات بعد</b>أضف الفواتير الشهرية والدفعات السنوية (كأقساط المدارس) مرة واحدة، وعند الدفع اضغط "دفعت".<br><button class="linkbtn" data-act="new" data-kind="ob">+ أضف التزاماً</button></div></div>`;
+  if(!S.ob.length)return`<div class="card"><div class="empty"><b>لا توجد التزامات بعد</b>أضف الفواتير الشهرية والدفعات السنوية (كأقساط المدارس) مرة واحدة، وعند الدفع اضغط "دفعت".<br><button class="linkbtn" data-act="new" data-kind="ob">+ أضف فاتورة ثابتة</button></div></div>`;
   const list=S.ob.map(o=>({o,x:occ(o,k)[0]})).filter(r=>r.x).sort((a,b)=>a.x.d-b.x.d);
   let tot=0,paid=0;for(const r of list){tot+=+r.o.amount||0;if(isPaid(r.o,r.x.k))paid+=+r.o.amount||0}
   let h=`<h2>هذا الشهر <small>دُفع ${esc(fmt(paid))} من ${esc(fmt(tot))}</small></h2><div class="card">`;
@@ -110,7 +110,36 @@ function vOb(){
   if(later.length)h+=`<h2>شهرية تبدأ لاحقاً</h2><div class="card">${later.map(o=>`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}</div><div class="s">${esc(obWhen(o))}</div></div><span class="amt">${esc(fmt(o.amount))}</span></div>`).join('')}</div>`;
   return h;
 }
-function txRow(t){const w=who(t.by);const sub=[t.car&&t.car!==t.note?t.car:'',t.note,t.km?kmf(t.km):'',w&&('أضافه: '+w)].filter(Boolean).join(' · ');return`<div class="row"><div class="main" data-act="edit" data-kind="${t.car?'car':'tx'}" data-id="${esc(t.id)}"><div class="t">${esc(t.cat||'أخرى')}</div><div class="s">${esc(sub)||'&nbsp;'}</div></div><span class="amt${t.type==='income'?' in':''}">${t.type==='income'?'+':''}${esc(fmt(t.amount))}</span></div>`}
+function vMoney(){
+  const k=S.month;
+  let h='';
+  // ١) الفواتير الثابتة
+  if(!S.ob.length)h+=`<h2>فواتير ثابتة</h2><div class="card"><div class="empty"><b>ما عندك فواتير ثابتة بعد</b>المولدة، الإيجار، الإنترنت، قسط المدرسة… تضيفها مرة وحدة وتتكرر كل شهر أو كل سنة، والتطبيق يذكّرك بيها.<br><button class="linkbtn" data-act="new" data-kind="ob">+ أضف فاتورة ثابتة</button></div></div>`;
+  else{
+    const list=S.ob.map(o=>({o,x:occ(o,k)[0]})).filter(r=>r.x).sort((a,b)=>a.x.d-b.x.d);
+    let tot=0,paid=0;for(const r of list){tot+=+r.o.amount||0;if(isPaid(r.o,r.x.k))paid+=+r.o.amount||0}
+    h+=`<h2>فواتير ثابتة <small>${list.length?`دُفع ${esc(fmt(paid))} من ${esc(fmt(tot))}`:''}</small></h2><div class="card">`;
+    h+=list.length?list.map(({o,x})=>`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}${o.kind==='yearly'?'<span class="tag">سنوي</span>':''}</div><div class="s">${esc(fmt(o.amount))} · ${esc(o.kind==='once'?dlabel(o.date):'يوم '+(+o.day||1))}</div></div>${obChip(o,x.k,x.d)}</div>`).join(''):`<div class="empty" style="padding:16px">ما أكو فواتير هذا الشهر.</div>`;
+    const yr=S.ob.filter(o=>o.kind==='yearly');
+    if(yr.length){const sum=yr.reduce((a,o)=>a+(+o.amount||0),0);h+=`<div class="row"><div class="main"><div class="s">الفواتير السنوية ${esc(fmt(sum))} بالسنة، يعني خصّصوا ${esc(fmt(sum/12))} كل شهر</div></div></div>`}
+    h+=`<div class="row" style="min-height:48px"><button class="linkbtn" data-act="new" data-kind="ob">+ فاتورة ثابتة</button></div></div>`;
+  }
+  // ٢) الصرف الفعلي
+  const tx=txOf(k).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0));
+  const out=tx.filter(t=>t.type!=='income').reduce((a,t)=>a+(+t.amount||0),0);
+  h+=`<h2>الصرف هذا الشهر <small>${tx.length?esc(fmt(out)):''}</small></h2>`;
+  if(!tx.length)h+=`<div class="card"><div class="empty"><b>ما مسجّل صرف بعد</b>اضغط + وسجّل أي مبلغ دفعته (خضرة، بانزين، مطعم…). الفواتير الثابتة تنسجل هنا تلقائياً لما تضغط "دفعت".</div></div>`;
+  else{const g={};for(const t of tx)(g[t.date]=g[t.date]||[]).push(t);h+=Object.entries(g).map(([d,a])=>`<div class="day">${esc(dlabel(d))}</div><div class="card">${a.map(txRow).join('')}</div>`).join('')+catBars(tx)}
+  return h;
+}
+function addChooser(){
+  sheetKind='choose';sheetId='c';
+  showSheet(`<h3>شنو تريد تضيف؟</h3>
+  <button class="linkrow" type="button" data-act="new" data-kind="tx" style="margin-top:0"><span><b>مصروف أو دخل</b><br><small style="color:var(--mute)">مبلغ دفعته أو استلمته</small></span><span class="go">‹</span></button>
+  <button class="linkrow" type="button" data-act="new" data-kind="ob"><span><b>فاتورة ثابتة</b><br><small style="color:var(--mute)">تتكرر كل شهر أو كل سنة، والتطبيق يذكّرك بيها</small></span><span class="go">‹</span></button>
+  <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>`);
+}
+function txRow(t){const w=who(t.by);const title=t.ob&&t.note?t.note:(t.cat||'أخرى');const sub=[t.ob?(t.cat!=='أخرى'?t.cat:'فاتورة ثابتة'):'',t.car&&t.car!==t.note?t.car:'',t.ob?'':t.note,t.km?kmf(t.km):'',w&&('أضافه: '+w)].filter(Boolean).join(' · ');return`<div class="row"><div class="main" data-act="edit" data-kind="${t.car?'car':'tx'}" data-id="${esc(t.id)}"><div class="t">${esc(title)}</div><div class="s">${esc(sub)||'&nbsp;'}</div></div><span class="amt${t.type==='income'?' in':''}">${t.type==='income'?'+':''}${esc(fmt(t.amount))}</span></div>`}
 function vTx(){
   const tx=txOf(S.month).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0));
   if(!tx.length)return`<div class="card"><div class="empty"><b>لا مصاريف أو دخل في ${esc(monthLabel(S.month))}</b>سجّل المصروف لحظة دفعه، يكفي المبلغ والتصنيف.<br><button class="linkbtn" data-act="new" data-kind="tx">+ سجّل مصروفاً</button></div></div>`;
@@ -188,7 +217,7 @@ function render(){
   if(sk!==lastSub){lastSub=sk;$('#subBar').innerHTML=subs?`<div class="seg sub">${subs.map(([v,l])=>`<button data-act="sub" data-v="${v}" class="${v===c?'on':''}">${l}</button>`).join('')}</div>`:''}
   $('#hero').hidden=S.tab!=='home';$('#mrow').hidden=!(S.tab==='home'||S.tab==='money');
   if(!S.loaded)return;
-  const v=S.tab==='home'?vHome():S.tab==='todo'?vTodo():c==='ob'?vOb():c==='tx'?vTx():c==='car'?vCar():vItems(c);
+  const v=S.tab==='home'?vHome():S.tab==='todo'?vTodo():c==='money'?vMoney():c==='car'?vCar():vItems(c);
   $('#view').innerHTML=v;
   resolveNames();
 }
@@ -202,6 +231,7 @@ function banner(msg){$('#banner').innerHTML=msg?`<div class="banner">${esc(msg)}
 
 /* ---------- النماذج ---------- */
 let sheetKind=null,sheetId=null,txType='expense',obKind='monthly';
+const guessCat=n=>{n=String(n||'');const m=[[/مولد/,'مولدة'],[/ايجار|إيجار|أجار|اجار/,'إيجار'],[/انترنت|إنترنت|نت\b|اشتراك نت|موبايل|رصيد|اتصال/,'اتصالات وإنترنت'],[/مدرس|جامع|روض|دروس/,'مدارس وتعليم'],[/كهرب|ماء|مي\b/,'كهرباء وماء'],[/سيار|بانزين|بنزين/,'السيارة'],[/قرض|سلف|قسط|اقساط|أقساط/,'أقساط']];for(const[r,c]of m)if(r.test(n))return c;return'أخرى'};
 const opt=(arr,v)=>arr.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('');
 const fld=(id,lab,val,attrs='')=>`<div class="f"><label for="${id}">${lab}</label><input id="${id}" value="${esc(val??'')}" ${attrs}></div>`;
 function srcOf(kind){return kind==='ob'?S.ob:kind==='tx'||kind==='car'?S.tx:kind==='tasks'?S.tasks:kind==='shop'?S.shop:S.items}
@@ -224,7 +254,7 @@ function openSheet(kind,id){
     ${fld('fNote','ملاحظة (اختياري)',it.note,'placeholder="مثلاً: فحص الفرامل"')}
     <div class="note" style="margin:-4px 0 10px;text-align:start">يُحسب ضمن مصاريف البيت، وتبديل الزيت مع العدّاد يحدّث موعد التبديل القادم.</div>`}
   if(kind==='ob'){obKind=it.kind||'monthly';
-    h=`<h3>${id?'تعديل التزام':'التزام جديد'}</h3>
+    h=`<h3>${id?'تعديل فاتورة ثابتة':'فاتورة ثابتة جديدة'}</h3>
     ${fld('fName','الاسم',it.name,'placeholder="مثلاً: اشتراك المولدة أو قسط المدرسة"')}
     ${fld('fAmt','المبلغ (دينار)',it.amount,'inputmode="numeric" placeholder="60000"')}
     <div class="f"><div class="seg" id="obSeg"><button type="button" data-k="monthly" class="${obKind==='monthly'?'on':''}">كل شهر</button><button type="button" data-k="yearly" class="${obKind==='yearly'?'on':''}">كل سنة</button><button type="button" data-k="once" class="${obKind==='once'?'on':''}">مرة واحدة</button></div></div>
@@ -245,8 +275,9 @@ function openSheet(kind,id){
     if(cfg.buy&&it.tx)h+=`<div class="note" style="margin:-4px 0 10px">مسجّل في المصاريف</div>`}
   h+=`<div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>`;
   if(id)h+=`<div style="text-align:center;margin-top:10px"><button type="button" class="x" style="width:auto;padding:0 16px" data-act="sdel">حذف</button></div>`;
-  if((kind==='tx'||kind==='car')&&(it.ob||it.item))h+=`<div class="note">مسجّل تلقائياً من ${it.ob?'دفع التزام':'قسم الزوجة أو الزوج'}</div>`;
+  if((kind==='tx'||kind==='car')&&(it.ob||it.item))h+=`<div class="note">مسجّل تلقائياً من ${it.ob?'دفع فاتورة ثابتة':'قسم الزوجة أو الزوج'}</div>`;
   showSheet(h,saveSheet);
+  if(kind==='ob'&&!id){const nf=$('#fName'),cf=$('#fCat');nf.addEventListener('input',()=>{if(!cf.dataset.touched)cf.value=guessCat(nf.value)});cf.addEventListener('change',()=>cf.dataset.touched=1)}
 }
 function showSheet(h,onSave){
   $('#sheet').innerHTML=`<div class="sheetbg" data-act="bg"><form class="sheet" id="sForm" novalidate>${h}</form></div>`;
@@ -263,7 +294,8 @@ async function saveSheet(){
   if(kind==='tx'){const a=num(g('#fAmt'));if(!a)return mark('#fAmt');body={...old,type:txType,amount:a,cat:g('#fCat'),date:g('#fDate')||ymd(new Date()),note:g('#fNote')}}
   if(kind==='car'){const a=num(g('#fAmt'));if(!a)return mark('#fAmt');col='tx';body={...old,type:'expense',amount:a,cat:'السيارة',car:g('#fType'),date:g('#fDate')||ymd(new Date()),km:num(g('#fKm'))||'',note:g('#fNote')}}
   if(kind==='ob'){const n=g('#fName'),a=num(g('#fAmt'));if(!n)return mark('#fName');if(!a)return mark('#fAmt');
-    body={...old,name:n,amount:a,kind:obKind,cat:g('#fCat')};
+    let cat=g('#fCat');if(cat==='أخرى')cat=guessCat(n);
+    body={...old,name:n,amount:a,kind:obKind,cat};
     const day=Math.min(31,Math.max(1,num(g('#fDay'))||1));
     if(obKind==='once'){body.date=g('#fDate')||ymd(new Date());delete body.day;delete body.month}
     else if(obKind==='yearly'){body.day=day;body.month=+g('#fMon')||1;delete body.date}
@@ -348,7 +380,7 @@ function paintSettings(){
   <h2>التنبيهات</h2>
   <div class="card">
    <div class="row"><div class="main"><div class="t">إشعارات الموبايل</div><div class="s" id="pushS">…</div></div><span id="pushB"></span></div>
-   <div class="row"><div class="main" data-act="calsheet"><div class="t">تقويم الموبايل <span class="tag">بدون نت</span></div><div class="s">كل التزام يصير موعد بتقويمك ويرن قبله بيوم ويوم الاستحقاق، الساعة ٩ الصبح.</div></div><button class="chip" type="button" data-act="calsheet">إضافة</button></div>
+   <div class="row"><div class="main" data-act="calsheet"><div class="t">تقويم الموبايل <span class="tag">بدون نت</span></div><div class="s">كل فاتورة ثابتة تصير موعد بتقويمك ويرن قبله بيوم ويوم الاستحقاق، الساعة ٩ الصبح.</div></div><button class="chip" type="button" data-act="calsheet">إضافة</button></div>
   </div>
   <h2>الميزانية الشهرية</h2>
   <div class="card"><div class="row"><div class="main" data-act="budget"><div class="t">${+S.settings.budget?esc(fmt(S.settings.budget)):'غير محددة'}</div><div class="s">الحد الأعلى للمصاريف في الشهر</div></div><button class="chip" type="button" data-act="budget">${+S.settings.budget?'تعديل':'حدّد'}</button></div></div>
@@ -369,7 +401,7 @@ async function paintPush(){
   if(st==='unsupported')t=isIOS()&&!standalone()?'على الآيفون: أضف التطبيق للشاشة الرئيسية (زر المشاركة ← إضافة إلى الشاشة الرئيسية) وافتحه من الأيقونة، بعدها فعّل الإشعارات من هنا.':'هذا المتصفح ما يدعم الإشعارات. جرّب Chrome على الأندرويد.';
   else if(st==='denied')t='الإشعارات مرفوضة. فعّلها من إعدادات الموبايل لهذا التطبيق ثم ارجع هنا.';
   else if(st==='on'){t='مفعّلة: تذكير يومي الساعة ٩ الصبح، وإشعار لما الطرف الثاني يدفع أو يضيف للتسوق. تحتاج نت حتى توصل.';b='<button class="chip" type="button" data-act="pushtest">تجربة</button> <button class="x" type="button" data-act="pushoff">إيقاف</button>'}
-  else{t='تذكير يومي بالالتزامات، وإشعار لما الطرف الثاني يدفع أو يضيف.';b='<button class="chip pay" type="button" data-act="pushon">فعّل</button>'}
+  else{t='تذكير يومي بالفواتير الثابتة، وإشعار لما الطرف الثاني يدفع أو يضيف.';b='<button class="chip pay" type="button" data-act="pushon">فعّل</button>'}
   sEl.textContent=t;bEl.innerHTML=b;
 }
 async function pushAct(a,el){
@@ -388,8 +420,8 @@ function calSheet(){
   sheetKind='cal';sheetId='cal';
   if(!url){showSheet(`<h3>تقويم الموبايل</h3><p class="note" style="text-align:start">لازم تتزامن مرة وحدة بالنت أولاً. افتح التطبيق وانت متصل وجرّب مرة ثانية.</p><div class="acts"><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>`);return}
   const web=url.replace(/^https:/,'webcal:');
-  showSheet(`<h3>الالتزامات بتقويم الموبايل</h3>
-  <p class="note" style="text-align:start;margin:0 0 6px">كل التزام يصير موعد يتكرر (شهري أو سنوي)، ويرن الساعة ٩ الصبح قبله بيوم ويوم الاستحقاق (والسنوي قبله بأسبوع هم). التنبيهات تشتغل <b>بدون نت</b>، والتقويم يتحدث من يتوفر النت، وتنشال منه الأشهر المدفوعة.</p>
+  showSheet(`<h3>الفواتير الثابتة بتقويم الموبايل</h3>
+  <p class="note" style="text-align:start;margin:0 0 6px">كل فاتورة ثابتة تصير موعد يتكرر (شهري أو سنوي)، ويرن الساعة ٩ الصبح قبله بيوم ويوم الاستحقاق (والسنوي قبله بأسبوع هم). التنبيهات تشتغل <b>بدون نت</b>، والتقويم يتحدث من يتوفر النت، وتنشال منه الأشهر المدفوعة.</p>
   <h2>آيفون</h2>
   <a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(web)}">اشترك بالتقويم</a>
   <p class="note" style="text-align:start">اضغط الزر ← "اشتراك". <b>مهم:</b> بصفحة الاشتراك طفّي خيار <b>"إزالة التنبيهات" (Remove Alerts)</b> حتى يرن التقويم.</p>
@@ -497,7 +529,7 @@ document.addEventListener('click',e=>{
   const s=e.target.closest('#txSeg button');if(s){txType=s.dataset.t;for(const b of s.parentNode.children)b.classList.toggle('on',b===s);$('#fCat').innerHTML=opt(txType==='income'?INC:EXP);$('#sForm h3').textContent=(sheetId?'تعديل ':'تسجيل ')+(txType==='income'?'دخل':'مصروف')}
   const o=e.target.closest('#obSeg button');if(o){obKind=o.dataset.k;for(const b of o.parentNode.children)b.classList.toggle('on',b===o);$('#fDayW').hidden=obKind==='once';$('#fDateW').hidden=obKind!=='once';$('#fMonW').hidden=obKind!=='yearly'}
 });
-$('#fab').onclick=()=>{const c=cur();openSheet(S.tab==='todo'?'tasks':c==='ob'?'ob':c==='car'?'car':SEC[c]?c:'tx')};
+$('#fab').onclick=()=>{const c=cur();if(c==='money')return addChooser();openSheet(S.tab==='todo'?'tasks':c==='car'?'car':SEC[c]?c:'tx')};
 $('#mprev').onclick=()=>{S.month=shiftMonth(S.month,-1);render()};
 $('#mnext').onclick=()=>{S.month=shiftMonth(S.month,1);render()};
 for(const[f,i,k]of[['#qTask','#qTaskIn','tasks'],['#qShop','#qShopIn','shop']])$(f).addEventListener('submit',async e=>{e.preventDefault();const v=$(i).value.trim();if(!v)return;$(i).value='';await write(()=>db.collection(k).add({title:v,done:false,ts:Date.now(),by:S.uid||''}));tell(k==='shop'?`للتسوق: ${v} — ${me()}`:`مهمة جديدة: ${v} — ${me()}`)});
