@@ -1,11 +1,11 @@
 /* بيتنا — يحفظ ملفات التطبيق على الجهاز حتى يفتح بدون إنترنت.
  * عند تعديل أي ملف من ملفات التطبيق: غيّر رقم VERSION حتى يحدّث الجهاز نسخته. */
-const VERSION = 'bayitana-v2';
+const VERSION = 'bayitana-v3';
 const FONT_CACHE = 'bayitana-fonts';
 const SHELL = ['./', 'index.html', 'app.js', 'store.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -32,7 +32,7 @@ self.addEventListener('fetch', e => {
 
   // فتح الصفحة: الشبكة أولاً (للتحديثات) ثم النسخة المحفوظة
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); return r; })
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); return r; })
       .catch(() => caches.match('index.html').then(r => r || caches.match('./'))));
     return;
   }
@@ -40,7 +40,7 @@ self.addEventListener('fetch', e => {
   // باقي الملفات: من الذاكرة فوراً، مع تحديث في الخلفية
   e.respondWith(caches.open(VERSION).then(async c => {
     const hit = await c.match(req, { ignoreSearch: true });
-    const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
+    const net = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
     return hit || net;
   }));
 });
