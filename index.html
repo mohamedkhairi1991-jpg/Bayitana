@@ -59,6 +59,9 @@ main{padding-block:16px calc(120px + env(safe-area-inset-bottom,0px))}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .hchip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;min-height:44px;font-size:15px;color:var(--ink)}
 .hchip b{color:var(--brand)}
+.rolepick{padding:16px}
+.rolepick .t{font-weight:700;margin-bottom:4px}
+.rolepick .two{margin-top:12px}
 .linkrow{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-height:52px;font-size:15px;text-align:start;margin-top:12px}
 .linkrow .go{color:var(--mute)}
 h2{font-size:19px;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -161,9 +164,9 @@ nav button.on{color:var(--brand);font-weight:700}
   </div>
   <div class="mrow" id="mrow"><button id="mprev" aria-label="الشهر السابق">›</button><span id="mlabel">—</span><button id="mnext" aria-label="الشهر التالي">‹</button></div>
   <div class="hero" id="hero">
-    <small>المتبقي هذا الشهر</small>
-    <div class="big" id="sNet">—</div>
-    <div class="hsub"><span>المصاريف <b id="sOut">—</b></span><span>الدخل <b id="sIn">—</b></span></div>
+    <small>مصاريف هذا الشهر</small>
+    <div class="big" id="sTot">—</div>
+    <div class="hsub"><span>ثابتة <b id="sFix">—</b></span><span>متغيرة <b id="sVar">—</b></span></div>
     <div class="budget" id="budget"></div>
   </div>
 </div></header>
@@ -190,10 +193,10 @@ nav button.on{color:var(--brand);font-weight:700}
 
 <div id="sheet"></div>
 
-<script src="config.js?v=8"></script>
-<script src="vendor/supabase.js?v=8"></script>
-<script src="store.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="vendor/supabase.js?v=9"></script>
+<script src="store.js?v=9"></script>
+<script src="app.js?v=9"></script>
 <script>
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}
 </script>
