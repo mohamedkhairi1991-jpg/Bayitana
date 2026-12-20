@@ -94,20 +94,20 @@ function reqWidget(full,formFirst){
   const cnt=l=>reqOf(l).filter(r=>!r.done).length;
   const row=r=>{const w=who(r.by),st=stapleOf(r),pr=priceOf(r),lk=safeUrl((st||{}).link);const sub=[r.qty,pr?'~'+fmt(pr)+((st||{}).unit?' / '+st.unit:''):'',w&&w!=='أنت'?w:''].filter(Boolean).join(' · ');return`<div class="row${r.done?' done':''}"><button class="check${r.done?' on':''}" data-act="reqtoggle" data-id="${esc(r.id)}" aria-label="تم">${r.done?'✓':''}</button><div class="main" data-act="edit" data-kind="req" data-id="${esc(r.id)}"><div class="t">${esc(r.title)}</div>${sub?`<div class="s">${esc(sub)}</div>`:''}</div>${lk?`<a class="lnk" href="${esc(lk)}" target="_blank" rel="noopener" aria-label="الرابط">🔗</a>`:''}${full?`<button class="x" data-act="del" data-kind="req" data-id="${esc(r.id)}">حذف</button>`:''}</div>`};
   const lim=full?999:5,shown=open.slice(0,lim);
-  const form=`<form id="reqForm" autocomplete="off"${formFirst?' style="border-top:0;border-bottom:1px solid var(--line)"':''}><input id="reqIn" placeholder="${L==='week'?'اكتب اللي تحتاجه… طماطة، خبز':L==='month'?'مثلاً: منظفات، شامبو':'مثلاً: صوبة، بطانيات'}"><button>أضف</button></form>`;
+  const form=`<form id="reqForm" autocomplete="off"${formFirst?' style="border-top:0;border-bottom:1px solid var(--line)"':''}><input id="reqIn"><button>أضف</button></form>`;
   let h=`<div class="card reqw" id="reqW"><div class="seg">${RLK.map(l=>`<button type="button" data-act="reqtab" data-v="${l}" class="${l===L?'on':''}">${RL[l].name}${cnt(l)?`<small>${cnt(l)}</small>`:''}</button>`).join('')}</div>`;
   const openTitles=new Set(open.map(r=>r.title));
   const sts=S.staples.filter(x=>(x.list||'week')===L&&!openTitles.has(x.title)).sort((a,b)=>(a.order||0)-(b.order||0)||(a.ts||0)-(b.ts||0));
   const chips=`<div class="chiprow">${sts.map(x=>`<button type="button" class="schip" data-act="addstaple" data-id="${esc(x.id)}">+ ${esc(x.title)}${+x.price?`<small>${esc(Math.round(+x.price).toLocaleString('en-US'))}</small>`:''}</button>`).join('')}<button type="button" class="schip more" data-act="go" data-tab="house" data-sub="staples">${sts.length?'تعديل':'+ أغراض دائمية'}</button></div>`;
   if(formFirst)h+=form+chips;
-  h+=shown.length?shown.map(row).join(''):`<div class="empty" style="padding:16px">${bought.length?'كل الطلبات انشترت ✓':`ما أكو ${esc(RL[L].full)}. اكتب اللي تحتاجه تحت.`}</div>`;
+  h+=shown.length?shown.map(row).join(''):bought.length?`<div class="empty" style="padding:14px">كل الطلبات انشترت ✓</div>`:'';
   if(open.length>lim)h+=`<div class="row" style="min-height:44px"><button class="linkbtn" data-act="go" data-tab="todo">+${open.length-lim} غيرها ‹</button></div>`;
   if(full&&bought.length)h+=bought.map(row).join('');
   if(bought.length)h+=`<div class="closebar"><span>انشترى ${bought.length}${open.length?` · باقي ${open.length}`:''}</span><button type="button" data-act="reqclose">خلصت · شكد كلفت؟</button></div>`;
   if(!formFirst)h+=form+chips;
   const est=open.reduce((a,r)=>a+priceOf(r),0),unk=open.filter(r=>!priceOf(r)).length;
   if(est)h+=`<div class="est">التقدير ~${esc(fmt(est))}${unk?` (+${unk} بدون سعر)`:''}</div>`;
-  h+=`<div class="hint">${esc(RL[L].reset)} أو لما تأشّرون إنها خلصت</div></div>`;
+  h+=`</div>`;
   return h;
 }
 function reqCloseSheet(l,auto){
@@ -115,7 +115,7 @@ function reqCloseSheet(l,auto){
   sheetKind='reqclose';sheetId=l;
   showSheet(`<h3>${auto?'🎉 خلصت '+esc(RL[l].full)+'!':'تسجيل كلفة '+esc(RL[l].full)}</h3>
   <p class="note" style="text-align:start;margin:0 0 12px">${bought.length} غرض: ${esc(bought.slice(0,8).map(r=>r.title).join('، '))}${bought.length>8?'…':''}</p>
-  ${fld('fAmt','شكد كلفتك؟ (دينار)','',`inputmode="numeric" placeholder="${bought.reduce((a,r)=>a+priceOf(r),0)||45000}"`)}
+  ${fld('fAmt','شكد كلفتك؟ (دينار)','',`inputmode="numeric"`)}
   ${bought.reduce((a,r)=>a+priceOf(r),0)?`<div class="note" style="margin:-6px 0 10px;text-align:start">التقدير حسب أسعاركم: ~${esc(fmt(bought.reduce((a,r)=>a+priceOf(r),0)))}</div>`:''}
   <div class="f"><label for="fCat">التصنيف</label><select id="fCat">${opt(EXP,RL[l].cat)}</select></div>
   <div class="acts"><button class="btn">سجّل وصفّر القائمة</button><button class="btn ghost" type="button" data-act="close">بعدين</button></div>
@@ -191,8 +191,9 @@ function vStaples(){
   <p class="note" style="text-align:start;margin:0 0 10px">الأشياء اللي تشترونها دائماً. تطلع أزرار تحت خانة الطلبات، ضغطة وحدة وتنضاف. حطوا السعر التقريبي حتى يطلع تقدير الكلفة، والرابط إذا تشترونها من موقع أو محل.</p>`;
   for(const l of RLK){
     const xs=S.staples.filter(x=>(x.list||'week')===l).sort((a,b)=>(a.order||0)-(b.order||0)||(a.ts||0)-(b.ts||0));
-    h+=`<h2>${esc(RL[l].name)} <small>${xs.length}</small></h2><form class="secForm" data-staple="${l}"><input placeholder="أضف غرض دائمي…" autocomplete="off"><button>أضف</button></form><div class="card">`;
-    h+=xs.length?xs.map(x=>`<div class="row"><div class="main" data-act="edit" data-kind="staple" data-id="${esc(x.id)}"><div class="t">${esc(x.title)}</div><div class="s">${+x.price?'~'+esc(fmt(x.price))+(x.unit?' / '+esc(x.unit):''):'بدون سعر · اضغط حتى تضيفه'}</div></div>${safeUrl(x.link)?`<a class="lnk" href="${esc(x.link)}" target="_blank" rel="noopener">🔗</a>`:''}<button class="x" data-act="del" data-kind="staples" data-id="${esc(x.id)}">حذف</button></div>`).join(''):`<div class="empty" style="padding:14px">ما أكو.</div>`;
+    h+=`<h2>${esc(RL[l].name)} <small>${xs.length}</small></h2><form class="secForm" data-staple="${l}"><input autocomplete="off"><button>أضف</button></form><div class="card">`;
+    if(!xs.length){h=h.replace(/<div class="card">$/,'');continue}
+    h+=xs.map(x=>`<div class="row"><div class="main" data-act="edit" data-kind="staple" data-id="${esc(x.id)}"><div class="t">${esc(x.title)}</div><div class="s">${+x.price?'~'+esc(fmt(x.price))+(x.unit?' / '+esc(x.unit):''):'بدون سعر · اضغط حتى تضيفه'}</div></div>${safeUrl(x.link)?`<a class="lnk" href="${esc(x.link)}" target="_blank" rel="noopener">🔗</a>`:''}<button class="x" data-act="del" data-kind="staples" data-id="${esc(x.id)}">حذف</button></div>`).join('');
     h+=`</div>`;
   }
   return h;
@@ -208,15 +209,14 @@ function vHouse(){
   }
   if(c==='tasks'){
     const T=listItems(S.tasks,'tasks');
-    let h=`<form class="secForm" id="qTask2"><input id="qTaskIn2" placeholder="مهمة جديدة… مثلاً: تنظيف المطبخ" autocomplete="off"><button>أضف</button></form><div class="card">`;
-    h+=T.open.length?T.open.map(T.row).join(''):`<div class="empty">لا مهام مفتوحة.</div>`;
-    h+=`</div>`;
+    let h=`<form class="secForm" id="qTask2"><input id="qTaskIn2" autocomplete="off"><button>أضف</button></form><div class="card">`;
+    h=T.open.length?h+T.open.map(T.row).join('')+`</div>`:h.replace(/<div class="card">$/,'');
     if(T.done.length)h+=`<h2>أُنجزت <small>${T.done.length}</small></h2><div class="card">${T.done.slice(0,15).map(T.row).join('')}</div>`;
     return h;
   }
   const secs=c==='wife'?['w-home','w-laundry','w-clothes']:['h-repairs','h-notes'];
   let h=c==='husb'?`<h2 style="margin-top:4px">السيارة</h2>`+vCar():'';
-  for(const sec of secs){const cfg=SEC[sec];h+=`<h2${!h?' style="margin-top:4px"':''}>${esc(cfg.name)}</h2><form class="secForm" data-sec="${sec}"><input placeholder="${esc(cfg.ph)}" autocomplete="off"><button>أضف</button></form>`+vItems(sec)}
+  for(const sec of secs){const cfg=SEC[sec];h+=`<h2${!h?' style="margin-top:4px"':''}>${esc(cfg.name)}</h2><form class="secForm" data-sec="${sec}"><input autocomplete="off"><button>أضف</button></form>`+vItems(sec)}
   return h;
 }
 function nextYearKey(o){const t=today();let k=t.getFullYear()+'-'+pad(+o.month||1);if(dueIn(k,+o.day||1)<t&&isPaid(o,k))k=(t.getFullYear()+1)+'-'+pad(+o.month||1);else if(dueIn(k,+o.day||1)<t&&daysTo(dueIn(k,+o.day||1))<-60)k=(t.getFullYear()+1)+'-'+pad(+o.month||1);return k}
@@ -302,7 +302,7 @@ function vCar(){
 function vItems(sec){
   const cfg=SEC[sec],all=S.items.filter(i=>i.sec===sec);
   const sub=i=>[i.who&&('لـ '+i.who),i.size&&('مقاس '+i.size),+i.amount?fmt(i.amount):'',who(i.by)&&('أضافه: '+who(i.by))].filter(Boolean).join(' · ');
-  if(!all.length)return`<div class="card"><div class="empty"><b>${esc(cfg.emptyT)}</b>${esc(cfg.empty)}</div></div>`;
+  if(!all.length)return'';
   if(cfg.note){return`<div class="card">${all.sort((a,b)=>(b.ts||0)-(a.ts||0)).map(i=>`<div class="row"><div class="main" data-act="edit" data-kind="${sec}" data-id="${esc(i.id)}"><div class="t">${esc(i.title)}</div>${i.note?`<div class="body">${esc(i.note)}</div>`:''}</div></div>`).join('')}</div>`}
   if(cfg.stages){
     const open=all.filter(i=>(+i.stage||0)<3).sort((a,b)=>(+a.stage||0)-(+b.stage||0)||(a.ts||0)-(b.ts||0)),ready=all.filter(i=>(+i.stage||0)>=3);
@@ -330,7 +330,7 @@ function vTodo(){
   let h=`<h2 style="margin-top:4px">الطلبات</h2>`+reqWidget(true);
   const spent=RLK.map(l=>{const m=txOf(S.month).filter(t=>t.req===l);return[l,m.reduce((a,t)=>a+(+t.amount||0),0),m.length]}).filter(x=>x[2]);
   if(spent.length)h+=`<div class="day" style="margin-top:10px">كلفة الطلبات بـ ${esc(monthLabel(S.month))}: ${spent.map(([l,v,n])=>`${RL[l].name} ${fmt(v)}${n>1?` (${n} مرات)`:''}`).join(' · ')}</div>`;
-  h+=`<h2>المهام <small>${T.open.length} مفتوحة</small></h2><form class="quick" id="qTask2" style="margin-bottom:10px"><input id="qTaskIn2" placeholder="مهمة جديدة… مثلاً: تنظيف المطبخ" autocomplete="off"><button>أضف</button></form><div class="card">`;
+  h+=`<h2>المهام <small>${T.open.length} مفتوحة</small></h2><form class="quick" id="qTask2" style="margin-bottom:10px"><input id="qTaskIn2" autocomplete="off"><button>أضف</button></form><div class="card">`;
   h+=T.open.length?T.open.map(T.row).join(''):`<div class="empty">لا مهام مفتوحة.</div>`;
   h+=`</div>`;
   if(T.done.length)h+=`<h2>أُنجزت <small>${T.done.length}</small></h2><div class="card">${T.done.slice(0,15).map(T.row).join('')}</div>`;
@@ -371,21 +371,21 @@ function openSheet(kind,id){
   let h='';
   if(kind==='tx'){txType=it.type||'expense';
     h=`<h3>${id?'تعديل مصروف':'مصروف متغير'}</h3>
-    ${fld('fAmt','المبلغ (دينار)',it.amount,'inputmode="numeric" placeholder="25000"')}
+    ${fld('fAmt','المبلغ (دينار)',it.amount,'inputmode="numeric"')}
     <div class="f"><label for="fCat">التصنيف</label><select id="fCat">${opt(txType==='income'?INC:EXP,it.cat||'أكل وبقالة')}</select></div>
     ${fld('fDate','التاريخ',it.date||ymd(new Date()),'type="date"')}
-    ${fld('fNote','ملاحظة (اختياري)',it.note,'placeholder="مثلاً: سوق الخضار"')}`}
+    ${fld('fNote','ملاحظة (اختياري)',it.note,'')}`}
   if(kind==='car'){
     h=`<h3>${id?'تعديل مصروف السيارة':'مصروف سيارة'}</h3>
     <div class="f"><label for="fType">النوع</label><select id="fType">${opt(CARTYPES,it.car||'وقود')}</select></div>
-    ${fld('fAmt','المبلغ (دينار)',it.amount,'inputmode="numeric" placeholder="20000"')}
-    <div class="two">${fld('fDate','التاريخ',it.date||ymd(new Date()),'type="date"')}${fld('fKm','العدّاد (اختياري)',it.km||'','inputmode="numeric" placeholder="'+esc(S.car.mileage||'85000')+'"')}</div>
-    ${fld('fNote','ملاحظة (اختياري)',it.note,'placeholder="مثلاً: فحص الفرامل"')}
+    ${fld('fAmt','المبلغ (دينار)',it.amount,'inputmode="numeric"')}
+    <div class="two">${fld('fDate','التاريخ',it.date||ymd(new Date()),'type="date"')}${fld('fKm','العدّاد (اختياري)',it.km||'','inputmode="numeric"')}</div>
+    ${fld('fNote','ملاحظة (اختياري)',it.note,'')}
     <div class="note" style="margin:-4px 0 10px;text-align:start">يُحسب ضمن مصاريف البيت، وتبديل الزيت مع العدّاد يحدّث موعد التبديل القادم.</div>`}
   if(kind==='ob'){obKind=it.kind||'monthly';
     h=`<h3>${id?'تعديل مصروف ثابت':'مصروف ثابت جديد'}</h3>
-    ${fld('fName','الاسم',it.name,'placeholder="مثلاً: اشتراك المولدة أو قسط المدرسة"')}
-    ${fld('fAmt','المبلغ (دينار)',it.amount,'inputmode="numeric" placeholder="60000"')}
+    ${fld('fName','الاسم',it.name,'')}
+    ${fld('fAmt','المبلغ (دينار)',it.amount,'inputmode="numeric"')}
     <div class="f"><div class="seg" id="obSeg"><button type="button" data-k="monthly" class="${obKind==='monthly'?'on':''}">كل شهر</button><button type="button" data-k="yearly" class="${obKind==='yearly'?'on':''}">كل سنة</button><button type="button" data-k="once" class="${obKind==='once'?'on':''}">مرة واحدة</button></div></div>
     <div class="two"><div class="f" id="fMonW" ${obKind!=='yearly'?'hidden':''}><label for="fMon">الشهر</label><select id="fMon">${MONTHS.map((m,i)=>`<option value="${i+1}"${+it.month===i+1?' selected':''}>${m}</option>`).join('')}</select></div>
     <div class="f" id="fDayW" ${obKind==='once'?'hidden':''}><label for="fDay">اليوم</label><input id="fDay" type="number" min="1" max="31" inputmode="numeric" value="${esc(it.day||1)}"></div></div>
@@ -393,21 +393,21 @@ function openSheet(kind,id){
     <div class="f"><label for="fCat">التصنيف</label><select id="fCat">${opt(EXP,it.cat||'أخرى')}</select></div>`}
   if(kind==='staple'){const l=it.list||'week';
     h=`<h3>غرض دائمي</h3>${fld('fName','الاسم',it.title)}
-    <div class="two">${fld('fPrice','السعر التقريبي (دينار)',+it.price||'','inputmode="numeric" placeholder="1500"')}${fld('fUnit','لكل (اختياري)',it.unit,'placeholder="كيلو، كارتون…"')}</div>
+    <div class="two">${fld('fPrice','السعر التقريبي (دينار)',+it.price||'','inputmode="numeric"')}${fld('fUnit','لكل (اختياري)',it.unit,'')}</div>
     <div class="f"><label for="fList">القائمة</label><select id="fList">${RLK.map(k=>`<option value="${k}"${k===l?' selected':''}>${RL[k].name}</option>`).join('')}</select></div>
-    ${fld('fLink','رابط (اختياري)',it.link,'type="url" dir="ltr" placeholder="https://…"')}`}
+    ${fld('fLink','رابط (اختياري)',it.link,'type="url" dir="ltr"')}`}
   if(kind==='req'){const l=it.list||S.reqList;
     const pr=id?priceOf(it):'';
-    h=`<h3>${id?'تعديل طلب':'طلب جديد'}</h3>${fld('fName','الطلب',it.title)}<div class="two">${fld('fQty','الكمية (اختياري)',it.qty,'placeholder="مثلاً: ٢ كيلو"')}${fld('fPrice','السعر (اختياري)',pr||'','inputmode="numeric" placeholder="1500"')}</div>
+    h=`<h3>${id?'تعديل طلب':'طلب جديد'}</h3>${fld('fName','الطلب',it.title)}<div class="two">${fld('fQty','الكمية (اختياري)',it.qty,'')}${fld('fPrice','السعر (اختياري)',pr||'','inputmode="numeric"')}</div>
     <div class="note" style="margin:-6px 0 10px;text-align:start">السعر اللي تكتبه يتحدث بالأغراض الدائمية، فيبقى قريب من السوق.</div>
     <div class="f"><label for="fList">القائمة</label><select id="fList">${RLK.map(k=>`<option value="${k}"${k===l?' selected':''}>${RL[k].name}</option>`).join('')}</select></div>`}
   if(kind==='tasks'||kind==='shop'){
     h=`<h3>${kind==='shop'?(id?'تعديل غرض':'غرض جديد'):(id?'تعديل مهمة':'مهمة جديدة')}</h3>
     ${fld('fName',kind==='shop'?'الغرض':'المهمة',it.title)}
-    ${kind==='shop'?fld('fQty','الكمية (اختياري)',it.qty,'placeholder="مثلاً: ٢ كيلو"'):fld('fDate','الموعد (اختياري)',it.due,'type="date"')}`}
+    ${kind==='shop'?fld('fQty','الكمية (اختياري)',it.qty,''):fld('fDate','الموعد (اختياري)',it.due,'type="date"')}`}
   if(SEC[kind]){const cfg=SEC[kind];
-    h=`<h3>${id?'تعديل':'إضافة'} · ${cfg.name}</h3>${fld('fName','العنوان',it.title,'placeholder="'+esc(cfg.ph)+'"')}`;
-    if(kind==='w-clothes')h+=`<div class="two">${fld('fWho','لمن',it.who,'placeholder="مثلاً: الولد"')}${fld('fSize','المقاس',it.size,'placeholder="مثلاً: 8 سنوات"')}</div>${fld('fAmt','السعر التقريبي (دينار، اختياري)',it.amount||'','inputmode="numeric"')}`;
+    h=`<h3>${id?'تعديل':'إضافة'} · ${cfg.name}</h3>${fld('fName','العنوان',it.title,'')}`;
+    if(kind==='w-clothes')h+=`<div class="two">${fld('fWho','لمن',it.who,'')}${fld('fSize','المقاس',it.size,'')}</div>${fld('fAmt','السعر التقريبي (دينار، اختياري)',it.amount||'','inputmode="numeric"')}`;
     if(kind==='h-repairs')h+=fld('fAmt','التكلفة (دينار، اختياري)',it.amount||'','inputmode="numeric"');
     if(kind==='w-laundry')h+=`<div class="f"><label for="fStage">المرحلة</label><select id="fStage">${STAGES.map((s,i)=>`<option value="${i}"${(+it.stage||0)===i?' selected':''}>${s}</option>`).join('')}</select></div>`;
     h+=`<div class="f"><label for="fNote">${cfg.note?'التفاصيل':'ملاحظة (اختياري)'}</label><textarea id="fNote" ${cfg.note?'':'style="min-height:70px"'}>${esc(it.note||'')}</textarea></div>`;
@@ -457,7 +457,7 @@ async function saveSheet(){
 function carProfile(){
   const c=S.car;sheetKind='carprofile';sheetId='car';
   showSheet(`<h3>بيانات السيارة</h3>
-  <div class="two">${fld('fModel','الموديل',c.model,'placeholder="مثلاً: كيا سيراتو"')}${fld('fYear','السنة',c.year,'inputmode="numeric" placeholder="2018"')}</div>
+  <div class="two">${fld('fModel','الموديل',c.model,'')}${fld('fYear','السنة',c.year,'inputmode="numeric"')}</div>
   ${fld('fPlate','رقم اللوحة (اختياري)',c.plate)}
   ${fld('fMil','قراءة العدّاد الحالية (كم)',c.mileage||'','inputmode="numeric"')}
   <div class="two">${fld('fLast','آخر تبديل زيت عند (كم)',c.lastOilKm||'','inputmode="numeric"')}${fld('fEvery','التبديل كل (كم)',c.oilEvery||5000,'inputmode="numeric"')}</div>
@@ -494,7 +494,7 @@ async function itoggle(i){
 }
 function budget(){
   sheetKind='budget';sheetId='b';
-  showSheet(`<h3>الميزانية الشهرية</h3>${fld('fB','الحد الأعلى للمصاريف في الشهر (دينار)',+S.settings.budget||'','inputmode="numeric" placeholder="1500000"')}<div class="acts"><button class="btn">حفظ</button><button class="btn ghost" type="button" data-act="close">إغلاق</button></div><div class="note">اتركها فارغة لإلغاء الميزانية</div>`,async()=>{const v=num(g('#fB'));closeSheet();await write(()=>db.doc('settings/main').set({...S.settings,budget:v}))});
+  showSheet(`<h3>الميزانية الشهرية</h3>${fld('fB','الحد الأعلى للمصاريف في الشهر (دينار)',+S.settings.budget||'','inputmode="numeric"')}<div class="acts"><button class="btn">حفظ</button><button class="btn ghost" type="button" data-act="close">إغلاق</button></div><div class="note">اتركها فارغة لإلغاء الميزانية</div>`,async()=>{const v=num(g('#fB'));closeSheet();await write(()=>db.doc('settings/main').set({...S.settings,budget:v}))});
 }
 
 /* ---------- الإعدادات والمزامنة ---------- */
@@ -628,7 +628,7 @@ function aiSheet(){
   showSheet(`<h3>اسأل الذكاء الاصطناعي</h3>
   <p class="note" style="text-align:start;margin:0 0 12px">اختر سؤالاً فيُنسخ مع ملخص بيانات البيت، ثم الصقه في ChatGPT أو Claude أو Gemini.</p>
   <div class="aiq"><button type="button" data-act="ai" data-q="analyze">حلّل هذا الشهر</button><button type="button" data-act="ai" data-q="save">كيف نوفّر؟</button><button type="button" data-act="ai" data-q="plan">جهّزني للشهر القادم</button></div>
-  <div class="f"><label for="aiQ">أو اكتب سؤالك</label><input id="aiQ" placeholder="هل نقدر نشتري غسالة الشهر الجاي؟" autocomplete="off"></div>
+  <div class="f"><label for="aiQ">أو اكتب سؤالك</label><input id="aiQ" autocomplete="off"></div>
   <div class="acts"><button class="btn">انسخ السؤال</button><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>
   <div id="copyOut"></div>`,()=>{const q=$('#aiQ').value.trim();if(!q)return mark('#aiQ');copyPrompt('أجب عن سؤال أصحاب البيت بالاعتماد على بياناتهم، باختصار (لا يتجاوز 150 كلمة): '+q)});
 }
@@ -742,10 +742,10 @@ function showAuth(msg,ok,em,mode='in'){
 }
 function showHousehold(msg){
   gateShell(`${msg?`<div class="err">${esc(msg)}</div>`:''}
-  <div class="f"><label for="hName">اسمك (يظهر للطرف الآخر)</label><input id="hName" value="${esc(Store.meta.myName||'')}" placeholder="مثلاً: محمد"></div>
+  <div class="f"><label for="hName">اسمك (يظهر للطرف الآخر)</label><input id="hName" value="${esc(Store.meta.myName||'')}"></div>
   <button class="btn" id="hNew">إنشاء بيت جديد</button>
   <div class="or">أو انضم لبيت موجود</div>
-  <div class="f"><label for="hCode">رمز الدعوة (من الإعدادات عند الطرف الآخر)</label><input id="hCode" dir="ltr" autocapitalize="characters" placeholder="A1B2C3" style="letter-spacing:4px;text-align:center;font-weight:700"></div>
+  <div class="f"><label for="hCode">رمز الدعوة (من الإعدادات عند الطرف الآخر)</label><input id="hCode" dir="ltr" autocapitalize="characters" style="letter-spacing:4px;text-align:center;font-weight:700"></div>
   <button class="btn ghost" id="hJoin">عندي رمز دعوة · انضمام</button>
   <div class="note"><button class="linkbtn" id="hOut">تسجيل خروج</button></div>`);
   const busy=v=>{for(const b of gate.querySelectorAll('button'))b.disabled=v};
