@@ -200,6 +200,7 @@ nav button.on{color:var(--brand);font-weight:700}
 </div></header>
 
 <main class="gut"><div class="wrap">
+  <div id="updBanner"></div>
   <div id="banner"></div>
   <form class="quick" id="qTask" hidden><input id="qTaskIn" autocomplete="off"><button>أضف</button></form>
   <div id="subBar"></div>
@@ -218,10 +219,10 @@ nav button.on{color:var(--brand);font-weight:700}
 
 <div id="sheet"></div>
 
-<script src="config.js?v=14"></script>
-<script src="vendor/supabase.js?v=14"></script>
-<script src="store.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="vendor/supabase.js?v=15"></script>
+<script src="store.js?v=15"></script>
+<script src="app.js?v=15"></script>
 <script>
 const NATIVE_APP=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 if('serviceWorker' in navigator&&!NATIVE_APP){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}

@@ -535,7 +535,7 @@ function paintSettings(){
   ${members.length?`<div class="note">أفراد البيت: ${esc(members.join('، '))}</div>`:''}</div>
   <h2>الحساب</h2>
   <div class="card"><div class="row"><div class="main"><div class="t">${esc(m.myName||'')}</div><div class="s" style="direction:ltr;text-align:right">${esc(m.email||'')}</div></div><button class="x" type="button" data-act="logout">خروج</button></div></div>
-  <div class="note">النسخة ${esc(window.BAYITANA_VERSION||'')}${NATIVE?' · تطبيق أندرويد':''}</div>
+  <div class="note">النسخة ${esc(window.BAYITANA_VERSION||'')}${NATIVE?' · تطبيق أندرويد':''}${newApp?` · <a href="${esc(newApp.apk)}" target="_blank" style="color:var(--teal);font-weight:700">نزّل النسخة الجديدة</a>`:''}</div>
   <div class="acts" style="margin-top:16px"><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>`;
   paintPush();
 }
@@ -795,9 +795,16 @@ async function nativeInit(){
   nativeReschedule();setTimeout(nativeConfigRunner,4000);
   if(CApp)CApp.addListener('backButton',()=>{if(sheetKind)closeSheet();else if(S.tab!=='home'){S.tab='home';render();scrollTo(0,0)}else CApp.exitApp()});
   if(CApp)CApp.addListener('appStateChange',st=>{if(st.isActive){Store.syncNow();nativeReschedule()}});
-  // فحص نسخة جديدة من التطبيق
+  checkUpdate();
+  if(CApp)CApp.addListener('appStateChange',st=>{if(st.isActive)checkUpdate()});
+}
+// فحص نسخة جديدة من التطبيق: شريط ثابت فوق الرئيسية، وسطر بالإعدادات
+let newApp=null;
+async function checkUpdate(){
   try{const j=await fetch('https://mohamedkhairi1991-jpg.github.io/Bayitana/version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json());
-    if(+j.v>+window.BAYITANA_VERSION)$('#banner').innerHTML=`<div class="banner" style="background:var(--tealbg);color:var(--teal)">أكو نسخة جديدة من التطبيق. <a href="${esc(j.apk)}" target="_blank" style="color:inherit;font-weight:700">نزّلها وثبّتها</a></div>`}catch(e){}
+    newApp=+j.v>+window.BAYITANA_VERSION?j:null;
+    $('#updBanner').innerHTML=newApp?`<a class="banner" href="${esc(newApp.apk)}" target="_blank" style="display:block;background:var(--tealbg);color:var(--teal);text-decoration:none;font-weight:600">⬇︎ أكو نسخة جديدة من التطبيق، اضغط هنا حتى تنزلها وتثبّتها</a>`:'';
+  }catch(e){}
 }
 async function nativeTest(){
   try{let p=await LN.checkPermissions();if(p.display!=='granted')p=await LN.requestPermissions();if(p.display!=='granted')return'denied';

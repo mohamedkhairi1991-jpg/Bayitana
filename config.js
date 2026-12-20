@@ -1,5 +1,5 @@
 // إعدادات الاتصال بـ Supabase. المفتاح هنا عام (publishable) ومحمي بقواعد الصلاحيات (RLS) في قاعدة البيانات.
-window.BAYITANA_VERSION = '14'; // رقم نسخة التطبيق، يطابق version.json
+window.BAYITANA_VERSION = '15'; // رقم نسخة التطبيق، يطابق version.json
 window.BAYITANA_CONFIG = {
   supabaseUrl: 'https://thnfewbzqrahzvehwnrv.supabase.co',
   supabaseKey: 'sb_publishable_pzEnlYAt_1bzPHc6WXwJOQ_dGfUxWPR',
