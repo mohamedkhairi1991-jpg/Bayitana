@@ -27,7 +27,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .gut{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:760px;margin:0 auto}
-header{background:var(--brand);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:14px}
+header{background:var(--brand);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font:700 26px/1.1 "Reem Kufi","IBM Plex Sans Arabic",sans-serif;margin:0}
 .hbtns{display:flex;align-items:center;gap:6px}
@@ -67,8 +67,34 @@ main{padding-block:16px calc(120px + env(safe-area-inset-bottom,0px))}
 .reqw .closebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--tealbg)}
 .reqw .closebar span{font-size:14px;color:var(--teal);font-weight:600}
 .reqw .closebar button{border:0;border-radius:999px;background:var(--teal);color:#fff;font-weight:600;padding:8px 14px;min-height:40px}
+.chiprow{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 10px;scrollbar-width:none;border-top:1px solid var(--line)}
+.chiprow::-webkit-scrollbar{display:none}
+.schip{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 12px;font-size:14px;min-height:38px;white-space:nowrap}
+.schip small{color:var(--mute);margin-inline-start:4px;font-size:12px}
+.schip.more{background:none;color:var(--teal);font-weight:600;border-style:dashed}
+.est{font-size:13px;color:var(--mute);padding:8px 14px 0;text-align:center}
+.lnk{background:none;border:0;color:var(--teal);font-size:18px;min-width:40px;height:40px;border-radius:10px;text-decoration:none;display:grid;place-items:center}
 .reqw .hint{font-size:12.5px;color:var(--mute);padding:6px 14px 10px;text-align:center}
 .rolepick{padding:16px}
+.expc{padding:0}
+.expc .seg{border-radius:0;padding:6px}
+.expc .num{padding:16px 16px 4px;text-align:center}
+.expc .num b{display:block;font-size:32px;line-height:1.15;direction:ltr}
+.expc .num b u{text-decoration:none;font-size:14px;font-weight:600;color:var(--mute);margin-inline-start:4px}
+.expc .num span{font-size:14px;color:var(--mute)}
+.expc .cats{padding:6px 16px 4px}
+.expc .cats div{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-top:1px dashed var(--line)}
+.expc .cats div:first-child{border-top:0}
+.expc .bt{padding:6px 16px 0}
+.expc .bt .btrack{background:var(--chip)}
+.expc .bt .btrack i{background:var(--brand)}
+.mnav2{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:6px}
+.mnav2 button{background:var(--chip);border:0;width:40px;height:40px;border-radius:50%;font-size:18px}
+.mnav2 span{font-weight:700;min-width:8em;text-align:center}
+.secForm{display:flex;gap:8px;margin-bottom:10px}
+.secForm input{flex:1;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;font-size:16px;min-width:0}
+.secForm button{height:46px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:600;padding:0 16px}
+.card+.card{margin-top:12px}
 .rolepick .t{font-weight:700;margin-bottom:4px}
 .rolepick .two{margin-top:12px}
 .linkrow{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-height:52px;font-size:15px;text-align:start;margin-top:12px}
@@ -123,7 +149,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:500}
 .aibtns button{border:0;border-radius:999px;padding:10px 16px;font-weight:600;background:var(--tealbg);color:var(--teal);min-height:44px}
 .ai textarea{width:100%;height:140px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px;font-size:14px;margin-top:10px;direction:rtl}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 nav button{background:none;border:0;padding:8px 2px 10px;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:58px}
 nav button svg{width:24px;height:24px}
 nav button.on{color:var(--brand);font-weight:700}
@@ -171,13 +197,6 @@ nav button.on{color:var(--brand);font-weight:700}
       <button class="gear" data-act="settings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </div>
-  <div class="mrow" id="mrow"><button id="mprev" aria-label="الشهر السابق">›</button><span id="mlabel">—</span><button id="mnext" aria-label="الشهر التالي">‹</button></div>
-  <div class="hero" id="hero">
-    <small>مصاريف هذا الشهر</small>
-    <div class="big" id="sTot">—</div>
-    <div class="hsub"><span>ثابتة <b id="sFix">—</b></span><span>متغيرة <b id="sVar">—</b></span></div>
-    <div class="budget" id="budget"></div>
-  </div>
 </div></header>
 
 <main class="gut"><div class="wrap">
@@ -192,19 +211,17 @@ nav button.on{color:var(--brand);font-weight:700}
 
 <nav><div class="wrap" id="tabs">
   <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الرئيسية</button>
-  <button data-tab="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 9.5v6M18 9.5v6"/></svg>المال</button>
-  <button data-tab="wife"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7a2 2 0 1 1 2-2c0 1-.6 1.5-2 2.6V9"/><path d="M12 9L2.8 15.6c-.8.6-.4 1.9.6 1.9h17.2c1 0 1.4-1.3.6-1.9z"/></svg>الزوجة</button>
-  <button data-tab="husb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 16v-4l2-5h12l2 5v4z"/><path d="M4 12h16"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>الزوج</button>
-  <button data-tab="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>الطلبات</button>
+  <button data-tab="house"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>البيت</button>
+  <button data-tab="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 9.5v6M18 9.5v6"/></svg>المصاريف</button>
 </div></nav>
 </div>
 
 <div id="sheet"></div>
 
-<script src="config.js?v=10"></script>
-<script src="vendor/supabase.js?v=10"></script>
-<script src="store.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="vendor/supabase.js?v=11"></script>
+<script src="store.js?v=11"></script>
+<script src="app.js?v=11"></script>
 <script>
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}
 </script>
