@@ -397,7 +397,9 @@ function openSheet(kind,id){
     <div class="f"><label for="fList">القائمة</label><select id="fList">${RLK.map(k=>`<option value="${k}"${k===l?' selected':''}>${RL[k].name}</option>`).join('')}</select></div>
     ${fld('fLink','رابط (اختياري)',it.link,'type="url" dir="ltr" placeholder="https://…"')}`}
   if(kind==='req'){const l=it.list||S.reqList;
-    h=`<h3>${id?'تعديل طلب':'طلب جديد'}</h3>${fld('fName','الطلب',it.title)}${fld('fQty','الكمية (اختياري)',it.qty,'placeholder="مثلاً: ٢ كيلو"')}
+    const pr=id?priceOf(it):'';
+    h=`<h3>${id?'تعديل طلب':'طلب جديد'}</h3>${fld('fName','الطلب',it.title)}<div class="two">${fld('fQty','الكمية (اختياري)',it.qty,'placeholder="مثلاً: ٢ كيلو"')}${fld('fPrice','السعر (اختياري)',pr||'','inputmode="numeric" placeholder="1500"')}</div>
+    <div class="note" style="margin:-6px 0 10px;text-align:start">السعر اللي تكتبه يتحدث بالأغراض الدائمية، فيبقى قريب من السوق.</div>
     <div class="f"><label for="fList">القائمة</label><select id="fList">${RLK.map(k=>`<option value="${k}"${k===l?' selected':''}>${RL[k].name}</option>`).join('')}</select></div>`}
   if(kind==='tasks'||kind==='shop'){
     h=`<h3>${kind==='shop'?(id?'تعديل غرض':'غرض جديد'):(id?'تعديل مهمة':'مهمة جديدة')}</h3>
@@ -438,7 +440,9 @@ async function saveSheet(){
     else if(obKind==='yearly'){body.day=day;body.month=+g('#fMon')||1;delete body.date}
     else{body.day=day;delete body.date;delete body.month;body.start=old.start||ymd(new Date())}}
   if(kind==='staple'){const n=g('#fName');if(!n)return mark('#fName');col='staples';let lk=g('#fLink');if(lk&&!/^https?:\/\//i.test(lk))lk='https://'+lk;body={...old,title:n,price:num(g('#fPrice'))||'',unit:g('#fUnit'),list:g('#fList')||'week',link:lk}}
-  if(kind==='req'){const n=g('#fName');if(!n)return mark('#fName');body={...old,title:n,qty:g('#fQty'),list:g('#fList')||'week'};if(!id){body.done=false}}
+  if(kind==='req'){const n=g('#fName');if(!n)return mark('#fName');const p=num(g('#fPrice'));body={...old,title:n,qty:g('#fQty'),list:g('#fList')||'week'};if(p)body.price=p;else delete body.price;if(!id){body.done=false}
+    // تعلّم السعر: يتحدث سعر الغرض الدائمي
+    const st=stapleOf(body);if(p&&st&&+st.price!==p)await write(()=>db.collection('staples').doc(st.id).update({price:p,priceAt:Date.now()}))}
   if(kind==='tasks'||kind==='shop'){const n=g('#fName');if(!n)return mark('#fName');body={...old,title:n};if(kind==='shop')body.qty=g('#fQty');else body.due=g('#fDate')}
   if(SEC[kind]){const n=g('#fName');if(!n)return mark('#fName');col='items';body={...old,sec:kind,title:n,note:g('#fNote')};
     if($('#fWho'))body.who=g('#fWho');if($('#fSize'))body.size=g('#fSize');if($('#fAmt'))body.amount=num(g('#fAmt'));if($('#fStage'))body.stage=+g('#fStage')||0}
