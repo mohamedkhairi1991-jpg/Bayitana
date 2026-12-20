@@ -349,7 +349,7 @@ function render(){
   if(!S.loaded)return;
   const v=S.tab==='home'?vHome():S.tab==='house'?vHouse():vMoney();
   $('#view').innerHTML=v;
-  resolveNames();
+  resolveNames();nativeReschedule();
 }
 async function resolveNames(){
   if(!user)return;
@@ -531,6 +531,7 @@ function paintSettings(){
   ${members.length?`<div class="note">أفراد البيت: ${esc(members.join('، '))}</div>`:''}</div>
   <h2>الحساب</h2>
   <div class="card"><div class="row"><div class="main"><div class="t">${esc(m.myName||'')}</div><div class="s" style="direction:ltr;text-align:right">${esc(m.email||'')}</div></div><button class="x" type="button" data-act="logout">خروج</button></div></div>
+  <div class="note">النسخة ${esc(window.BAYITANA_VERSION||'')}${NATIVE?' · تطبيق أندرويد':''}</div>
   <div class="acts" style="margin-top:16px"><button class="btn ghost" type="button" data-act="close">إغلاق</button></div>`;
   paintPush();
 }
@@ -538,6 +539,11 @@ const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platfor
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 async function paintPush(){
   const sEl=$('#pushS'),bEl=$('#pushB');if(!sEl)return;
+  if(NATIVE){let p={};try{p=await LN.checkPermissions()}catch(e){}
+    if(p.display==='granted'){sEl.textContent='مفعّلة على هذا الجهاز: تذكير بالمصاريف الثابتة الساعة ٩ الصبح (يشتغل بدون نت)، وتحديثات الطرف الثاني كل ربع ساعة تقريباً لما يكون أكو نت.';bEl.innerHTML='<button class="chip" type="button" data-act="ntest">تجربة</button>'}
+    else{sEl.textContent='الإشعارات مو مفعّلة لهذا التطبيق.';bEl.innerHTML='<button class="chip pay" type="button" data-act="ntest">فعّل</button>'}
+    const cr=document.querySelector('[data-act=calsheet]');if(cr){const row=cr.closest('.row');if(row)row.remove()}
+    return}
   const st=await Store.pushState();
   let t='',b='';
   if(st==='unsupported')t=isIOS()&&!standalone()?'على الآيفون: أضف التطبيق للشاشة الرئيسية (زر المشاركة ← إضافة إلى الشاشة الرئيسية) وافتحه من الأيقونة، بعدها فعّل الإشعارات من هنا.':'هذا المتصفح ما يدعم الإشعارات. جرّب Chrome على الأندرويد.';
@@ -653,6 +659,7 @@ document.addEventListener('click',async e=>{
   else if(a==='addstaple'){const x=S.staples.find(y=>y.id===el.dataset.id);if(x){const l=x.list||'week';await write(()=>db.collection('req').add({title:x.title,qty:'',list:l,staple:x.id,done:false,ts:Date.now(),by:S.uid||''}));tell(`${RL[l].full}: ${x.title} — ${me()}`)}}
   else if(a==='role'){await write(()=>db.collection('profiles').doc(S.uid).set({role:el.dataset.v,name:Store.meta.myName||''}));if(sheetKind==='settings')setTimeout(paintSettings,60)}
   else if(a==='pushon'||a==='pushoff'||a==='pushtest')pushAct(a,el);
+  else if(a==='ntest'){const r=await nativeTest();const sEl=$('#pushS');if(sEl)sEl.textContent=r==='ok'?'انرسل إشعار تجريبي، راح يوصلك خلال ثواني.':r==='denied'?'ما تم السماح. فعّلها من إعدادات الموبايل ← التطبيقات ← بيتنا ← الإشعارات.':r}
   else if(a==='calsheet')calSheet();
   else if(a==='calcopy')calCopy();
   else if(a==='pay'){el.disabled=true;await pay(el.dataset.id,el.dataset.k)}
@@ -743,6 +750,56 @@ function showHousehold(msg){
   $('#hOut').onclick=async()=>{await Store.signOut();showAuth()};
 }
 
+/* ---------- تطبيق الأندرويد: إشعارات على الجهاز ---------- */
+const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+const PL=n=>NATIVE&&CAP.Plugins?CAP.Plugins[n]:null;
+const LN=PL('LocalNotifications'),BR=PL('BackgroundRunner'),CApp=PL('App');
+let lnSig='',lnTimer=null;
+// كل تذكير بموعد الساعة ٩ الصبح: قبل يوم، يوم الاستحقاق، والسنوي قبل أسبوع
+function plannedReminders(){
+  const out={},now=Date.now(),t=today(),horizon=new Date(t.getFullYear(),t.getMonth(),t.getDate()+60);
+  const add=(d,offset,text)=>{const at=new Date(d.getFullYear(),d.getMonth(),d.getDate()-offset,9,0,0);if(+at<=now+60000||at>horizon)return;const k=+at;(out[k]=out[k]||[]).push(text)};
+  const when=o=>o===0?'اليوم':o===1?'باچر':'بعد أسبوع';
+  for(const o of S.ob){
+    const occs=[];
+    if(o.kind==='once'){if(o.date&&!isPaid(o,'once'))occs.push(pd(o.date))}
+    else if(o.kind==='yearly'){for(const y of[t.getFullYear(),t.getFullYear()+1]){const k=y+'-'+pad(+o.month||1);if(!isPaid(o,k))occs.push(dueIn(k,+o.day||1))}}
+    else{for(let i=0;i<3;i++){const k=shiftMonth(ymOf(t),i);for(const x of occ(o,k))if(!isPaid(o,x.k))occs.push(x.d)}}
+    for(const d of occs){for(const off of(o.kind==='yearly'?[7,1,0]:[1,0]))add(d,off,`${o.name} · ${fmt(o.amount)} — ${when(off)}`)}
+  }
+  for(const[f,n]of[['insurance','تجديد تأمين السيارة'],['inspection','السنوية والتسجيل']])if(S.car[f]){const d=pd(S.car[f]);for(const off of[7,1,0])add(d,off,`${n} — ${when(off)}`)}
+  return Object.entries(out).sort((a,b)=>a[0]-b[0]).slice(0,60);
+}
+function nativeReschedule(){if(!LN||!S.loaded)return;clearTimeout(lnTimer);lnTimer=setTimeout(doReschedule,2500)}
+async function doReschedule(){
+  try{
+    const perm=await LN.checkPermissions();if(perm.display!=='granted')return;
+    const plan=plannedReminders(),sig=JSON.stringify(plan);if(sig===lnSig)return;lnSig=sig;
+    const pend=await LN.getPending();const mine=(pend.notifications||[]).filter(n=>n.id>=100000&&n.id<200000);
+    if(mine.length)await LN.cancel({notifications:mine.map(n=>({id:n.id}))});
+    if(!plan.length)return;
+    await LN.schedule({notifications:plan.map(([at,lines],i)=>({id:100000+i,title:lines.length>1?`بيتنا · ${lines.length} تذكيرات`:'بيتنا · تذكير',body:lines.length>1?lines.join(' | '):lines[0],largeBody:lines.join('\n'),smallIcon:'ic_stat_notify',schedule:{at:new Date(+at),allowWhileIdle:true}}))});
+  }catch(e){console.warn('reschedule',e)}
+}
+async function nativeConfigRunner(){
+  if(!BR)return;const h=Store.meta.household;if(!h||!h.cal_token||!S.uid)return;
+  try{await BR.dispatchEvent({label:'com.bayitana.check',event:'config',details:{url:window.BAYITANA_CONFIG.supabaseUrl,token:h.cal_token,uid:S.uid}})}catch(e){console.warn('runner',e)}
+}
+async function nativeInit(){
+  if(!NATIVE)return;
+  try{const p=await LN.checkPermissions();if(p.display==='prompt'||p.display==='prompt-with-rationale')await LN.requestPermissions()}catch(e){}
+  nativeReschedule();setTimeout(nativeConfigRunner,4000);
+  if(CApp)CApp.addListener('backButton',()=>{if(sheetKind)closeSheet();else if(S.tab!=='home'){S.tab='home';render();scrollTo(0,0)}else CApp.exitApp()});
+  if(CApp)CApp.addListener('appStateChange',st=>{if(st.isActive){Store.syncNow();nativeReschedule()}});
+  // فحص نسخة جديدة من التطبيق
+  try{const j=await fetch('https://mohamedkhairi1991-jpg.github.io/Bayitana/version.json?x='+Date.now(),{cache:'no-store'}).then(r=>r.json());
+    if(+j.v>+window.BAYITANA_VERSION)$('#banner').innerHTML=`<div class="banner" style="background:var(--tealbg);color:var(--teal)">أكو نسخة جديدة من التطبيق. <a href="${esc(j.apk)}" target="_blank" style="color:inherit;font-weight:700">نزّلها وثبّتها</a></div>`}catch(e){}
+}
+async function nativeTest(){
+  try{let p=await LN.checkPermissions();if(p.display!=='granted')p=await LN.requestPermissions();if(p.display!=='granted')return'denied';
+    await LN.schedule({notifications:[{id:199999,title:'بيتنا',body:'الإشعارات تشتغل ✓',smallIcon:'ic_stat_notify',schedule:{at:new Date(Date.now()+3000),allowWhileIdle:true}}]});lnSig='';nativeReschedule();return'ok'}catch(e){return String(e.message||e)}
+}
+
 /* ---------- التشغيل ---------- */
 let started=false;
 function startApp(){
@@ -755,7 +812,7 @@ function startApp(){
   setInterval(autoReset,60*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoReset()});
   db.doc('settings/main').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};render()});
   db.doc('settings/car').onSnapshot(s=>{S.car=s.exists?{...s.data()}:{};render()});
-  render();
+  render();nativeInit();
 }
 function route(r){if(r==='ready')startApp();else if(r==='household')showHousehold();else showAuth()}
 Store.init().then(route).catch(e=>{console.error(e);showAuth('تعذّر تشغيل التطبيق: '+(e.message||e))});

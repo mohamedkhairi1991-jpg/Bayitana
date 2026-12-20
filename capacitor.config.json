@@ -1,0 +1,24 @@
+{
+  "appId": "com.bayitana.app",
+  "appName": "بيتنا",
+  "webDir": "www",
+  "backgroundColor": "#c4402c",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#c4402c"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#c4402c",
+      "smallIcon": "ic_stat_notify"
+    },
+    "BackgroundRunner": {
+      "label": "com.bayitana.check",
+      "src": "runners/background.js",
+      "event": "checkIn",
+      "repeat": true,
+      "interval": 15,
+      "autoStart": true
+    }
+  }
+}

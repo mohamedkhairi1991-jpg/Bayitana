@@ -1,0 +1,20 @@
+{
+  "name": "bayitana",
+  "private": true,
+  "version": "1.0.0",
+  "description": "بيتنا — إدارة البيت المشتركة",
+  "scripts": {
+    "build:www": "node scripts/build-www.mjs",
+    "android": "npm run build:www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/background-runner": "^4.1.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

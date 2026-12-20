@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">بيتنا</string>
+    <string name="title_activity_main">بيتنا</string>
+    <string name="package_name">com.bayitana.app</string>
+    <string name="custom_url_scheme">com.bayitana.app</string>
+</resources>
