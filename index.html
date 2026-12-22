@@ -76,6 +76,30 @@ main{padding-block:16px calc(120px + env(safe-area-inset-bottom,0px))}
 .lnk{background:none;border:0;color:var(--teal);font-size:18px;min-width:40px;height:40px;border-radius:10px;text-decoration:none;display:grid;place-items:center}
 .reqw .hint{font-size:12.5px;color:var(--mute);padding:6px 14px 10px;text-align:center}
 .rolepick{padding:16px}
+nav,.fab,#subBar{display:none!important}
+main{padding-block:16px calc(40px + env(safe-area-inset-bottom,0px))}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 16px;min-height:132px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:start;gap:10px}
+.tile svg{width:30px;height:30px;color:var(--brand)}
+.tile b{font-size:19px;display:block}
+.tile span{font-size:13.5px;color:var(--mute);line-height:1.4}
+.tile .bdg{position:absolute;top:12px;left:12px;min-width:26px;height:26px;border-radius:13px;background:var(--brand);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;padding:0 7px}
+.pendbar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--brand);color:#fff;border:0;border-radius:16px;padding:14px 16px;font-size:15.5px;font-weight:600;margin-bottom:14px;text-align:start}
+.lines .row{min-height:54px}
+.lines .amt.neg{color:var(--brand)}
+.bigsum{text-align:center;padding:18px 12px 6px}
+.bigsum small{display:block;font-size:14px;color:var(--mute)}
+.bigsum b{display:block;font-size:34px;line-height:1.2;direction:ltr}
+.bigsum b.neg{color:var(--brand)}
+.bigsum span{font-size:13.5px;color:var(--mute)}
+.addshop{display:flex;gap:8px;margin-bottom:14px}
+.addshop input{flex:1;min-width:0;height:50px;border:2px solid var(--brand);border-radius:14px;background:var(--card);padding:0 14px;font-size:16px}
+.addshop button{height:50px;border:0;border-radius:14px;background:var(--brand);color:#fff;font-weight:700;padding:0 18px}
+.shopbar{position:sticky;bottom:10px;display:flex;align-items:center;gap:10px;background:#2a1f1a;color:#fff;border-radius:16px;padding:12px 14px;margin-top:14px}
+.shopbar div{flex:1}.shopbar small{display:block;color:#d9cdc4;font-size:13px}.shopbar b{font-size:18px}
+.shopbar button{height:44px;border:0;border-radius:12px;background:#fff;color:#2a1f1a;font-weight:700;padding:0 16px}
+.shopbar button:disabled{opacity:.5}
+.prog{font-size:13px;color:var(--mute);font-weight:500}
 .expc{padding:0}
 .expc .seg{border-radius:0;padding:6px}
 .expc .num{padding:16px 16px 4px;text-align:center}
@@ -191,7 +215,7 @@ nav button.on{color:var(--brand);font-weight:700}
 
 <div id="app" hidden>
 <header class="gut"><div class="wrap">
-  <div class="top"><h1>بيتنا</h1>
+  <div class="top"><div style="display:flex;align-items:center;gap:6px"><button class="gear" id="backBtn" data-act="back" aria-label="رجوع" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><h1 id="hTitle">بيتنا</h1></div>
     <div class="hbtns">
       <button class="syncpill" id="syncPill" data-act="settings" aria-label="حالة المزامنة"><i></i><span id="syncTxt"></span></button>
       <button class="gear" data-act="settings" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -219,10 +243,10 @@ nav button.on{color:var(--brand);font-weight:700}
 
 <div id="sheet"></div>
 
-<script src="config.js?v=15"></script>
-<script src="vendor/supabase.js?v=15"></script>
-<script src="store.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="vendor/supabase.js?v=16"></script>
+<script src="store.js?v=16"></script>
+<script src="app.js?v=16"></script>
 <script>
 const NATIVE_APP=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 if('serviceWorker' in navigator&&!NATIVE_APP){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}

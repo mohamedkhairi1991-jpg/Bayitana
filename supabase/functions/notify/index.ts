@@ -46,6 +46,10 @@ async function daily(force = false) {
     const obs = (rows || []).filter((r) => r.col === "ob");
     const car = (rows || []).find((r) => r.col === "settings" && r.id === "car")?.data || {};
     const items = dueReminders(obs, car, t);
+    // المسواق بالانتظار
+    const { data: reqs } = await sb.from("records").select("data").eq("household_id", h.id).eq("col", "req").eq("deleted", false);
+    const open = (reqs || []).map((r) => r.data || {}).filter((d) => !d.done && !d.archived);
+    if (open.length) items.unshift({ n: -999, late: false, text: `🛒 أكو ${open.length} ${open.length === 1 ? "غرض" : "أغراض"} بالمسواق بالانتظار: ${open.slice(0, 5).map((d) => d.title).join("، ")}${open.length > 5 ? "…" : ""}` });
     if (!items.length) { report.push({ h: h.id, items: 0 }); continue; }
     const late = items.filter((i) => i.late).length;
     const title = late ? `بيتنا · ${items.length} تذكير (${late} متأخر)` : `بيتنا · ${items.length === 1 ? "تذكير" : items.length + " تذكيرات"}`;
