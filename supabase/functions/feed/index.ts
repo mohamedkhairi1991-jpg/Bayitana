@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   if (isNaN(+since) || now.getTime() - +since > 24 * 3600e3) since = new Date(now.getTime() - 24 * 3600e3);
   const { data: rows } = await sb.from("records").select("col,id,data,updated_by,updated_at")
     .eq("household_id", h.id).eq("deleted", false).gt("updated_at", since.toISOString()).neq("updated_by", uid)
-    .in("col", ["req", "tx", "tasks"]).order("updated_at", { ascending: true }).limit(200);
+    .in("col", ["req", "tx", "tasks", "nudge"]).order("updated_at", { ascending: true }).limit(200);
   const { data: mem } = await sb.from("members").select("user_id,name").eq("household_id", h.id);
   const name = (id: string) => (mem || []).find((m) => m.user_id === id)?.name || "";
   const sinceMs = +since - 60000, events: string[] = [], newReq: Record<string, string[]> = {};
@@ -28,6 +28,7 @@ Deno.serve(async (req) => {
     else if (r.col === "tx" && created && d.req) events.push(`تم تسوّق ${LISTS[d.req] || "الطلبات"} · ${fmt(d.amount)}${who}`);
     else if (r.col === "tx" && created && d.ob) events.push(`دُفع ${d.note || "مصروف ثابت"} · ${fmt(d.amount)}${who}`);
     else if (r.col === "tasks" && created && !d.done) events.push(`مهمة جديدة: ${d.title}${who}`);
+    else if (r.col === "nudge" && created && d.text) events.push(String(d.text).slice(0, 160));
   }
   for (const [l, xs] of Object.entries(newReq)) events.unshift(`${LISTS[l] || "طلبات"}: ${xs.slice(0, 8).join("، ")}${xs.length > 8 ? "…" : ""}`);
   return json({ now: now.toISOString(), events });

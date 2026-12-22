@@ -42,20 +42,29 @@ async function daily(force = false) {
     const { data: subs } = await sb.from("push_subs").select("*").eq("household_id", h.id);
     if (!subs?.length) continue;
     if (!force) { const { data: done } = await sb.from("notif_log").select("day").eq("household_id", h.id).eq("day", day).maybeSingle(); if (done) continue; }
-    const { data: rows } = await sb.from("records").select("col,id,data").eq("household_id", h.id).eq("deleted", false).in("col", ["ob", "settings"]);
+    const { data: rows } = await sb.from("records").select("col,id,data").eq("household_id", h.id).eq("deleted", false).in("col", ["ob", "settings", "profiles"]);
     const obs = (rows || []).filter((r) => r.col === "ob");
     const car = (rows || []).find((r) => r.col === "settings" && r.id === "car")?.data || {};
-    const items = dueReminders(obs, car, t);
-    // المسواق بالانتظار
+    const roleOf = (uid: string) => (rows || []).find((r) => r.col === "profiles" && r.id === uid)?.data?.role || "";
+    const bills = dueReminders(obs, car, t);
+    // المسواق بالانتظار: للزوج بس (أو لمن ما حدد دوره)
     const { data: reqs } = await sb.from("records").select("data").eq("household_id", h.id).eq("col", "req").eq("deleted", false);
     const open = (reqs || []).map((r) => r.data || {}).filter((d) => !d.done && !d.archived);
-    if (open.length) items.unshift({ n: -999, late: false, text: `🛒 أكو ${open.length} ${open.length === 1 ? "غرض" : "أغراض"} بالمسواق بالانتظار: ${open.slice(0, 5).map((d) => d.title).join("، ")}${open.length > 5 ? "…" : ""}` });
-    if (!items.length) { report.push({ h: h.id, items: 0 }); continue; }
-    const late = items.filter((i) => i.late).length;
-    const title = late ? `بيتنا · ${items.length} تذكير (${late} متأخر)` : `بيتنا · ${items.length === 1 ? "تذكير" : items.length + " تذكيرات"}`;
-    const sent = await sendTo(subs, { title, body: items.map((i) => "• " + i.text).join("\n"), tag: "daily-" + day, url: "./" });
+    const shopLine = open.length ? { n: -999, late: false, text: `🛒 أكو ${open.length} ${open.length === 1 ? "غرض" : "أغراض"} بالمسواق بالانتظار: ${open.slice(0, 5).map((d) => d.title).join("، ")}${open.length > 5 ? "…" : ""}` } : null;
+    const byUser = new Map<string, any[]>();
+    for (const sub of subs) { const k = sub.user_id || ""; if (!byUser.has(k)) byUser.set(k, []); byUser.get(k)!.push(sub); }
+    let sent = 0, count = 0;
+    for (const [uid, us] of byUser) {
+      const items = shopLine && roleOf(uid) !== "wife" ? [shopLine, ...bills] : bills;
+      if (!items.length) continue;
+      count = Math.max(count, items.length);
+      const late = items.filter((i) => i.late).length;
+      const title = late ? `بيتنا · ${items.length} تذكير (${late} متأخر)` : `بيتنا · ${items.length === 1 ? "تذكير" : items.length + " تذكيرات"}`;
+      sent += await sendTo(us, { title, body: items.map((i) => "• " + i.text).join("\n"), tag: "daily-" + day, url: "./" });
+    }
+    if (!count) { report.push({ h: h.id, items: 0 }); continue; }
     if (sent) await sb.from("notif_log").upsert({ household_id: h.id, day });
-    report.push({ h: h.id, items: items.length, sent });
+    report.push({ h: h.id, items: count, sent });
   }
   return report;
 }
