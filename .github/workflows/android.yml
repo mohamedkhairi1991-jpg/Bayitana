@@ -57,7 +57,13 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../gradle.log
+          # تنزيل المكتبات يفشل أحياناً من الشبكة، فنعيد المحاولة
+          for n in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../gradle.log
+            grep -q "BUILD SUCCESSFUL" ../gradle.log && exit 0
+            sleep 30
+          done
+          exit 1
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
