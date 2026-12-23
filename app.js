@@ -44,7 +44,14 @@ const isFix=t=>t.type!=='income'&&!!t.ob;  // مصروف ثابت مدفوع
 const me=()=>(window.Store&&Store.meta.myName)||'';
 const tell=t=>{try{Store.notifyPartner(t)}catch(e){}};
 
+/* سقف المواد الغذائية: مصروف شهري ما يندفع مرة وحدة، المسواق ينقص منه (env يتحدد من شاشة التعديل، وإذا ما تحدد نعرفه من الاسم) */
+const isEnv=o=>o.kind!=='yearly'&&o.kind!=='once'&&(o.env===undefined?/غذائي|مسواق|بقالة/.test(o.name||''):!!o.env);
+const envOb=()=>S.ob.find(isEnv)||null;
+const foodTx=k=>{const e=envOb();return txOf(k).filter(t=>t.type!=='income'&&(t.ob?!!e&&t.ob===e.id:isShopTx(t)))};
+function food(k=curCyc()){const e=envOb();if(!e)return null;const cap=+e.amount||0,used=sum(foodTx(k),t=>t.amount);return{e,cap,used,left:cap-used}}
+const foodLine=f=>f.left>=0?`باقي ${fmt(f.left)}`:`زاد ${fmt(-f.left)}`;
 const occ=(o,k)=>{
+  if(isEnv(o))return[]; // السقف ما بيه موعد دفع ولا تذكير
   if(o.kind==='once')return o.date&&o.date.slice(0,7)===k?[{d:pd(o.date),k:'once'}]:[];
   if(o.kind==='yearly')return +o.month===pd(k+'-01').getMonth()+1?[{d:dueIn(k,+o.day||1),k}]:[];
   if(o.start&&k<o.start.slice(0,7))return[];
@@ -231,29 +238,40 @@ function vOb(){
   const yr=S.ob.filter(o=>o.kind==='yearly').map(o=>{const nk=nextYearKey(o);return{o,x:{k:nk,d:dueIn(nk,+o.day||1)}}}).sort((a,b)=>a.x.d-b.x.d);
   const row=({o,x})=>{const A=isMonthly(o)&&k===curCyc()?arrears(o):[];if(!A.length)return row1({o,x});const W=owed(o);return`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}</div><div class="s neg">${esc(fmt(o.amount*W.length))} · ${W.length>1?dbl(W.length)+'، ':''}ما اندفع ${esc(mNames(A))}</div></div><button class="chip late" data-act="paylate" data-id="${esc(o.id)}">ادفع</button></div>`};
   const row1=({o,x})=>`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}</div><div class="s">${esc(fmt(o.amount))} · ${esc(dlabel(ymd(x.d)))}</div></div>${obChip(o,x.k,x.d)}</div>`;
-  let h=`<h2>${esc(monthLabel(k))}</h2><div class="card">${list.map(row).join('')}${add}</div>`;
+  let h=`<h2>${esc(monthLabel(k))}</h2><div class="card">${foodRow(k)}${list.map(row).join('')}${add}</div>`;
   const b=budgetCalc(k);
-  h+=`<h2>حسب الفائض ${b.income&&k===curCyc()?`<small${b.remaining<0?' class="neg"':''}>${b.remaining>0?`الفائض هسه ${esc(short(b.remaining))}`:'ماكو فائض'}</small>`:''}</h2><div class="card">${flexList().map(n=>{const v=flexSum(n,k);return`<div class="row" data-act="flex" data-v="${esc(n)}"><div class="main"><div class="t">${esc(n)}</div></div>${v?`<span class="amt">${esc(fmt(v))}</span>`:'<span class="linkbtn">سجّل</span>'}</div>`}).join('')}<div class="row" style="min-height:48px"><button class="linkbtn" data-act="flexnew">+ خانة</button></div></div>`;
+  h+=`<h2>حسب الفائض ${b.income&&k===curCyc()?`<small${b.remaining<0?' class="neg"':''}>${b.remaining>0?`الفائض هسه ${esc(short(b.remaining))}`:'ماكو فائض'}</small>`:''}</h2><div class="card">${flexList().map(n=>{const v=flexSum(n,k);return`<div class="row" data-act="flex" data-v="${esc(n)}"><div class="main"><div class="t">${esc(fnm(n))}</div></div>${v?`<span class="amt">${esc(fmt(v))}</span>`:'<span class="linkbtn">سجّل</span>'}</div>`}).join('')}<div class="row" style="min-height:48px"><button class="linkbtn" data-act="flexnew">+ خانة</button></div></div>`;
   if(yr.length)h+=`<h2>السنوية</h2><div class="card">${yr.map(row).join('')}</div>`;
   const later=S.ob.filter(o=>o.kind==='once'&&!isPaid(o,'once')&&!list.some(r=>r.o===o));
   if(later.length)h+=`<h2>بعدين</h2><div class="card">${later.map(o=>row({o,x:{k:'once',d:pd(o.date)}})).join('')}</div>`;
   return h;
 }
+const foodTrack=f=>`<i class="gz${f.left<0?' over':f.used>=f.cap*.85?' warn':''}" style="height:7px;margin-top:8px"><i style="width:${f.used?Math.max(2,Math.min(100,f.used/(f.cap||1)*100)).toFixed(1):0}%"></i></i>`;
+const foodRow=k=>{const f=food(k);return f?`<div class="row" data-act="food"><div class="main"><div style="display:flex;justify-content:space-between;gap:10px"><span class="t">${esc(f.e.name)}</span><span class="amt${f.left<0?' neg':''}">${esc(foodLine(f))}</span></div>${foodTrack(f)}<div class="s" style="margin-top:4px">صرفت ${esc(comma(f.used))} من ${esc(comma(f.cap))}</div></div></div>`:''};
+function foodSheet(){
+  const k=S.screen==='fixed'?S.month:curCyc(),f=food(k);if(!f)return;sheetKind='food';sheetId='f';
+  const L=foodTx(k).sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.ts||0)-(x.ts||0)),paid=L.find(t=>t.ob),pk=paid&&Object.keys(f.e.paid||{}).find(q=>f.e.paid[q]===paid.id);
+  showSheet(`<h3>${esc(f.e.name)}</h3><div class="how">${kv('السقف بالشهر',esc(fmt(f.cap)))}${kv('المسواق',esc(fmt(f.used)))}<div class="kv tot"><span>${f.left<0?'زاد':'باقي'}</span><b class="${f.left<0?'neg':''}">${esc(fmt(Math.abs(f.left)))}</b></div></div>
+  ${L.length?`<h2>${esc(monthLabel(k))}</h2><div class="card">${L.map(t=>`<div class="row" style="min-height:48px" ${t.ob?'':`data-act="edit" data-kind="tx" data-id="${esc(t.id)}"`}><div class="main"><div class="t">${esc(t.ob?'دفعة مسجّلة':t.note||'مسواق')}</div><div class="s">${esc(dlabel(t.date))}</div></div><span class="amt">${esc(fmt(t.amount))}</span></div>`).join('')}</div>`:''}
+  <div class="acts" style="margin-top:14px"><button type="button" class="btn ghost" data-act="edit" data-kind="ob" data-id="${esc(f.e.id)}">عدّل السقف</button></div>
+  ${pk?`<div style="text-align:center;margin-top:8px"><button type="button" class="linkbtn" data-act="foodunpay" data-id="${esc(f.e.id)}" data-k="${esc(pk)}">شيل الدفعة، وخلي المسواق بس ينقص</button></div>`:''}`);
+}
 /* مصاريف تتغير حسب الفائض: مبلغها مو ثابت، تتسجل من تنصرف، وتنقص من الفائض */
-const FLEX0=['ملابس','أحذية','كماليات'];
+const FLEX0=['ملابس','أحذية','كماليات','مطاعم','ترفيه وطلعات'];
+const FN={'ترفيه وطلعات':'طلعات وسفر'},fnm=n=>FN[n]||n;
 const flexList=()=>Array.isArray(S.settings.flex)?S.settings.flex:FLEX0;
 const flexTx=(n,k)=>txOf(k).filter(t=>t.type!=='income'&&!t.ob&&t.cat===n);
 const flexSum=(n,k)=>sum(flexTx(n,k),t=>t.amount);
 const setFlex=l=>write(()=>db.doc('settings/main').update({flex:l}));
 function flexSheet(n){
   const k=S.month,cur=k===curCyc(),b=budgetCalc(k),L=flexTx(n,k).sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.ts||0)-(x.ts||0));sheetKind='flex';sheetId=cur?null:n;
-  showSheet(`<h3>${esc(n)}</h3>${cur?`${fld('fAmt','شكد صرفت؟ (دينار)','','inputmode="numeric"')}
+  showSheet(`<h3>${esc(fnm(n))}</h3>${cur?`${fld('fAmt','شكد صرفت؟ (دينار)','','inputmode="numeric"')}
   ${b.income?`<div class="note" id="flexL" style="text-align:start;margin:-4px 0 10px"></div>`:''}${fld('fNote','ملاحظة (اختياري)','')}
   <div class="acts"><button class="btn">حفظ</button></div>`:''}
-  ${L.length?`<h2>${esc(monthLabel(k))} <small>${esc(fmt(sum(L,t=>t.amount)))}</small></h2><div class="card">${L.map(t=>`<div class="row" style="min-height:48px" data-act="edit" data-kind="tx" data-id="${esc(t.id)}"><div class="main"><div class="t">${esc(t.note||n)}</div><div class="s">${esc(dlabel(t.date))}</div></div><span class="amt">${esc(fmt(t.amount))}</span></div>`).join('')}</div>`:''}
+  ${L.length?`<h2>${esc(monthLabel(k))} <small>${esc(fmt(sum(L,t=>t.amount)))}</small></h2><div class="card">${L.map(t=>`<div class="row" style="min-height:48px" data-act="edit" data-kind="tx" data-id="${esc(t.id)}"><div class="main"><div class="t">${esc(t.note||fnm(n))}</div><div class="s">${esc(dlabel(t.date))}</div></div><span class="amt">${esc(fmt(t.amount))}</span></div>`).join('')}</div>`:''}
   <div style="text-align:center;margin-top:12px"><button type="button" class="linkbtn dng" data-act="flexdel" data-v="${esc(n)}">شيل هاي الخانة</button></div>`,async()=>{
     const a=num(g('#fAmt')),note=g('#fNote');if(!a)return mark('#fAmt');closeSheet();
-    await write(()=>db.collection('tx').add({type:'expense',amount:a,cat:n,date:ymd(new Date()),note,ts:Date.now(),by:S.uid||''}));toast(`تسجّل: ${n} ${fmt(a)}`)});
+    await write(()=>db.collection('tx').add({type:'expense',amount:a,cat:n,date:ymd(new Date()),note,ts:Date.now(),by:S.uid||''}));toast(`تسجّل: ${fnm(n)} ${fmt(a)}`)});
   const el=$('#flexL');if(!el)return;
   const up=()=>{const left=b.remaining-num(g('#fAmt'));el.className='note'+(left<0?' neg':'');el.textContent=left>=0?`الفائض ${num(g('#fAmt'))?'يصير':'هسه'} ${fmt(left)}`:`أكثر من الفائض بـ ${fmt(-left)}`};
   $('#fAmt').addEventListener('input',up);up();
@@ -449,6 +467,7 @@ function openSheet(kind,id){
     <div class="f"><div class="seg" id="obSeg"><button type="button" data-k="monthly" class="${obKind==='monthly'?'on':''}">كل شهر</button><button type="button" data-k="yearly" class="${obKind==='yearly'?'on':''}">كل سنة</button><button type="button" data-k="once" class="${obKind==='once'?'on':''}">مرة واحدة</button></div></div>
     <div class="two"><div class="f" id="fMonW" ${obKind!=='yearly'?'hidden':''}><label for="fMon">الشهر</label><select id="fMon">${MONTHS.map((m,i)=>`<option value="${i+1}"${+it.month===i+1?' selected':''}>${m}</option>`).join('')}</select></div>
     <div class="f" id="fDayW" ${obKind==='once'?'hidden':''}><label for="fDay">اليوم</label><input id="fDay" type="number" min="1" max="31" inputmode="numeric" value="${esc(it.day||1)}"></div></div>
+    <label class="srow" id="fEnvW" style="padding:0 2px;border:0" ${obKind!=='monthly'?'hidden':''}><span>المسواق ينقص من هذا المبلغ</span><input type="checkbox" id="fEnv" ${isEnv({...it,kind:obKind})?'checked':''}></label>
     <div class="f" id="fDateW" ${obKind!=='once'?'hidden':''}><label for="fDate">تاريخ الاستحقاق</label><input id="fDate" type="date" value="${esc(it.date||ymd(new Date()))}"></div>
     <div class="f"><label for="fCat">التصنيف</label><select id="fCat">${opt(EXP,it.cat||'أخرى')}</select></div>`}
   if(kind==='plan'){h=`<h3>${id?'تعديل خانة':'خانة جديدة'} · المسواق المعتاد</h3>${fld('fName','الاسم',it.name)}<div class="f"><label for="fPCat">الصنف</label><select id="fPCat"><option value="">بدون (مثل البنزين)</option>${CATS.map(c=>`<option value="${c[0]}"${it.cat===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select></div>${fld('fAmt','المبلغ بالشهر (فارغ = تلقائي)',+it.amount||'','inputmode="numeric"')}${fld('fNote','ملاحظة (اختياري)',it.note)}${fld('fLink','رابط محل أو ماركت (اختياري)',it.link,'type="url" dir="ltr"')}`}
@@ -480,7 +499,7 @@ function openSheet(kind,id){
   if(id)h+=`<div style="text-align:center;margin-top:10px"><button type="button" class="x" style="width:auto;padding:0 16px" data-act="sdel">حذف</button></div>`;
   if((kind==='tx'||kind==='car')&&(it.ob||it.item))h+=`<div class="note">مسجّل تلقائياً من ${it.ob?'دفع مصروف ثابت':'قسم الزوجة أو الزوج'}</div>`;
   showSheet(h,saveSheet);
-  if(kind==='ob'&&!id){const nf=$('#fName'),cf=$('#fCat');nf.addEventListener('input',()=>{if(!cf.dataset.touched)cf.value=guessCat(nf.value)});cf.addEventListener('change',()=>cf.dataset.touched=1)}
+  if(kind==='ob'&&!id){const nf=$('#fName'),cf=$('#fCat');nf.addEventListener('input',()=>{if(!cf.dataset.touched)cf.value=guessCat(nf.value);const v=$('#fEnv');if(v&&!v.dataset.touched)v.checked=isEnv({name:nf.value,kind:'monthly'})&&!envOb()});$('#fEnv').addEventListener('change',e=>e.target.dataset.touched=1);cf.addEventListener('change',()=>cf.dataset.touched=1)}
 }
 function showSheet(h,onSave,cls=''){
   hideToast();
@@ -503,7 +522,7 @@ async function saveSheet(){
     const day=Math.min(31,Math.max(1,num(g('#fDay'))||1));
     if(obKind==='once'){body.date=g('#fDate')||ymd(new Date());delete body.day;delete body.month}
     else if(obKind==='yearly'){body.day=day;body.month=+g('#fMon')||1;delete body.date}
-    else{body.day=day;delete body.date;delete body.month;body.start=old.start||ymd(new Date())}}
+    else{body.day=day;delete body.date;delete body.month;body.start=old.start||ymd(new Date());body.env=$('#fEnv').checked}}
   if(kind==='plan'){const n=g('#fName');if(!n)return mark('#fName');col='plan';let lk=g('#fLink');if(lk&&!/^https?:\/\//i.test(lk))lk='https://'+lk;body={...old,name:n,cat:g('#fPCat'),amount:num(g('#fAmt'))||'',note:g('#fNote'),link:lk}}
   if(kind==='routine'){const n=g('#fName');if(!n)return mark('#fName');col='routine';const md=($('#rSeg .on')||{dataset:{k:'day'}}).dataset.k,dd=[...document.querySelectorAll('#rDays .on')].map(b=>+b.dataset.d);if(md==='days'&&!dd.length){mark('#rDays');return}body={...old,title:n,every:md,days:md==='days'?dd:[],dow:'',rtime:g('#fRem')}}
   if(kind==='note'){const nt=g('#fNote'),n=g('#fName')||nt.split('\n')[0].slice(0,60);if(!n)return mark('#fName');body={...old,title:n,note:nt,remind:g('#fRem'),uts:Date.now()}}
@@ -825,8 +844,10 @@ document.addEventListener('click',async e=>{
   if(a==='payskip'){const id=sheetId,ks=el.dataset.k.split(',');closeSheet();await write(()=>db.collection('ob').doc(id).update({paid:Object.fromEntries(ks.map(k=>[k,'skip']))}));toast('انشال المتأخر ✓');return}
   if(a==='batreq'){try{await BAT.request()}catch(e){}setTimeout(checkBat,1500);return}
   if(a==='batopen'){try{await BAT.openLaunch()}catch(e){}return}
+  if(a==='food'){foodSheet();return}
+  if(a==='foodunpay'){const i=el.dataset.id,k=el.dataset.k;closeSheet();await unpay(i,k);toast('انشالت الدفعة ✓');return}
   if(a==='flexnew'){flexNewSheet();return}
-  if(a==='flexdel'){const n=el.dataset.v,old=flexList();closeSheet();await setFlex(old.filter(x=>x!==n));toast(`انشالت خانة ${n}`,()=>setFlex(old));return}
+  if(a==='flexdel'){const n=el.dataset.v,old=flexList();closeSheet();await setFlex(old.filter(x=>x!==n));toast(`انشالت خانة ${fnm(n)}`,()=>setFlex(old));return}
   if(a==='almore'){S.alOpen=true;render();return}
   if(a==='undo'){const f=undoFn;undoFn=null;hideToast();if(f)await f();return}
   if(a==='atab'){S.aTab=el.dataset.v;render();return}
@@ -892,7 +913,7 @@ document.addEventListener('click',e=>{
   const dc=e.target.closest('#rDays .dchip');if(dc){dc.classList.toggle('on');dc.setAttribute('aria-pressed',dc.classList.contains('on'))}
   const dq=e.target.closest('#dueSeg .dchip');if(dq){for(const b of dq.parentNode.children)b.classList.toggle('on',b===dq);const d=$('#fDue');d.hidden=dq.dataset.k!=='d';if(!d.hidden&&!d.value)d.value=plusDays(7)}
   const qc=e.target.closest('#qCat .dchip');if(qc){for(const b of qc.parentNode.children)b.classList.toggle('on',b===qc)}
-  const o=e.target.closest('#obSeg button');if(o){obKind=o.dataset.k;for(const b of o.parentNode.children)b.classList.toggle('on',b===o);$('#fDayW').hidden=obKind==='once';$('#fDateW').hidden=obKind!=='once';$('#fMonW').hidden=obKind!=='yearly'}
+  const o=e.target.closest('#obSeg button');if(o){obKind=o.dataset.k;for(const b of o.parentNode.children)b.classList.toggle('on',b===o);$('#fDayW').hidden=obKind==='once';$('#fEnvW').hidden=obKind!=='monthly';$('#fDateW').hidden=obKind!=='once';$('#fMonW').hidden=obKind!=='yearly'}
 });
 $('#fab').onclick=()=>quickSheet();
 for(const[f,i,k]of[['#qTask','#qTaskIn','tasks']])$(f).addEventListener('submit',async e=>{e.preventDefault();const v=$(i).value.trim();if(!v)return;$(i).value='';await write(()=>db.collection(k).add({title:v,done:false,ts:Date.now(),by:S.uid||''}));tell(k==='shop'?`للتسوق: ${v} — ${me()}`:`مهمة جديدة: ${v} — ${me()}`)});
@@ -1041,8 +1062,10 @@ function budgetCalc(k=curCyc()){
     fixedM=sum(S.ob.filter(isMonthly),o=>(+o.amount||0)*(Math.max(1,occC(o,k).length)+oldOcc(o,k).filter(x=>!isPaid(o,x.k)||txIds.has(o.paid[x.k])).length))+sum(S.ob.filter(o=>o.kind==='once'&&occC(o,k).length),o=>o.amount);
     instM=inst/12;saveM=c.save!==undefined&&c.save!==''?+c.save:goal/12;
   }
+  // المسواق ينقص من السقف: الزايد عليه بس هو اللي ينحسب فوق المصاريف الثابتة
+  const F=food(k),fover=F?Math.max(0,-F.left):shop,fsave=F&&!c.closed?Math.max(0,F.left):0;
   const cap=income-instM-saveM; // المتاح للصرف بعد الادخار والأقساط
-  return{k,incomes,income,fixedM,plan,inst,goal,instM,saveM,spent,paidY,out:spent+paidY,shop,other,cap,remaining:cap-fixedM-shop-other,surplus:income-fixedM+(c.closed?0:unpaid)-instM-shop-other,pct:cap>0?spent/cap:0};
+  return{k,incomes,income,fixedM,plan,inst,goal,instM,saveM,spent,paidY,out:spent+paidY,shop,other,cap,remaining:cap-fixedM-fover-other,surplus:income-fixedM+(c.closed?0:unpaid)+fsave-instM-fover-other,pct:cap>0?spent/cap:0};
 }
 /* تنبيه تجاوز الميزانية: سطر واحد، والحلول تنفتح من تدوس عليه */
 function budgetTips(){
@@ -1073,13 +1096,14 @@ function budgetAlert(){
 function howSheet(){
   const b=budgetCalc(),by={};sheetKind='how';sheetId='h';
   const add=(n,v)=>{if(+v)by[n]=(by[n]||0)+ +v},tx=txOf(b.k).filter(t=>t.type!=='income');
-  for(const t of tx)if(!t.ob)add(isShopTx(t)?'المسواق':QNAME[t.cat]||t.cat||'أخرى',t.amount);
-  add('المصاريف الثابتة',b.spent-b.shop-b.other);add('الأقساط السنوية',b.paidY);
+  const F=food(b.k),fid=new Set(F?foodTx(b.k).map(t=>t.id):[]);if(F)add(F.e.name,F.used);
+  for(const t of tx)if(!t.ob&&!fid.has(t.id))add(isShopTx(t)?'المسواق':QNAME[t.cat]||t.cat||'أخرى',t.amount);
+  add('المصاريف الثابتة',b.spent-b.shop-b.other-(F?F.used-b.shop:0));add('الأقساط السنوية',b.paidY);
   const L=Object.entries(by).sort((x,y)=>y[1]-x[1]);
   showSheet(`<h3>وين راحت؟</h3><div class="note" style="text-align:start;margin:-10px 0 8px">${esc(cycRange(b.k))}</div><div class="how">${L.map(([n,v])=>kv(esc(n),esc(fmt(v)))).join('')}<div class="kv tot"><span>صرفت</span><b>${esc(fmt(b.out))}</b></div></div>
   <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" data-act="spendlist">كل المصاريف بالتفصيل</button></div>`);
 }
-const QNAME={'مطاعم':'أكل برا','ترفيه وطلعات':'طلعات','وقود ومواصلات':'مواصلات'};
+const QNAME={'مطاعم':'أكل برا','ترفيه وطلعات':'طلعات وسفر','وقود ومواصلات':'مواصلات'};
 function tipsSheet(){
   const al=budgetAlert();if(!al)return;sheetKind='tips';sheetId='t';
   showSheet(`<h3>${esc(al.text)}</h3><div class="card">${al.tips.map(t=>`<div class="row"><div class="main">${esc(t)}</div></div>`).join('')}</div>`);
@@ -1111,6 +1135,7 @@ function homeAlerts(){
   const nl=newLogs();if(nl.length)out.push(['','🛍️',`${nl[0].who||''} كمّل المسواق: ${(nl[0].items||[]).slice(0,3).map(i=>i.title).join('، ')}${nl[0].items.length>3?'…':''}`,'data-act="scr" data-v="'+(role==='husband'?'archive':'wife')+'"']);
   if(open.length)out.push(['','🛒',`مسواق بالانتظار: ${open.length} ${open.length===1?'غرض':'أغراض'}`,'data-act="scr" data-v="shop"']);
   if(role!=='wife'){const d=dueItems().filter(i=>dueN(i)<=0);if(d.length)out.push(['red','🔧',`${d[0].title}: ${dueLabel(dueN(d[0]))}${d.length>1?` · و${d.length-1} غيرها`:''}`,'data-act="scr" data-v="husb"'])}
+  const fd=food();if(fd&&fd.left<0&&fd.used>fd.cap)out.push(['gold','🛒',`${fd.e.name} زادت ${short(-fd.left)}`,'data-act="food"']);
   const al=budgetAlert();if(al)out.push([al.lvl===2?'red':'gold','⚠️',al.text,'data-act="tips"']);
   const late=S.ob.filter(o=>arrears(o).length);if(late.length){const o=late[0],n=owed(o).length;out.unshift(['red','💳',`${o.name} ${n>1?`صار ${dbl(n)}: ${short(o.amount*n)}`:`ما اندفع ${mNames(arrears(o))}`}${late.length>1?` · و${late.length-1} غيره`:''}`,late.length>1?'data-act="scr" data-v="fixed"':`data-act="paylate" data-id="${esc(o.id)}"`])}
   if(NATIVE&&batOff)out.push(['gold','🔔','اسمح للإشعارات تشتغل بالخلفية','data-act="batreq"']);
@@ -1171,7 +1196,7 @@ function readAmount(v){
   return{amt,th,rest:w.filter((_,i)=>!used.has(i)).join(' ')};
 }
 const SPENT=/(^|\s)(صرفت|صرفنا|دفعت|دفعنا|انطيت|كلفني|كلفتني|كلف|اشتريت|اشترينا|شريت|شرينا)(?=\s|$)/;
-const spendCat=t=>{for(const[r,c]of[[/تكسي|تاكسي|كروة|بانزين|بنزين|وقود/,'وقود ومواصلات'],[/مطعم|اكل|أكل|غدا|عشا|ريوك|كباب|بيتزا|دولمة|برغر|شاورما/,'مطاعم'],[/طلعة|كافيه|كهوة|قهوة|سينما|العاب|ألعاب|جماعتي/,'ترفيه وطلعات'],[/دوا|صيدل|دكتور|طبيب|تحليل|عيادة/,'صحة'],[/حذاء|احذية|أحذية|قندرة|جزمة|بوت(?=\s|$)/,'أحذية'],[/ملابس|قميص|بنطرون|تراكسوت|دشداشة|جاكيت/,'ملابس'],[/كماليات|عطر|مكياج|ساعة يد|اكسسوار|إكسسوار/,'كماليات'],[/هدي/,'هدايا ومناسبات'],[/رصيد|نت(?=\s|$)|انترنت|إنترنت/,'اتصالات وإنترنت'],[/مدرس|دروس/,'مدارس وتعليم'],[/مسواق|خضرة|خضروات|فواكه|لحم|دجاج|بقالة/,'أكل وبقالة']])if(r.test(t))return c;return catItem(t)?'أكل وبقالة':'أخرى'};
+const spendCat=t=>{for(const[r,c]of[[/تكسي|تاكسي|كروة|بانزين|بنزين|وقود/,'وقود ومواصلات'],[/مطعم|اكل|أكل|غدا|عشا|ريوك|كباب|بيتزا|دولمة|برغر|شاورما/,'مطاعم'],[/طلعة|سفر|فندق|طيران|كافيه|كهوة|قهوة|سينما|العاب|ألعاب|جماعتي/,'ترفيه وطلعات'],[/دوا|صيدل|دكتور|طبيب|تحليل|عيادة/,'صحة'],[/حذاء|احذية|أحذية|قندرة|جزمة|بوت(?=\s|$)/,'أحذية'],[/ملابس|قميص|بنطرون|تراكسوت|دشداشة|جاكيت/,'ملابس'],[/كماليات|عطر|مكياج|ساعة يد|اكسسوار|إكسسوار/,'كماليات'],[/هدي/,'هدايا ومناسبات'],[/رصيد|نت(?=\s|$)|انترنت|إنترنت/,'اتصالات وإنترنت'],[/مدرس|دروس/,'مدارس وتعليم'],[/مسواق|خضرة|خضروات|فواكه|لحم|دجاج|بقالة/,'أكل وبقالة']])if(r.test(t))return c;return catItem(t)?'أكل وبقالة':'أخرى'};
 const UNIT='كيلوات|كيلو|كغم|لتر|علبة|علب|كيس|أكياس|اكياس|باكيت|طبقة|طبقات|حبة|حبات|كارتون|قطعة|قطع|ربطة|باقة|دزينة';
 const NOSPLIT=/^(ورق|ورد|ولاع|وايت|وجب|ويفر|وساد|وصل|وقود|وعاء|وشاح|ورك)/;
 function splitShop(v){
@@ -1301,6 +1326,7 @@ function scrShop(){
   let h=`<form class="addshop" id="shopForm" autocomplete="off"><input id="shopIn" aria-label="أضف للمسواق"><button>أضف</button></form>`;
   const cx=cancelledForMe();if(cx.length)h+=`<button type="button" class="alert1" data-act="cseen"><span>انلغى: ${esc(cx.map(r=>r.title).join('، '))}</span><span>✕</span></button>`;
   const sg=LS.get('sghide')===ymd(new Date())?[]:runOut().slice(0,4);
+  const fd=food();if(fd)h+=`<button type="button" class="foodb" data-act="food"><span>${esc(fd.e.name)}</span><b class="${fd.left<0?'neg':''}">${esc(foodLine(fd))}</b></button>`;
   h+=`<div class="cats">${CATS.map(([k,n,e])=>{const c=open.filter(r=>catOf(r)===k).length;return`<button type="button" class="catb" data-act="cat" data-v="${k}"><span aria-hidden="true">${e}</span>${n}${c?`<i>${c}</i>`:''}</button>`}).join('')}</div>`;
   if(sg.length)h+=`<div class="sgr"><span>يمكن خلص:</span>${sg.map(x=>`<button type="button" class="dchip" data-act="sgadd" data-v="${esc(x.key)}">+ ${esc(x.key)}</button>`).join('')}<button type="button" class="x" data-act="sghide" aria-label="مو هسه">✕</button></div>`;
   if(open.length||bought.length)h+=`<h2>بالانتظار <small>${open.length}</small></h2><div class="card">${groupByCat(open).map(([k,n,e,xs])=>`<div class="ghd">${e} ${n}</div>${xs.map(shopRow).join('')}`).join('')}${bought.length?`<div class="ghd">✓ انشترى</div>${bought.map(shopRow).join('')}`:''}</div>`;
@@ -1401,7 +1427,7 @@ function shopDoneSheet(){
     const log=await db.collection('shoplog').add({date:ymd(new Date()),items:bought.map((r,i)=>({title:r.title,qty:r.qty||'',price:pr[i]||'',est:pr[i]===E[i],cat:catOf(r)})),cost:a||'',tx:txId,who:me(),ts:Date.now(),by:S.uid||''});
     for(const r of bought)await write(()=>db.collection('req').doc(r.id).update({archived:true,log:log.id}));
     tell(`🛍️ ${me()||'البيت'} كمّل المسواق: ${bought.slice(0,3).map(r=>r.title).join('، ')}${bought.length>3?` و${bought.length-3} غيرها`:''}`);
-    toast('اكتمل المسواق ✓');
+    setTimeout(()=>{const f=a&&food();toast(f?`اكتمل ✓ ${f.e.name}: ${foodLine(f)}`:'اكتمل المسواق ✓')},60);
   });
   const up=()=>{const t=[...document.querySelectorAll('#sForm [data-pr]')].reduce((x,i)=>x+num(i.value),0),b=$('#useSum');b.hidden=!t;b.dataset.t=t;b.textContent=`مجموع الأسعار ~${fmt(t)}، اكتبه`};
   $('#sForm').addEventListener('input',e=>{if(e.target.dataset.pr)up()});

@@ -15,6 +15,8 @@ const dayNum = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / 864e5);
 const parseYMD = s => { const [y, m, d] = String(s || '').split('-').map(Number); return y && m ? { y, m, d: d || 1 } : null; };
 const key = (y, m) => y + '-' + pad(m);
 const ymdStr = (y, m, d) => '' + y + pad(m) + pad(d);
+// سقف المواد الغذائية: المسواق ينقص منه، فما بيه موعد دفع ولا تذكير (نفس قاعدة التطبيق)
+const isEnv = o => o.kind !== 'yearly' && o.kind !== 'once' && (o.env === undefined ? /غذائي|مسواق|بقالة/.test(o.name || '') : !!o.env);
 const isPaid = (o, k) => !!(o.paid && o.paid[k]);
 
 // موعد الالتزام في شهر معيّن (نفس منطق التطبيق: إذا اليوم أكبر من أيام الشهر يصير آخر يوم)
@@ -29,7 +31,7 @@ export function dueReminders(obs, car, today) {
     out.push({ n, late: n < 0, text: `${name}${amt ? ' · ' + fmtIQD(amt) : ''} — ${when}${kindTxt ? ' (' + kindTxt + ')' : ''}` });
   };
   for (const { data: o } of obs) {
-    if (!o || !o.name) continue;
+    if (!o || !o.name || isEnv(o)) continue;
     if (o.kind === 'once') {
       const d = parseYMD(o.date); if (!d || isPaid(o, 'once')) continue;
       const n = dayNum(d.y, d.m, d.d) - T;
@@ -97,7 +99,7 @@ export function buildICS(obs, car, opts = {}) {
     L.push('END:VEVENT');
   };
   for (const { id, data: o } of obs) {
-    if (!o || !o.name) continue;
+    if (!o || !o.name || isEnv(o)) continue;
     const title = `${o.name} · ${fmtIQD(o.amount)}`;
     if (o.kind === 'once') {
       const d = parseYMD(o.date); if (!d || isPaid(o, 'once')) continue;
