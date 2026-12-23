@@ -1,6 +1,7 @@
 // إعدادات الاتصال بـ Supabase. المفتاح هنا عام (publishable) ومحمي بقواعد الصلاحيات (RLS) في قاعدة البيانات.
-window.BAYITANA_VERSION = '19'; // رقم نسخة التطبيق، يطابق version.json
+window.BAYITANA_VERSION = '20'; // رقم نسخة التطبيق، يطابق version.json
 window.BAYITANA_CONFIG = {
+  theme: '', // الثيم الدافئ؛ فارغ = الشكل القديم
   supabaseUrl: 'https://thnfewbzqrahzvehwnrv.supabase.co',
   supabaseKey: 'sb_publishable_pzEnlYAt_1bzPHc6WXwJOQ_dGfUxWPR',
   // المفتاح العام للإشعارات (Web Push / VAPID)

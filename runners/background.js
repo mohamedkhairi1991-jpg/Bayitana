@@ -25,6 +25,7 @@ addEventListener('checkIn', async (resolve, reject) => {
         autoCancel: true
       };
       if (j.open === 'shop') n.actionTypeId = 'SHOP'; // الضغط يفتح قائمة المسواق
+      else if (j.open === 'bought') n.actionTypeId = 'BOUGHT'; // الضغط يفتح "انشترى" عند الزوجة
       CapacitorNotifications.schedule([n]);
     }
     resolve();
