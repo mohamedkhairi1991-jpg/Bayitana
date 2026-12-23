@@ -37,6 +37,7 @@ const daysTo=d=>Math.round((d-today())/864e5);
 const rel=n=>n===0?'اليوم':n===1?'غداً':n===-1?'متأخر يوم':n<0?`متأخر ${-n} يوم`:n===2?'بعد يومين':`بعد ${n} يوم`;
 const who=id=>id?(id===S.uid?'أنت':(S.names[id]||'')):'';
 const cur=()=>S.tab in SUBS?S.sub[S.tab]:S.tab;
+const roleTitle=()=>({husband:'رب الأسرة',wife:'ربة الأسرة'})[myRole()]||'';
 const myRole=()=>(S.profiles.find(p=>p.id===S.uid)||{}).role||'';
 const isVar=t=>t.type!=='income'&&!t.ob;   // مصروف متغير
 const isFix=t=>t.type!=='income'&&!!t.ob;  // مصروف ثابت مدفوع
@@ -339,21 +340,19 @@ function render(){
   resolveNames();nativeReschedule();
 }
 /* الثيم الدافئ: مشهد البيت بأعلى الرئيسية حسب الوقت، ودخول هادئ للشاشة */
-const WARM=!!window.BayArt&&(window.BAYITANA_CONFIG||{}).theme==='warm',ROOT=document.documentElement;
+const WARM=!!window.BayArt&&!!(window.BAYITANA_CONFIG||{}).theme,ROOT=document.documentElement;
 let lastView=null,lastScr=null,entering=false,enterT=null,popId=null,lastPh='',lastBar='';
-if(WARM)ROOT.classList.add('warm','ph-'+(lastPh=BayArt.phase()));
+if(WARM)ROOT.classList.add(...BAYITANA_CONFIG.theme.split(' '),'ph-'+(lastPh=BayArt.phase()));
 function paintTheme(){
   if(!WARM)return;
   const at=S.screen==='home',ph=BayArt.phase();
   ROOT.classList.toggle('athome',at);
   if(ph!==lastPh){ROOT.classList.remove('ph-'+lastPh);ROOT.classList.add('ph-'+ph);lastPh=ph}
   const sc=$('#scene');if(!sc.firstChild)sc.innerHTML=BayArt.scene();
-  const n=new Date();$('#greet').textContent=`${BayArt.greet(n)} ${me()}`.trim();
+  const n=new Date();$('#greet').innerHTML=`${BayArt.greet(n)}${me()?' يا '+esc(me()):''}${roleTitle()?`<small>${roleTitle()}</small>`:''}`;
   if(S.loaded&&S.screen!==lastScr){lastScr=S.screen;entering=true;ROOT.classList.add('enter');clearTimeout(enterT);enterT=setTimeout(()=>{entering=false;ROOT.classList.remove('enter')},1700)}
-  const dark=at&&(ph==='night'||ph==='dusk'),col=!at?'#f4f5ec':{morning:'#a9d3e0',day:'#8cc4dc',dusk:'#4f5a8c',night:'#17243f'}[ph];
-  if(col!==lastBar){lastBar=col;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=col;
-    // على الأندرويد: أيقونات شريط الموبايل بيضاء فوق السما الغامقة (بس إذا المشهد واصل تحت الشريط)
-    try{const SB=NATIVE&&CAP.Plugins&&CAP.Plugins.SystemBars;if(SB){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top,0px)';document.body.appendChild(d);const under=d.offsetHeight>0;d.remove();SB.setStyle({bar:'StatusBar',style:dark&&under?'DARK':'LIGHT'})}}catch(e){}}
+  const col=getComputedStyle(ROOT).getPropertyValue(at?'--sky':'--bg').trim();
+  if(col!==lastBar){lastBar=col;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=col}
 }
 async function resolveNames(){
   if(!user)return;
@@ -534,7 +533,7 @@ function paintSettings(){
   <h2 style="margin-top:0">المزامنة</h2>
   <div class="card"><div class="row"><div class="main"><div class="t">${esc(stateTxt)}</div><div class="s">آخر مزامنة: ${esc(timeAgo(st.lastSync))}${st.pending?` · ${st.pending} تعديل بانتظار الرفع`:''}</div></div><button class="chip" type="button" data-act="syncnow">زامن الآن</button></div></div>
   <h2>أنا</h2>
-  <div class="card"><div class="row"><div class="main"><div class="t">${myRole()==='husband'?'الزوج':myRole()==='wife'?'الزوجة':'غير محدد'}</div></div><div class="seg" style="flex:none"><button type="button" data-act="role" data-v="husband" class="${myRole()==='husband'?'on':''}">الزوج</button><button type="button" data-act="role" data-v="wife" class="${myRole()==='wife'?'on':''}">الزوجة</button></div></div></div>
+  <div class="card"><div class="row"><div class="main"><div class="t">${roleTitle()||'غير محدد'}</div></div><div class="seg" style="flex:none"><button type="button" data-act="role" data-v="husband" class="${myRole()==='husband'?'on':''}">الزوج</button><button type="button" data-act="role" data-v="wife" class="${myRole()==='wife'?'on':''}">الزوجة</button></div></div></div>
   <h2>التنبيهات</h2>
   <div class="card">
    <div class="row"><div class="main"><div class="t">إشعارات الموبايل</div><div class="s" id="pushS">…</div></div><span id="pushB"></span></div>
@@ -746,6 +745,7 @@ document.addEventListener('click',async e=>{
   if(a==='reqcancel'){el.disabled=true;await cancelReqs(S.req.filter(x=>x.id===el.dataset.id));return}
   if(a==='cancelall'){cancelAllSheet();return}
   if(a==='cseen'){for(const r of cancelledForMe())await write(()=>db.collection('req').doc(r.id).update({cseen:true}));return}
+  if(a==='almore'){S.alOpen=true;render();return}
   if(a==='undo'){const f=undoFn;undoFn=null;hideToast();if(f)await f();return}
   if(a==='atab'){S.aTab=el.dataset.v;render();return}
   if(a==='item'){itemSheet(el.dataset.v);return}
@@ -847,7 +847,7 @@ function showAuth(msg,ok,em,mode='in'){
   <div class="note">الدخول أول مرة يحتاج إنترنت. بعدها يعمل التطبيق بدون إنترنت.</div>`);
   const f=$('#authF'),say=(m,good)=>{$('#aMsg').innerHTML=`<div class="${good?'ok':'err'}">${esc(m)}</div>`;scrollTo(0,0)};
   $('#aSwitch').onclick=()=>showAuth('',false,'',up?'in':'up');
-  if(up)setTimeout(()=>$('#aEmail').focus(),50);
+  if(up)setTimeout(()=>{const e=$('#aEmail');if(e&&!f.contains(document.activeElement))e.focus()},50);
   f.addEventListener('submit',async e=>{
     e.preventDefault();
     const em=$('#aEmail').value.trim(),pw=$('#aPass').value;
@@ -1005,7 +1005,7 @@ function postponeSheet(id){
   showSheet(`<h3>${esc(i.title)}</h3><div class="f"><label>أجّلها</label><div class="two" style="grid-template-columns:repeat(3,1fr)">${DUES.slice(1,4).map(([k,l])=>`<button type="button" class="btn ghost" data-act="postponeto" data-v="${k}">${l}</button>`).join('')}</div></div>`);
 }
 /* ----- الرئيسية ----- */
-function tile(k,line,badge,o={}){return`<button class="tile${o.wide?' wide':''}" data-act="scr" data-v="${k}">${badge?`<i class="bdg${o.late?' red':''}">${badge}</i>`:''}${WARM?BayArt.tile(k):ICON[k]}<div class="tl"><b>${SCR[k]}</b>${line?`<span>${line}</span>`:''}${o.extra||''}</div></button>`}
+function tile(k,line,badge,o={}){return`<button class="tile${o.wide?' wide':''}" data-act="scr" data-v="${k}">${badge?`<i class="bdg${o.late?' red':''}">${badge}</i>`:''}${ICON[k]}<div class="tl"><b>${SCR[k]}</b>${line?`<span>${line}</span>`:''}${o.extra||''}</div></button>`}
 const bar=(p,over,calm)=>`<i class="pbar${over?' over':p>=.8&&!calm?' warn':''}"><i style="width:${Math.max(2,Math.min(100,Math.round(p*100)))}%"></i></i>`;
 function routineToday(){
   const dow=today().getDay();
@@ -1019,7 +1019,7 @@ function homeAlerts(){
   if(role!=='wife'){const d=dueItems().filter(i=>dueN(i)<=0);if(d.length)out.push(['red','🔧',`${d[0].title}: ${dueLabel(dueN(d[0]))}${d.length>1?` · و${d.length-1} غيرها`:''}`,'data-act="scr" data-v="husb"'])}
   const al=budgetAlert();if(al)out.push([al.lvl===2?'red':'gold','⚠️',al.text,'data-act="tips"']);
   const due=upcoming();if(due.length)out.push([due[0].n<0?'red':'','💳',`${due[0].o.name} ${rel(due[0].n)}${due.length>1?` · و${due.length-1} غيره`:''}`,'data-act="scr" data-v="fixed"']);
-  return out.slice(0,3);
+  return out;
 }
 function scrHome(){
   const b=budgetCalc(),open=pendingReq().filter(r=>!r.done);
@@ -1027,8 +1027,8 @@ function scrHome(){
   const rt=routineToday(),rtLeft=rt.filter(r=>!r.isDone).length,laund=S.items.filter(i=>i.sec==='w-laundry'&&(+i.stage||0)<3).length;
   const wOpen=S.items.filter(i=>['w-home','w-clothes'].includes(i.sec)&&!i.done).length;
   const kOpen=S.items.filter(i=>i.sec==='kid'&&!i.done).length,role=myRole();
-  const al=homeAlerts();
-  let h=al.length?`<div class="card alerts">${al.map(([c,ic,t,act])=>`<button class="arow ${c}" ${act}><span aria-hidden="true">${ic}</span><span class="tx">${esc(t)}</span><span class="go">‹</span></button>`).join('')}</div>`:'';
+  const all=homeAlerts(),fold=WARM&&!S.alOpen&&all.length>1,al=fold?[all.find(x=>x[0]==='red')||all[0]]:all.slice(0,WARM?9:3);
+  let h=al.length?`<div class="card alerts${fold?' alr':''}">${al.map(([c,ic,t,act])=>`<button class="arow ${c}" ${act}><span aria-hidden="true">${ic}</span><span class="tx">${esc(t)}</span>${fold?'':'<span class="go">‹</span>'}</button>`).join('')}${fold?`<button class="more" data-act="almore">${all.length===2?'وواحد غيره':`و${all.length-1} غيرها`}</button>`:''}</div>`:'';
   const over=b.remaining<0;
   const bl=b.out?`صرفت <em${over&&budgetAlert()?' class="neg"':''}>${short(b.out)}</em> لحد الآن`:'ماكو صرف لحد الآن';
   h+=`<div class="tiles">
@@ -1039,7 +1039,7 @@ function scrHome(){
   ${tile('wife','',rtLeft+laund+wOpen+(role==='wife'?newLogs().length:0))}
   </div>`;
   const mt=myToday();
-  h+=`<button class="spendq" data-act="spendq"><span>💸 ${mt?`صرفت اليوم ${esc(fmt(mt))}`:'صرفت شي اليوم؟'}</span><span class="go">${mt?'+ ثاني':'سجّل'}</span></button>`;
+  h+=`<button class="spendq" data-act="spendq"><span>${WARM?'':'💸 '}${mt?`صرفت اليوم ${esc(fmt(mt))}`:'صرفت شي اليوم؟'}</span><span class="go">${mt?'+ ثاني':'سجّل'}</span></button>`;
   return h;
 }
 function spendSheet(){
