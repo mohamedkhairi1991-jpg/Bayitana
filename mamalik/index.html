@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>ممالك بيتنا</title>
-<meta name="claude:search" content="Arabic 3D castle-building game prototype, playable as a room preview or in phone augmented reality. The player taps the floor to place corners, stone walls rise between them, then adds a wooden gate that opens and closes and knights who patrol it. A wall can also be fitted to a real doorway, and a toy cannon chips it away until it bursts. Colourful cartoon style, like a tabletop castle or tower-defence game.">
+<meta name="claude:search" content="Arabic 3D castle-building game prototype, playable as a room preview or in phone augmented reality. The player taps the floor to place corners, stone walls rise between them, then adds a wooden gate that opens and closes and knights who patrol it. The player can measure a real room corner by corner and get a castle of the same size with life-size knights. A wall can also be fitted to a real doorway, and a toy cannon chips it away until it bursts. Colourful cartoon style, like a tabletop castle or tower-defence game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -21,6 +21,7 @@ button:disabled{opacity:.4}button:focus-visible{outline:3px solid #fff;outline-o
 .ar #panel{background:#3b2413d9}
 #say{margin:0 0 10px;font-size:17px;text-align:center;min-height:26px}
 #tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#t-room.on{background:var(--gold);color:#3b2413}
 #tools button[aria-pressed=true]{background:var(--gold);color:#3b2413}
 #tools button{padding:6px 4px;font-size:15px}
 #fight{display:none;gap:8px;align-items:center}#fight button{flex:1}
@@ -48,7 +49,7 @@ button:disabled{opacity:.4}button:focus-visible{outline:3px solid #fff;outline-o
     <div id="hp" role="img" aria-label="دم السور"><i></i></div>
     <div id="fight"><button id="g-off">نزّل المدفع</button><button id="g-fix">ابنِ السور من جديد</button></div>
     <div id="tools">
-      <button id="t-door">باب الغرفة</button><button id="t-wall">مملكة</button><button id="t-gate">البوابة</button><button id="t-guard">جندي</button><button id="t-size">الارتفاع</button><button id="t-gun">المدفع</button>
+      <button id="t-room">قِس الغرفة</button><button id="t-back">رجّع قلعتي</button><button id="t-man">بناء حر</button><button id="t-door">سور باب</button><button id="t-wall">مملكة</button><button id="t-gate">البوابة</button><button id="t-guard">جندي</button><button id="t-size">الارتفاع</button><button id="t-gun">المدفع</button>
     </div>
     <div id="more">
       <button id="undo">تراجع</button><button id="clear">من جديد</button><span id="cols" style="display:flex;gap:4px"></span>
@@ -71,8 +72,9 @@ const rnd=(s=>()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/429
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- Sizes, in metres. SIZES = wall heights to pick from; the default is high enough to hide behind ---------- */
-const ROW=.15, THICK=.2, OPEN=.72, POST=.27, GATE=OPEN+POST*2, TOWER=.25, MAXG=4, MINSEG=.8;
-const SIZES=[{name:'متر',rows:5,guard:1.15},{name:'متر ونص',rows:9,guard:2.2},{name:'مترين',rows:12,guard:2.8}];
+const ROW=.15, THICK=.2, POST=.27, TOWER=.25, MAXG=3, MINSEG=.8, INSET=.32;
+const gateW=()=>S.gate?.w||.8, gateH=()=>S.gate?.h||1.95, gateAll=()=>gateW()+POST*2;   // the gate always lets a grown knight through
+const SIZES=[{name:'متر',rows:5},{name:'متر ونص',rows:9},{name:'مترين',rows:12}];
 const TEAMS=[['أحمر','#d8342c'],['أزرق','#2467d8'],['أخضر','#1f9a55']];
 
 /* ---------- Renderer, light, camera ---------- */
@@ -127,7 +129,7 @@ function mesh(geo,mat,x=0,y=0,z=0,cast=true){const m=new THREE.Mesh(geo,mat);m.p
 const cyl=(a,b,h,n=14)=>new THREE.CylinderGeometry(a,b,h,n), ball=(r,...a)=>new THREE.SphereGeometry(r,20,14,...a);
 
 /* ---------- Game state ---------- */
-const S={corners:[],closed:false,gate:null,guards:0,open:false,team:0,size:1,doors:[],dt:[],mode:'door',log:[]};
+const S={corners:[],closed:false,gate:null,guards:0,open:false,team:0,size:1,doors:[],dt:[],room:{pts:[],closed:false,dp:[],h:0},man:false,mode:'room',log:[]};
 let floorY=0, inAR=false, hot=null;
 const world=new THREE.Group(), castle=new THREE.Group(), ghost=new THREE.Group(); world.add(castle,ghost,sun,sun.target); scene.add(world);
 
@@ -172,7 +174,7 @@ function wallRun(a,u,ry,from,to,key){
   const n=Math.max(1,Math.round((to-from)/.36)),g=(to-from)/n;for(let i=0;i<n;i++)at(from+g*(i+.5),W+.12,.2,.155,THICK*.95);
 }
 function tower(p,key){
-  const R=TOWER,n=9,N=rows()+2,H=N*ROW;
+  const R=TOWER,n=9,N=rows()+(built()?0:2),H=N*ROW;
   const at=(a,r,y,l,h,t)=>stone(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r,-a+Math.PI/2,l,h,t,key);
   for(let r=0;r<N;r++)for(let i=0;i<n;i++)at((i+(r%2)/2)/n*Math.PI*2,R,ROW*(r+.5),.186,ROW,.13);
   for(let i=0;i<8;i++){const a=i/8*Math.PI*2;at(a,.31,H+.03,.24,.065,.13);if(i%2)at(a,.32,H+.13,.17,.14,.09)}
@@ -187,7 +189,7 @@ function torch(g,x,y,z){
   t.add(mesh(cyl(.016,.01,.1,8),M.leather),mesh(cyl(.026,.018,.028,10),M.iron,0,.045),f,b);flames.push(f,b);g.add(t);
 }
 function door(side,H){
-  const h=new THREE.Group(),w=OPEN/2-.005;h.position.set(side*OPEN/2,0,0);
+  const h=new THREE.Group(),OPEN=gateW(),w=OPEN/2-.005;h.position.set(side*OPEN/2,0,0);
   const x=-side*w/2;h.add(mesh(new THREE.BoxGeometry(w,H,.06),M.wood,x,H/2));
   const n=H>1?4:3;for(let b=0;b<n;b++){const y=H*(b+.55)/n;h.add(mesh(new THREE.BoxGeometry(w*.96,.055,.08),M.iron,x,y));for(let i=0;i<4;i++)for(const z of[-.043,.043])h.add(mesh(ball(.014),M.steel,-side*(.045+i*.085),y,z,false))}
   h.add(mesh(new THREE.TorusGeometry(.05,.011,8,20),M.gold,-side*(w-.07),H*.5,.058));
@@ -195,7 +197,7 @@ function door(side,H){
 }
 function gatehouse(c,ry,u,n){
   const key='gate',put=(d,o,y,l,h,t)=>stone(c.x+u.x*d+n.x*o,y,c.z+u.z*d+n.z*o,ry,l,h,t,key);
-  const N=rows()+2,D=(rows()-1)*ROW,H=N*ROW,P=POST;                  // D = door height
+  const OPEN=gateW(),GATE=gateAll(),dn=Math.round(gateH()/ROW),D=dn*ROW,N=dn+2,H=N*ROW,P=POST;                  // D = door height
   for(const s of[-1,1]){const d=s*(OPEN+P)/2;
     for(let r=0;r<N;r++)for(const k of[-1,1])r%2?put(d+k*P/4,0,ROW*(r+.5),P/2,ROW,.36):put(d,k*.09,ROW*(r+.5),P,ROW,.18);
     put(d,0,H+.03,P+.09,.065,.44);for(const i of[-1,1])for(const k of[-1,1])put(d+i*.12,k*.155,H+.13,.1,.14,.11)}
@@ -208,18 +210,18 @@ function gatehouse(c,ry,u,n){
   g.add(shield,door(-1,D),door(1,D));
   for(const s of[-1,1])torch(g,s*(OPEN+P)/2,D*.8,f*.22);
   gateBox=new THREE.Mesh(new THREE.BoxGeometry(GATE,H,.45),new THREE.MeshBasicMaterial({visible:false}));gateBox.position.y=H/2;g.add(gateBox);
-  gateLight=new THREE.PointLight('#ff9a3c',.8,3,2);gateLight.position.set(0,D*.6,f*.9);g.add(gateLight);
+  gateLight=new THREE.PointLight('#ff9a3c',.4,3,2);gateLight.position.set(0,D*.6,f*.9);g.add(gateLight);
   castle.add(g);part(key,c.x,c.z,ry,GATE,H,.4);
 }
 function side(){let a=0;const c=S.corners;c.forEach((p,i)=>{const q=c[(i+1)%c.length];a+=p.x*q.z-q.x*p.z});return a>0?1:-1}
 function segs(){const c=S.corners,n=S.closed?c.length:c.length-1;return[...Array(Math.max(0,n))].map((_,i)=>{const a=c[i],b=c[(i+1)%c.length],len=Math.hypot(b.x-a.x,b.z-a.z);return{a,b,len,u:V((b.x-a.x)/len,0,(b.z-a.z)/len)}})}
-function gateFrame(){if(!S.gate)return null;const s=segs()[S.gate.seg],k=side();return{c:V(s.a.x+s.u.x*S.gate.d,0,s.a.z+s.u.z*S.gate.d),u:s.u,n:V(s.u.z*k,0,-s.u.x*k),ry:Math.atan2(-s.u.z,s.u.x)}}
+function gateFrame(){if(!S.gate)return null;const s=segs()[S.gate.seg],k=side()*(built()?-1:1);return{c:V(s.a.x+s.u.x*S.gate.d,0,s.a.z+s.u.z*S.gate.d),u:s.u,n:V(s.u.z*k,0,-s.u.x*k),ry:Math.atan2(-s.u.z,s.u.x)}}
 function build(){
   castle.traverse(o=>{if(o.isInstancedMesh)o.dispose()});castle.clear();stones=[];flames=[];doors=[];gateBox=null;gateLight=null;parts.clear();loose=[];
   const key=(p)=>p.x.toFixed(2)+','+p.z.toFixed(2);
   S.corners.forEach(p=>tower(p,'t'+key(p)));
   segs().forEach((s,i)=>{const ry=Math.atan2(-s.u.z,s.u.x),k='w'+key(s.a)+key(s.b),pad=TOWER-.04;
-    if(S.gate&&S.gate.seg===i){wallRun(s.a,s.u,ry,pad,S.gate.d-GATE/2,k+'L');wallRun(s.a,s.u,ry,S.gate.d+GATE/2,s.len-pad,k+'R')}else wallRun(s.a,s.u,ry,pad,s.len-pad,k)});
+    if(S.gate&&S.gate.seg===i){wallRun(s.a,s.u,ry,pad,S.gate.d-gateAll()/2,k+'L');wallRun(s.a,s.u,ry,S.gate.d+gateAll()/2,s.len-pad,k+'R')}else wallRun(s.a,s.u,ry,pad,s.len-pad,k)});
   S.doors.forEach(doorWall);
   const f=gateFrame();if(f)gatehouse(f.c,f.ry,f.u,f.n);
   // Only new pieces play the rising animation.
@@ -228,7 +230,7 @@ function build(){
   seen=now;
   if(stones.length){stoneMesh=new THREE.InstancedMesh(brick,M.stone,stones.length);stoneMesh.castShadow=stoneMesh.receiveShadow=true;stoneMesh.frustumCulled=false;
     stones.forEach((s,i)=>stoneMesh.setColorAt(i,s.c));castle.add(stoneMesh)}else stoneMesh=null;
-  castleId++;born=clock;settled=false;animateStones();aimSun();
+  marks();castleId++;born=clock;settled=false;animateStones();aimSun();
 }
 let quiet=false,clock=0,settled=true,castleId=0;const O=new THREE.Object3D();
 function animateStones(){
@@ -244,29 +246,37 @@ function centre(){const c=S.corners.length?S.corners:S.doors.flatMap(d=>[d.a,d.b
 
 /* ---------- The guard ---------- */
 const guards=[];
+// A grown knight, 1.7 m to the top of the helmet, feet at y=0. Arms and legs bend at elbow and knee.
 function knight(){
   const g=new THREE.Group(),B=new THREE.Group();g.add(B);
-  const limb=(x,y)=>{const o=new THREE.Group();o.position.set(x,y,0);B.add(o);return o};
-  const legs=[-1,1].map(s=>{const l=limb(s*.034,.13);l.add(mesh(cyl(.024,.022,.1),M.steel,0,-.045),mesh(new RoundedBoxGeometry(.05,.034,.082,2,.012),M.leather,0,-.112,.012));return l});
-  const tunic=mesh(cyl(.056,.083,.15,18),M.team,0,.185);
-  B.add(tunic,mesh(cyl(.0745,.0785,.02,18),M.leather,0,.165),mesh(new RoundedBoxGeometry(.028,.026,.014,2,.004),M.gold,0,.165,.076),
-    mesh(new THREE.TorusGeometry(.046,.018,10,20).rotateX(Math.PI/2),M.steel,0,.262),mesh(ball(.022),M.gold,0,.215,.063,false));
-  const head=limb(0,.325);head.scale.setScalar(1.12);
-  head.add(mesh(ball(.062),M.skin),mesh(ball(.069,0,Math.PI*2,0,Math.PI*.52),M.steel,0,.006),mesh(cyl(.0705,.0705,.016,22),M.gold,0,.008),
-    mesh(new RoundedBoxGeometry(.014,.05,.014,2,.004),M.steel,0,-.004,.066),mesh(new THREE.ConeGeometry(.012,.03,8),M.gold,0,.082),
-    mesh(ball(.0095),M.dark,-.024,-.012,.056,false),mesh(ball(.0095),M.dark,.024,-.012,.056,false),mesh(ball(.013),M.skin,0,-.026,.063,false));
-  for(const s of[-1,1]){const w=mesh(ball(.018),M.leather,s*.018,-.041,.054,false);w.scale.set(1.25,.5,.6);w.rotation.z=s*-.3;head.add(w)}
-  const plume=mesh(ball(.026),M.team,0,.105,-.016);plume.scale.set(.6,1,1.5);head.add(plume);
-  const arm=s=>{const a=limb(s*.075,.245);a.add(mesh(ball(.03),M.steel),mesh(cyl(.019,.018,.085),M.steel,s*.008,-.05),mesh(ball(.021),M.leather,s*.01,-.1));return a};
-  const L=arm(1),R=arm(-1);
-  const sp=new THREE.Group();sp.position.set(-.012,-.1,.01);sp.add(mesh(cyl(.006,.006,.46,8),M.leather,0,.08),mesh(new THREE.ConeGeometry(.018,.06,4),M.steel,0,.338),mesh(cyl(.011,.011,.014,8),M.gold,0,.302));R.add(sp);
-  const sd=new THREE.Group();sd.position.set(.034,-.08,.02);sd.rotation.y=Math.PI/2.6;sd.add(mesh(cyl(.07,.07,.012,26).rotateX(Math.PI/2),M.gold),mesh(cyl(.061,.061,.018,26).rotateX(Math.PI/2),M.team),mesh(ball(.018),M.gold,0,0,.01));L.add(sd);
-  const cape=mesh(new THREE.PlaneGeometry(.13,.17,4,5).translate(0,-.085,0),M.cape,0,.255,-.062);cape.rotation.x=.16;B.add(cape);
-  const box=new THREE.Mesh(new THREE.BoxGeometry(.26,.5,.26),new THREE.MeshBasicMaterial({visible:false}));box.position.y=.25;g.add(box);
-  return{g,B,legs,head,L,R,cape,box,goal:0,rest:0,cheer:0,ph:rnd()*6};
+  const joint=(o,x,y,z=0)=>{const j=new THREE.Group();j.position.set(x,y,z);o.add(j);return j}, rb=(w,h,d,q=.02)=>new RoundedBoxGeometry(w,h,d,3,q);
+  const flat=(m,x=1,z=.72)=>{m.scale.set(x,1,z);return m};
+  const legs=[],knees=[];
+  for(const s of[-1,1]){const h=joint(B,s*.1,.87),k=joint(h,0,-.4);legs.push(h);knees.push(k);
+    h.add(mesh(cyl(.085,.066,.4,16),M.mail,0,-.2),mesh(ball(.07),M.steel,0,-.4,.012));
+    k.add(mesh(cyl(.062,.05,.34,16),M.steel,0,-.19),mesh(cyl(.07,.066,.05,16),M.leather,0,-.34),mesh(rb(.11,.1,.27,.04),M.leather,0,-.42,.045),mesh(rb(.02,.26,.02,.008),M.gold,0,-.18,.058))}
+  B.add(flat(mesh(cyl(.165,.235,.34,24),M.team,0,.86)),flat(mesh(cyl(.205,.165,.42,24),M.team,0,1.22)),flat(mesh(ball(.2),M.steel,0,1.29,.012),.98,.74),
+    flat(mesh(cyl(.236,.24,.03,24),M.gold,0,.7)),flat(mesh(cyl(.178,.182,.055,24),M.leather,0,1.02)),mesh(rb(.075,.065,.03,.01),M.gold,0,1.02,.135),mesh(cyl(.07,.085,.09,16),M.mail,0,1.45),
+    badge(0,1.3,.158,.95),mesh(rb(.09,.12,.06,.02),M.leather,.15,.94,.1));
+  const head=joint(B,0,1.56),f=.11;
+  const beard=mesh(ball(.085),M.leather,0,-.06,.03);beard.scale.set(1,.85,.9);
+  head.add(mesh(ball(.105),M.skin),beard,mesh(ball(.122,0,Math.PI*2,0,Math.PI*.5),M.steel,0,.012),mesh(cyl(.124,.127,.035,28),M.gold,0,.012),mesh(rb(.024,.085,.022,.008),M.steel,0,-.018,.118),
+    mesh(ball(.018),M.skin,0,-.03,.108,false),mesh(cyl(.126,.13,.1,28,1).clone(),M.mail,0,-.045,-.022));
+  head.children.at(-1).scale.set(.98,1,.86);
+  for(const s of[-1,1]){const e=mesh(ball(.018),M.white,s*.04,-.008,.094,false),i=mesh(ball(.0095),M.dark,s*.04,-.009,.109,false),b=mesh(rb(.042,.011,.014,.004),M.leather,s*.042,.0,.108,false),m=mesh(ball(.03),M.leather,s*.03,-.058,.1,false);b.position.y=.0125;b.rotation.z=s*-.14;m.scale.set(1.3,.45,.6);m.rotation.z=s*-.28;head.add(e,i,b,m)}
+  const plume=mesh(ball(.05),M.team,0,.145,-.03);plume.scale.set(.5,.85,1.9);head.add(plume);
+  const arm=s=>{const a=joint(B,s*.235,1.39),e=joint(a,s*.02,-.27),p=mesh(ball(.092),M.steel,0,.005);p.scale.set(1,.85,1);
+    a.add(p,mesh(cyl(.057,.05,.26,14),M.mail,s*.01,-.13),mesh(ball(.055),M.steel,s*.02,-.27));e.add(mesh(cyl(.05,.043,.22,14),M.steel,0,-.12),mesh(cyl(.056,.05,.045,14),M.gold,0,-.215),mesh(ball(.052),M.leather,0,-.265));a.elbow=e;return a};
+  const L=arm(1),R=arm(-1);R.elbow.rotation.x=-1.15;L.elbow.rotation.x=-1.2;
+  const sp=joint(R.elbow,0,-.265);sp.rotation.x=1.28;sp.add(mesh(cyl(.014,.014,1.72,10),M.leather,0,-.03),mesh(new THREE.ConeGeometry(.04,.17,4),M.steel,0,.9),mesh(cyl(.026,.026,.03,10),M.gold,0,.81));
+  const sd=joint(L.elbow,.03,-.2,.0);sd.rotation.x=1.28;const face=badge(.03,-.02,.06,2.5);sd.add(face,mesh(rb(.05,.2,.05,.015),M.leather,0,0,.02));
+  const cape=joint(B,0,1.42,-.13);cape.add(mesh(new THREE.PlaneGeometry(.42,1.02,6,8).translate(0,-.51,0),M.cape));
+  const box=new THREE.Mesh(new THREE.BoxGeometry(.62,1.74,.5),new THREE.MeshBasicMaterial({visible:false}));box.position.y=.87;g.add(box);
+  return{g,B,legs,knees,head,L,R,cape,box,goal:0,rest:0,cheer:0,ph:rnd()*6};
 }
+M.mail=std('#8e98a3',{metalness:.5,roughness:.55,bumpMap:stoneTex,bumpScale:.6});M.white=std('#fffdf6',{roughness:.4});
 M.cape=std(TEAMS[0][1],{side:THREE.DoubleSide});
-const guardSize=o=>o&&o.d!==undefined&&S.doors[o.d]?Math.min(2.6,Math.max(1,S.doors[o.d].h*1.12)):SIZES[S.size].guard;
+const KNIGHT_HP=2;
 function postAt(p){                                  // nearest structure; for a door wall, also the side the guard was put on
   let best={d:undefined,q:1/0};const f=gateFrame();if(f)best={q:Math.hypot(f.c.x-p.x,f.c.z-p.z)};
   S.doors.forEach((d,i)=>{const x=(d.a.x+d.b.x)/2,z=(d.a.z+d.b.z)/2,q=Math.hypot(x-p.x,z-p.z);if(q<best.q)best={q,d:i,s:(p.x-x)*(d.b.z-d.a.z)-(p.z-z)*(d.b.x-d.a.x)>=0?1:-1}});
@@ -277,7 +287,7 @@ function postFrame(k){
   const len=Math.hypot(d.b.x-d.a.x,d.b.z-d.a.z),u=V((d.b.x-d.a.x)/len,0,(d.b.z-d.a.z)/len);
   return{c:V((d.a.x+d.b.x)/2,0,(d.a.z+d.b.z)/2),u,n:V(u.z*k.post.s,0,-u.x*k.post.s),half:Math.max(.35,len/2)};
 }
-function addGuard(p,i){const k=knight();k.i=i;k.goal=i%2;k.g.position.set(p.x,0,p.z);k.post=p.post||postAt(p);k.hp=4;k.out=0;k.g.scale.setScalar(guardSize(k.post));world.add(k.g);guards.push(k)}
+function addGuard(p,i){const k=knight();k.i=i;k.goal=i%2;k.g.position.set(p.x,0,p.z);k.post=p.post||postAt(p);k.hp=KNIGHT_HP;k.out=0;k.fall=0;world.add(k.g);guards.push(k)}
 // Shortest walk that never crosses a wall: corners (inside and outside) and the two sides of the gate are the stops.
 function route(from,to,f){
   const c=centre(),N=[from,to,V(f.c.x-f.n.x*.75,0,f.c.z-f.n.z*.75),V(f.c.x+f.n.x*.6,0,f.c.z+f.n.z*.6)];
@@ -289,23 +299,35 @@ function route(from,to,f){
     N.forEach((q,j)=>{const d=D[i]+N[i].distanceTo(q);if(d<D[j]&&free(i,j)){D[j]=d;P[j]=i}})}
   const out=[];for(let i=1;i>0;i=P[i])out.unshift(N[i]);return out;
 }
+// Where knight k is walking to: his own lane in front of the gate, pulled in until he fits inside the walls.
+function beat(k,f){
+  const lane=(f.half?.6:.85)+k.i*.62,end=(k.goal?1:-1)*(f.half||1.05);let E;
+  for(let t=1;t>-.05;t-=.15){E=V(f.c.x+f.n.x*lane+f.u.x*end*t,0,f.c.z+f.n.z*lane+f.u.z*end*t);if(!built()||f.half||roomy(E))return E}
+  return E;
+}
+function roomy(p){let c=false;for(const s of segs()){const a=s.a,b=s.b;if((a.z>p.z)!==(b.z>p.z)&&p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x)c=!c;
+  const t=Math.max(0,Math.min(s.len,(p.x-a.x)*s.u.x+(p.z-a.z)*s.u.z));if(Math.hypot(a.x+s.u.x*t-p.x,a.z+s.u.z*t-p.z)<.5)return false}return c}
 function stepGuard(k,dt){
-  if(k.out>0){k.out-=dt;if(k.out<=0){k.hp=4;k.g.visible=true;puff(k.g.position,.5,10,'smoke')}return}
+  if(k.out)return;
+  if(k.fall>0){                                      // hit twice: he topples over, then vanishes in a puff
+    k.fall+=dt;const t=Math.min(1,k.fall/.55);k.B.rotation.x=-1.5*t*t;k.B.position.y=.12*t;
+    if(k.fall>1.3){k.out=1;k.g.visible=false;puff(V(k.g.position.x,.3,k.g.position.z),1.1,30,'smoke',1.1);noise(.4,700,.5);hud()}return}
   const f=postFrame(k),p=k.g.position;let walking=false,face=null;
-  if(f){const lane=(f.half?.55:.75)+(k.i>>1)*.5,end=(k.goal?1:-1)*(f.half||.95)+(k.i%2?.15:-.15),E=V(f.c.x+f.n.x*lane+f.u.x*end,0,f.c.z+f.n.z*lane+f.u.z*end);
+  if(f){const E=beat(k,f);
     if(k.at!==castleId){k.at=castleId;k.path=f.half?[]:route(p.clone(),E,f)}
     const T=k.path[0]||E,dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);
     if(k.cheer>0)k.cheer-=dt;
     else if(k.rest>0){k.rest-=dt;face=Math.atan2(f.n.x,f.n.z)}
     else if(d<.02){if(k.path.length>1){k.path.shift();return}k.path=[];k.goal^=1;k.rest=1.6+rnd()*1.4}
-    else{const v=Math.min(d,(.16+.16*k.g.scale.x)*dt);p.x+=dx/d*v;p.z+=dz/d*v;walking=true;face=Math.atan2(dx,dz)}
+    else{const v=Math.min(d,(built()?.55:.6)*dt);p.x+=dx/d*v;p.z+=dz/d*v;walking=true;face=Math.atan2(dx,dz)}
   }else if(k.cheer>0)k.cheer-=dt;
   if(face!==null){let a=(face-k.g.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI;k.g.rotation.y+=a*Math.min(1,dt*7)}
-  k.ph+=dt*(walking?9:1.6);const s=Math.sin(k.ph),w=walking?1:0,L=(o,v)=>o.rotation.x+=(v-o.rotation.x)*Math.min(1,dt*14);
-  L(k.legs[0],s*.6*w);L(k.legs[1],-s*.6*w);L(k.L,-s*.35*w);L(k.R,k.cheer>0?-2.5+Math.sin(clock*12)*.18:s*.12*w-.12);
-  k.B.position.y=walking?Math.abs(Math.cos(k.ph))*.012:s*.0015;if(k.cheer>0)k.B.position.y+=Math.abs(Math.sin(clock*9))*.045;
-  k.shock=Math.max(0,(k.shock||0)-dt);k.B.rotation.x=-k.shock*1.1;k.L.rotation.x+=k.shock?-.5*k.shock:0;
-  k.B.rotation.z=walking?s*.035:0;k.head.rotation.y=!walking&&k.rest>0?Math.sin(k.ph*.9)*.55:0;k.cape.rotation.x=.16+(walking?.22:0)+s*.04;
+  k.ph+=dt*(walking?5.2:1.5);const s=Math.sin(k.ph),w=walking?1:0,L=(o,v)=>o.rotation.x+=(v-o.rotation.x)*Math.min(1,dt*12);
+  L(k.legs[0],-s*.42*w);L(k.legs[1],s*.42*w);L(k.knees[0],Math.max(0,Math.cos(k.ph+.5))*.75*w);L(k.knees[1],Math.max(0,-Math.cos(k.ph+.5))*.75*w);
+  L(k.L,s*.16*w);L(k.R,k.cheer>0?-1.5+Math.sin(clock*9)*.15:-s*.1*w);
+  k.B.position.y=walking?Math.abs(Math.cos(k.ph))*.022-.012:s*.004;
+  k.shock=Math.max(0,(k.shock||0)-dt);k.B.rotation.x=-k.shock*.6;k.L.rotation.x+=k.shock?-.5*k.shock:0;
+  k.B.rotation.z=walking?s*.018:0;k.head.rotation.y=!walking&&k.rest>0?Math.sin(k.ph*.9)*.55:0;k.cape.rotation.x=.1+(walking?.16:0)+s*.03;
 }
 
 /* ---------- Team colour ---------- */
@@ -317,13 +339,75 @@ TEAMS.forEach(([n,c],i)=>{const b=document.createElement('button');b.className='
 /* ---------- Rules ---------- */
 let note='',noteT=0;
 const warn=t=>{note=t;noteT=clock+3.2;hud()};
-const pack=()=>JSON.stringify([S.corners.map(p=>[p.x,p.z]),S.closed,S.gate,guards.map(k=>[k.g.position.x,k.g.position.z,k.post]),S.mode,S.doors.map(d=>[d.a.x,d.a.z,d.b.x,d.b.z,d.h]),S.dt.map(p=>[p.x,p.z])]);
+const pack=()=>JSON.stringify([S.corners.map(p=>[p.x,p.z]),S.closed,S.gate,guards.map(k=>[k.g.position.x,k.g.position.z,k.post]),S.mode,S.doors.map(d=>[d.a.x,d.a.z,d.b.x,d.b.z,d.h]),S.dt.map(p=>[p.x,p.z]),[S.room.pts.map(p=>[p.x,p.z]),S.room.closed,S.room.dp.map(p=>[p.x,p.z]),S.room.h]]);
 function save(){S.log.push(pack())}
-function load(j){const[c,cl,g,k,m,dw=[],dt=[]]=JSON.parse(j);S.doors=dw.map(d=>({a:V(d[0],0,d[1]),b:V(d[2],0,d[3]),h:d[4]}));S.dt=dt.map(p=>V(p[0],0,p[1]));S.corners=c.map(p=>V(p[0],0,p[1]));S.closed=cl;S.gate=g;S.mode=m;guards.splice(0).forEach(o=>world.remove(o.g));k.forEach((p,i)=>addGuard({x:p[0],z:p[1],post:p[2]},i));if(!g)S.open=false;build();hud();keep()}
+function load(j){const[c,cl,g,k,m,dw=[],dt=[],rm=[[],false,[],0]]=JSON.parse(j);S.room={pts:rm[0].map(p=>V(p[0],0,p[1])),closed:rm[1],dp:rm[2].map(p=>V(p[0],0,p[1])),h:rm[3]};S.doors=dw.map(d=>({a:V(d[0],0,d[1]),b:V(d[2],0,d[3]),h:d[4]}));S.dt=dt.map(p=>V(p[0],0,p[1]));S.corners=c.map(p=>V(p[0],0,p[1]));S.closed=cl;S.gate=g;S.mode=m;guards.splice(0).forEach(o=>world.remove(o.g));k.forEach((p,i)=>addGuard({x:p[0],z:p[1],post:p[2]},i));if(!g)S.open=false;build();hud();keep()}
 function closeWall(){if(S.corners.length<3)return warn('نحتاج 3 زوايا على الأقل');const a=S.corners.at(-1),b=S.corners[0];if(S.corners.length<3)return warn('نحتاج 3 زوايا على الأقل');
   if(Math.hypot(a.x-b.x,a.z-b.z)<MINSEG)return warn('آخر زاوية قريبة من الأولى، تراجع وحطها أبعد');
   save();S.closed=true;S.mode='gate';build();hud();keep()}
-const free=()=>!S.corners.length&&!S.doors.length&&!S.dt.length;
+const free=()=>!S.corners.length&&!S.doors.length&&!S.dt.length&&!S.room.pts.length;
+function built(){return S.room.h>0}                  // true once a measured room has become a castle
+
+/* ---------- Measuring a real room ---------- */
+const KEY='mamalik-room-v1';let stored=null;try{stored=JSON.parse(localStorage.getItem(KEY))}catch{}
+// Four corners that are nearly square become a true rectangle, which evens out small aiming errors.
+function tidy(P){
+  if(P.length!==4)return P.map(p=>p.clone());
+  const e=P.map((p,i)=>{const q=P[(i+1)%4];return{a:Math.atan2(q.z-p.z,q.x-p.x),l:Math.hypot(q.x-p.x,q.z-p.z)}});
+  for(let i=0;i<4;i++){const d=Math.abs(Math.sin(e[i].a-e[(i+1)%4].a));if(d<Math.cos(.28))return P.map(p=>p.clone())}
+  let x=0,y=0;for(const q of e){x+=Math.cos(4*q.a)*q.l;y+=Math.sin(4*q.a)*q.l}const t=Math.atan2(y,x)/4,c=Math.cos(t),n=Math.sin(t),m=V();P.forEach(p=>m.addScaledVector(p,.25));
+  let w=0,h=0;const Q=P.map(p=>{const X=(p.x-m.x)*c+(p.z-m.z)*n,Z=-(p.x-m.x)*n+(p.z-m.z)*c;w+=Math.abs(X)/4;h+=Math.abs(Z)/4;return[Math.sign(X),Math.sign(Z)]});
+  return Q.map(([a,b])=>V(m.x+a*w*c-b*h*n,0,m.z+a*w*n+b*h*c));
+}
+function inset(P,d){                                  // the same outline, moved d inwards on every side
+  let A=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];A+=p.x*q.z-q.x*p.z});const k=A>0?1:-1;
+  const E=P.map((p,i)=>{const q=P[(i+1)%P.length],l=Math.hypot(q.x-p.x,q.z-p.z),u=V((q.x-p.x)/l,0,(q.z-p.z)/l);return{p:V(p.x-u.z*k*d,0,p.z+u.x*k*d),u}});
+  return P.map((p,i)=>{const a=E[(i+P.length-1)%P.length],b=E[i],D=a.u.x*b.u.z-a.u.z*b.u.x;if(Math.abs(D)<.05)return b.p.clone();const t=((b.p.x-a.p.x)*b.u.z-(b.p.z-a.p.z)*b.u.x)/D;return V(a.p.x+a.u.x*t,0,a.p.z+a.u.z*t)});
+}
+function raise(){                                     // room outline + doorway -> walls, towers and a gate where the door is
+  const R=S.room;S.corners=inset(tidy(R.pts),INSET);S.closed=true;S.gate=null;
+  const[a,b]=R.dp,m=V((a.x+b.x)/2,0,(a.z+b.z)/2),L=segs();let best=null;
+  L.forEach((s,i)=>{const d=(m.x-s.a.x)*s.u.x+(m.z-s.a.z)*s.u.z,c=Math.max(0,Math.min(s.len,d)),q=Math.hypot(s.a.x+s.u.x*c-m.x,s.a.z+s.u.z*c-m.z);if(!best||q<best.q)best={i,d,q,len:s.len}});
+  const w=Math.min(1.3,Math.max(.75,Math.hypot(b.x-a.x,b.z-a.z)),best.len-POST*2-.56);
+  if(w>=.7){const half=w/2+POST+.27;S.gate={seg:best.i,d:Math.max(half,Math.min(best.len-half,best.d)),w:+w.toFixed(3),h:Math.min(2.4,Math.max(1.95,R.h))}}
+}
+function finish(){                                    // the measured room is complete: build, post two knights, remember it
+  S.size=2;S.mode='play';S.dt=[];S.open=false;raise();guards.splice(0).forEach(o=>world.remove(o.g));build();
+  if(S.gate)for(let i=0;i<2;i++)addGuard(beat({i,goal:i},gateFrame()),i);
+  if(inAR){stored={pts:S.room.pts.map(p=>[p.x,p.z]),dp:S.room.dp.map(p=>[p.x,p.z]),h:S.room.h};try{localStorage.setItem(KEY,JSON.stringify(stored))}catch{}}
+  const T=tidy(S.room.pts),d=i=>T[i].distanceTo(T[(i+1)%T.length]).toFixed(1);warn(S.gate?(T.length===4?`غرفتك ${d(0)} × ${d(1)} متر. القلعة تنبني`:'انقاست الغرفة. القلعة تنبني'):'الضلع اللي بيه الباب قصير على البوابة');
+}
+function placeRoom(p,l){
+  const R=S.room;
+  if(!R.closed){if(!p)return;
+    if(R.pts.length>=3&&p.distanceTo(R.pts[0])<.4)return closeRoom();
+    if(R.pts.some(c=>c.distanceTo(p)<.4))return warn('هاي الزاوية محفوظة. روح للي بعدها');if(R.pts.length>=10)return warn('كافي زوايا. دوس خلصت الزوايا');
+    save();const v=V(p.x,0,p.z);v.ray=l;R.pts.push(v);buzz(25);
+  }else if(R.dp.length<2){if(!p)return;const w=R.dp[0]?.distanceTo(p);if(w<.5)return warn('ضيق هواية. أشر على الجهة الثانية من الباب');if(w>3)return warn('عريض هواية. أشر على جهتي نفس الباب');
+    save();const v=V(p.x,0,p.z);v.ray=l;R.dp.push(v);buzz(25);
+  }else{const h=doorTop(l,R.dp);if(h<1.2)return warn('ارفع النقطة لحافة الباب من فوق');save();R.h=h;R.top=l;buzz([30,40,30]);finish()}
+  marks();hud();keep();
+}
+function closeRoom(){const P=S.room.pts;if(P.length<3)return warn('نحتاج 3 زوايا على الأقل');
+  const L=tidy(P),s=Math.min(...L.map((p,i)=>p.distanceTo(L[(i+1)%L.length])));if(s<1.2)return warn('أكو ضلع أقصر من متر وربع. تراجع وعيد الزاوية');save();S.room.closed=true;marks();hud();keep()}
+// A room measured earlier comes back by pointing at the same door: its two bottom corners give place and direction.
+function placeAlign(p,l){
+  if(!p)return;if(S.dt[0]&&S.dt[0].distanceTo(p)<.5)return warn('أشر على الجهة الثانية من الباب');
+  if(S.dt.length===1){const a=S.dt[0].distanceTo(p),b=Math.hypot(stored.dp[0][0]-stored.dp[1][0],stored.dp[0][1]-stored.dp[1][1]);if(Math.abs(a-b)>.3)return warn('العرض ما يطابق الباب المحفوظ. تراجع وعيد')}
+  save();const v=V(p.x,0,p.z);v.ray=l;S.dt.push(v);buzz(25);if(S.dt.length===2){const t=[...S.dt];recall(t,l.origin);S.room.al=t;S.room.eye=l.origin.clone();finish()}hud();
+}
+function recall([a,b],eye){
+  const P=stored.pts.map(p=>V(p[0],0,p[1])),D=stored.dp.map(p=>V(p[0],0,p[1])),mid=(u,v)=>V((u.x+v.x)/2,0,(u.z+v.z)/2),M=mid(...D);
+  const pick=(u,v)=>{const N=mid(u,v),t=Math.atan2(v.z-u.z,v.x-u.x)-Math.atan2(D[1].z-D[0].z,D[1].x-D[0].x),c=Math.cos(t),n=Math.sin(t),f=q=>V(N.x+(q.x-M.x)*c-(q.z-M.z)*n,0,N.z+(q.x-M.x)*n+(q.z-M.z)*c),pts=P.map(f),m=V();pts.forEach(q=>m.addScaledVector(q,1/pts.length));return{pts,dp:D.map(f),far:Math.hypot(m.x-eye.x,m.z-eye.z)}};
+  const x=pick(a,b),y=pick(b,a),k=x.far<=y.far?x:y;S.room={pts:k.pts,closed:true,dp:k.dp,h:stored.h};      // the player stands inside the room
+}
+const marksG=new THREE.Group();ghost.add(marksG);
+function marks(){                                     // posts and strips on what has been measured so far
+  marksG.clear();const R=S.room;if(built()||S.mode!=='room'&&S.mode!=='align')return;
+  const post=(p,m)=>marksG.add(mesh(cyl(.02,.02,.5,8),M.gold,p.x,.25,p.z,false),mesh(ball(.055),m,p.x,.52,p.z,false)),strip=(a,b)=>{const l=a.distanceTo(b),q=mesh(new THREE.BoxGeometry(l,.012,.04),line.material,(a.x+b.x)/2,.008,(a.z+b.z)/2,false);q.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);marksG.add(q)};
+  R.pts.forEach((p,i)=>{post(p,M.team);const q=R.pts[i+1]||(R.closed?R.pts[0]:null);if(q)strip(p,q)});R.dp.forEach(p=>post(p,M.steel));S.dt.forEach(p=>post(p,M.steel));
+}
+
 function placeDoor(p,l){                             // l = the pointing ray, in floor coordinates
   if(S.dt.length<2){
     if(!p)return;if(S.doors.length>=3)return warn('الحد 3 أبواب');
@@ -333,7 +417,7 @@ function placeDoor(p,l){                             // l = the pointing ray, in
     const h=doorTop(l);if(!h)return warn('وجّه النقطة على حافة الباب من فوق');
     save();const[a,b]=S.dt,i=S.doors.length,u=V(b.x-a.x,0,b.z-a.z).normalize(),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,k=(l.origin.x-mx)*u.z-(l.origin.z-mz)*u.x>=0?1:-1;
     S.doors.push({a,b,h,top:l});S.dt=[];S.mode='play';build();
-    if(guards.length<MAXG)addGuard({x:mx+u.z*k*.6,z:mz-u.x*k*.6,post:{d:i,s:k}},guards.length);
+    if(guards.length<MAXG)addGuard({x:mx+u.z*k*.7,z:mz-u.x*k*.7,post:{d:i,s:k}},guards.length);
   }
   hud();keep();
 }
@@ -349,24 +433,24 @@ function placeAt(p,l){
     if(S.corners.length>=10)return warn('وصلت 10 زوايا، سد السور');
     save();S.corners.push(V(p.x,0,p.z));S.corners.at(-1).ray=l;build();
   }else if(S.mode==='gate'){
-    let best=null;segs().forEach((s,i)=>{if(s.len<GATE+.56)return;const d=Math.min(s.len-GATE/2-.27,Math.max(GATE/2+.27,(p.x-s.a.x)*s.u.x+(p.z-s.a.z)*s.u.z)),q=Math.hypot(s.a.x+s.u.x*d-p.x,s.a.z+s.u.z*d-p.z);if(!best||q<best.q)best={seg:i,d,q}});
+    let best=null;const GATE=gateAll();segs().forEach((s,i)=>{if(s.len<GATE+.56)return;const d=Math.min(s.len-GATE/2-.27,Math.max(GATE/2+.27,(p.x-s.a.x)*s.u.x+(p.z-s.a.z)*s.u.z)),q=Math.hypot(s.a.x+s.u.x*d-p.x,s.a.z+s.u.z*d-p.z);if(!best||q<best.q)best={seg:i,d,q}});
     if(!best)return warn('البوابة تحتاج ضلع طوله مترين تقريباً');
     save();S.gate={seg:best.seg,d:best.d};S.open=false;seen.delete('gate');if(!guards.length)S.mode='guard';else S.mode='play';build();
   }else if(S.mode==='guard'){
-    if(guards.length>=MAXG)return warn('وصلت الحد: 4 جنود');
+    if(guards.length>=MAXG)return warn('وصلت الحد: 3 جنود');
     save();addGuard(p,guards.length);S.mode='play';
   }else return;
   hud();keep();
 }
 const ray=new THREE.Raycaster(),plane=new THREE.Plane(V(0,1,0),0);
-function floorPoint(r){const p=r.intersectPlane(plane,V());return p&&p.distanceTo(r.origin)<9?p:null}
+function floorPoint(r){const p=r.intersectPlane(plane,V());return p&&p.distanceTo(r.origin)<(inAR?9:30)?p:null}
 const toLocal=q=>q.clone().applyMatrix4(world.matrixWorld.clone().invert());
 function tap(r,fallback){                       // a tap first tries the gate and the guards, then the floor
   if(S.mode==='gun')return;
   ray.ray.copy(r);const L=toLocal(r);
   if(inAR&&free()&&L.origin.y<.8)return warn('هذا سطح عالي مو الأرض. وجّه النقطة على البلاط');
   if(S.mode==='play'){
-    const h=ray.intersectObjects([...guards.filter(k=>!k.out).map(k=>k.box),...(gateBox&&!parts.get('gate')?.dead?[gateBox]:[])],false)[0];
+    const h=ray.intersectObjects([...guards.filter(k=>!k.out&&!k.fall).map(k=>k.box),...(gateBox&&!parts.get('gate')?.dead?[gateBox]:[])],false)[0];
     if(h){const k=guards.find(k=>k.box===h.object);if(k)k.cheer=1.8;else{S.open=!S.open;hud();keep()}return}
   }
   if(S.mode==='gate'){                          // pointing at the wall itself is enough, no need to find its foot
@@ -374,29 +458,37 @@ function tap(r,fallback){                       // a tap first tries the gate an
       const y=h.y,d=(h.x-g.a.x)*g.u.x+(h.z-g.a.z)*g.u.z,q=h.distanceTo(L.origin);if(y>=0&&y<=rows()*ROW+.2&&d>=0&&d<=g.len&&(!b||q<b.q))b={h,q}}
     if(b)return placeAt(b.h);
   }
-  const p=fallback===undefined?floorPoint(L):fallback;if(S.mode==='door')placeDoor(p,L);else if(p)placeAt(p,L);
+  const p=fallback===undefined?floorPoint(L):fallback;if(S.mode==='room')placeRoom(p,L);else if(S.mode==='align')placeAlign(p,L);else if(S.mode==='door')placeDoor(p,L);else if(p)placeAt(p,L);
 }
+let curLen=0;
 function hud(){
   const n=S.corners.length,m=S.mode;
-  let t=m==='gun'?([...parts.values()].every(p=>p.dead)?'السور انتهى. دوس ابنِ السور من جديد':'وجّه على السور وظل دايس حتى يطلق'):m==='door'?['وجّه النقطة على أسفل الباب من جهة، ودوس','هسه أسفل الباب من الجهة الثانية','ارفع النقطة لحافة الباب من فوق، ودوس'][S.dt.length]:m==='wall'?(S.closed?'السور كامل':n===0?(inAR?'وجّه النقطة على زاوية المملكة ودوس الشاشة':'دوس على الأرض لتحط أول زاوية'):n<3?`زاوية ${n}. امشِ للزاوية التالية وحطها`:'حط زاوية ثانية، أو سد السور')
+  const R=S.room,done=parts.size>0,man=S.man&&!built(),busy=m==='room'||m==='align',np=R.pts.length,len=busy&&curLen?` • ${curLen.toFixed(1)} م`:'';
+  const say=m==='align'?['دوس على أسفل نفس الباب من جهة','هسه أسفل الباب من الجهة الثانية'][Math.min(1,S.dt.length)]:m!=='room'?'':!R.closed?(np===0?'وجّه النقطة على زاوية الغرفة من الأرض، ودوس':np<3?`انحفظت زاوية ${np}. روح للي بعدها${len}`:`${np} زوايا${len}. كمّل، أو دوس خلصت الزوايا`):['هسه الباب: دوس على أسفله من جهة','أسفل الباب من الجهة الثانية','ارفع النقطة لحافة الباب من فوق، ودوس'][R.dp.length];
+  const show=(id,on)=>$(id).hidden=!on;show('t-room',!done&&!man);show('t-back',!done&&!man&&stored&&inAR&&!np&&m!=='align');show('t-man',!built());show('t-door',man);show('t-wall',man);show('t-gate',man);show('t-guard',done||man);show('t-size',done||man);show('t-gun',done||man);
+  $('t-room').textContent=m==='room'&&np&&!R.closed?'خلصت الزوايا':m==='room'&&R.closed?'أشر على الباب':'قِس الغرفة';$('t-room').disabled=m==='room'&&(np<3||R.closed);$('t-room').classList.toggle('on',m==='room'&&np>2&&!R.closed);$('t-man').textContent=man?'رجوع للقياس':'بناء حر';
+  let t=say||(m==='gun'?([...parts.values()].every(p=>p.dead)?'السور انتهى. دوس ابنِ السور من جديد':'وجّه على السور وظل دايس حتى يطلق'):m==='door'?['وجّه النقطة على أسفل الباب من جهة، ودوس','هسه أسفل الباب من الجهة الثانية','ارفع النقطة لحافة الباب من فوق، ودوس'][S.dt.length]:m==='wall'?(S.closed?'السور كامل':n===0?(inAR?'وجّه النقطة على زاوية المملكة ودوس الشاشة':'دوس على الأرض لتحط أول زاوية'):n<3?`زاوية ${n}. امشِ للزاوية التالية وحطها`:'حط زاوية ثانية، أو سد السور')
     :m==='gate'?'دوس على السور بالمكان اللي تريد بيه البوابة':m==='guard'?'دوس على الأرض لتحط الجندي':
-    !S.gate?'السور جاهز. طلّع المدفع، أو زيد حراس':S.open?'البوابة مفتوحة. دوس عليها حتى تنسد':'دوس على البوابة تنفتح، أو على الجندي يحييك';
+    !S.gate?'السور جاهز. طلّع المدفع، أو زيد حراس':S.open?'البوابة مفتوحة. دوس عليها حتى تنسد':'دوس على البوابة تنفتح، أو على الجندي يحييك');
   if(inAR&&!floorOK)t='وجّه الموبايل على بلاط الأرض وحرّكه ببطء، مو على القنفة';
   $('say').textContent=clock<noteT?note:t;
   const w=$('t-wall');w.textContent=!S.closed&&n>=3?'سد السور':'مملكة';w.disabled=S.closed;w.setAttribute('aria-pressed',m==='wall');
   $('t-gate').disabled=!S.closed;$('t-gate').setAttribute('aria-pressed',m==='gate');$('t-gate').textContent=S.gate?'انقل البوابة':'البوابة';
-  $('t-door').setAttribute('aria-pressed',m==='door');$('t-door').textContent=S.doors.length?`باب (${S.doors.length})`:'باب الغرفة';
+  $('t-door').setAttribute('aria-pressed',m==='door');$('t-door').textContent=S.doors.length?`باب (${S.doors.length})`:'سور باب';
   $('t-gun').disabled=!parts.size;$('panel').classList.toggle('fight',m==='gun');$('aim').classList.toggle('gun',m==='gun');
   $('t-guard').disabled=!(S.gate||S.doors.length)||guards.length>=MAXG;$('t-guard').setAttribute('aria-pressed',m==='guard');$('t-guard').textContent=guards.length?`جندي (${guards.length})`:'جندي';
   $('t-size').textContent='ارتفاع '+SIZES[S.size].name;$('undo').disabled=!S.log.length;$('clear').disabled=free();$('t-size').disabled=!n;
 }
+$('t-room').onclick=()=>{if(S.mode==='room')closeRoom();else{if(S.dt.length)load(JSON.stringify([[],false,null,[],'room']));S.mode='room';hud()}};
+$('t-back').onclick=()=>{S.mode='align';S.dt=[];hud()};
+$('t-man').onclick=()=>{const on=!S.man;S.log=[];load(JSON.stringify([[],false,null,[],on?'door':'room']));S.man=on;S.size=1;hud()};
 $('t-door').onclick=()=>{S.mode='door';hud()};
 $('t-wall').onclick=()=>{if(S.mode==='wall'&&!S.closed&&S.corners.length>=3)closeWall();else{S.mode='wall';hud()}};
 $('t-gate').onclick=()=>{S.mode=S.mode==='gate'&&S.gate?'play':'gate';hud()};
 $('t-guard').onclick=()=>{S.mode=S.mode==='guard'&&guards.length?'play':'guard';hud()};
-$('t-size').onclick=()=>{S.size=(S.size+1)%SIZES.length;guards.forEach(k=>k.g.scale.setScalar(guardSize(k.post)));seen.clear();build();hud();keep()};
+$('t-size').onclick=()=>{S.size=(S.size+1)%SIZES.length;seen.clear();build();hud();keep()};
 $('undo').onclick=()=>{const j=S.log.pop();if(j)load(j)};
-$('clear').onclick=()=>{save();const l=S.log;load(JSON.stringify([[],false,null,[],'door']));S.log=l;hud()};
+$('clear').onclick=()=>{save();const l=S.log;load(JSON.stringify([[],false,null,[],S.man?'door':'room']));S.log=l;hud()};
 
 /* ---------- Preview room ---------- */
 const room=new THREE.Group();scene.add(room);
@@ -411,18 +503,18 @@ const room=new THREE.Group();scene.add(room);
   const rg=mesh(new THREE.PlaneGeometry(3.7,2.8).rotateX(-Math.PI/2),std('#fff',{map:rug,roughness:1}),0,.001,0,false);
   add(fl,rg);
   for(const[x,z,r]of[[0,-3.5,0],[-3.5,0,Math.PI/2],[3.5,0,-Math.PI/2],[0,3.5,Math.PI]]){const w=mesh(new THREE.PlaneGeometry(7,2.8),std('#e9b877'),x,1.4,z,false);w.rotation.y=r;const s=mesh(new THREE.BoxGeometry(7,.12,.04),std('#fff3dc'),x,.06,z,false);s.rotation.y=r;add(w);if(z<3)add(s)}
-  add(bx(2.3,.42,.85,'#2f7f86',-.5,.25,-2.95),bx(2.3,.6,.24,'#2a7178',-.5,.62,-3.28,.1),bx(.24,.6,.85,'#2a7178',-1.72,.36,-2.95,.1),bx(.24,.6,.85,'#2a7178',.72,.36,-2.95,.1),
-    bx(.42,.36,.14,'#ffc83d',-1.2,.64,-3.05,.06),bx(.42,.36,.14,'#e2603c',.2,.64,-3.05,.06),
+  add(bx(2.3,.42,.85,'#2f7f86',-1.6,.25,-.35),bx(2.3,.6,.24,'#2a7178',-1.6,.62,-.68,.1),bx(.24,.6,.85,'#2a7178',-2.82,.36,-.35,.1),bx(.24,.6,.85,'#2a7178',-.38,.36,-.35,.1),
+    bx(.42,.36,.14,'#ffc83d',-2.3,.64,-.45,.06),bx(.42,.36,.14,'#e2603c',-.9,.64,-.45,.06),
     bx(1.2,2.15,.07,'#6d4019',1.9,1.07,-3.47,.02),bx(1,2.05,.07,'#2b1a12',1.9,1.02,-3.45,.02),
-    mesh(cyl(.17,.12,.3,18),std('#c65b35'),-2.9,.15,-2.9));
-  for(let i=0;i<11;i++){const l=mesh(ball(.13),std(i%2?'#3f8f4a':'#2f7a40'),-2.9+Math.cos(i*2.4)*.17,.5+i*.055,-2.9+Math.sin(i*2.4)*.17);l.scale.set(.7,1.5,.45);l.rotation.set(Math.sin(i)*.7,i*2.4,Math.cos(i)*.7);add(l)}
+    mesh(cyl(.17,.12,.3,18),std('#c65b35'),-2.6,.15,-2.4));
+  for(let i=0;i<11;i++){const l=mesh(ball(.13),std(i%2?'#3f8f4a':'#2f7a40'),-2.6+Math.cos(i*2.4)*.17,.5+i*.055,-2.4+Math.sin(i*2.4)*.17);l.scale.set(.7,1.5,.45);l.rotation.set(Math.sin(i)*.7,i*2.4,Math.cos(i)*.7);add(l)}
   const win=mesh(new THREE.PlaneGeometry(1.7,1.1),new THREE.MeshBasicMaterial({color:'#bfe6f5'}),-.5,1.75,-3.48,false);add(win);for(const[w,h,x,y]of[[1.84,.08,-.5,2.32],[1.84,.08,-.5,1.18],[.08,1.2,-1.38,1.75],[.08,1.2,.38,1.75],[.05,1.1,-.5,1.75]])add(mesh(new THREE.BoxGeometry(w,h,.05),std('#fff3dc'),x,y,-3.46,false));
 }
 const shade=new THREE.Mesh(new THREE.PlaneGeometry(14,14).rotateX(-Math.PI/2),new THREE.ShadowMaterial({opacity:.38}));shade.receiveShadow=true;shade.visible=false;world.add(shade);
 function view(){const w=innerWidth,h=innerHeight;if(renderer.xr.isPresenting)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?56:42;
   const p=$('panel').offsetHeight;camera.setViewOffset(w,h,0,Math.round(p*.45),w,h);camera.updateProjectionMatrix()}
 addEventListener('resize',view);
-function home(){const k=innerWidth<innerHeight?1.2:1;if(S.corners.length){camera.position.set(2*k,4*k,6.4*k);orbit.target.set(0,.6,0)}else{camera.position.set(1.1,1.75,1.0*k);orbit.target.set(1.6,1,-3.1)};orbit.update()}
+function home(){const k=innerWidth<innerHeight?1.2:1;if(built()){camera.position.set(.2,1.95,2.5);orbit.target.set(1.15,1.12,-2.4)}else if(S.corners.length||S.mode==='room'){camera.position.set(2*k,4*k,6.4*k);orbit.target.set(0,.6,0)}else{camera.position.set(1.1,1.75,1.0*k);orbit.target.set(1.6,1,-3.1)};orbit.update()}
 let down=null;const cv=renderer.domElement;
 const pointRay=e=>{ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);return ray.ray.clone()};
 cv.addEventListener('pointerdown',e=>{if(inAR)return;down=e.isPrimary?[e.clientX,e.clientY]:null;
@@ -454,7 +546,7 @@ function noise(len,freq,vol){                         // short filtered noise: a
 }
 const buzz=v=>{try{navigator.vibrate?.(v)}catch{}};
 function target(r){                                  // first thing on the ray: a guard's shield stops the shot
-  ray.ray.copy(r);const list=[...guards.filter(k=>!k.out).map(k=>k.box),...[...parts.values()].filter(p=>!p.dead).map(p=>p.box)];
+  ray.ray.copy(r);const list=[...guards.filter(k=>!k.out&&!k.fall).map(k=>k.box),...[...parts.values()].filter(p=>!p.dead).map(p=>p.box)];
   const h=ray.intersectObjects(list,false)[0];if(!h||h.distance>14)return null;
   return{p:world.worldToLocal(h.point.clone()),k:guards.find(k=>k.box===h.object),part:[...parts.values()].find(p=>p.box===h.object)};
 }
@@ -467,7 +559,7 @@ function fire(r){
 function loosen(i,v,spin=6){const o=stones[i];if(o.fly||o.gone)return;o.fly={v,w:V((rnd()-.5)*spin,(rnd()-.5)*spin,(rnd()-.5)*spin),r:new THREE.Euler(0,o.ry,0),t:0,T:2.6+rnd()*2.2};loose.push(i)}
 function land(m){
   const{hit,to,dir}=m.userData;puff(to,.16,hit?7:4,hit?'dust':'smoke',.8);if(!hit)return;
-  if(hit.k){const k=hit.k;k.hp--;k.cheer=0;k.shock=.35;noise(.1,3200,.3);puff(to,.12,5,'fire',.8);if(k.hp<=0&&!k.out){k.out=9;k.g.visible=false;puff(V(k.g.position.x,.5,k.g.position.z),.9,26,'smoke',1.1);noise(.4,700,.5)}return}
+  if(hit.k){const k=hit.k;k.hp--;k.cheer=0;k.shock=.35;noise(.1,3200,.3);puff(to,.12,5,'fire',.8);if(k.hp<=0&&!k.fall){k.fall=.001;k.shock=0;buzz([40,30,60])}return}
   const p=hit.part;if(!p||p.dead)return;p.hp=Math.max(0,p.hp-4);lastHit=p;showHP();noise(.22,520,.55);
   if(!settled){for(const o of stones)o.delay=-9;animateStones();settled=true}
   // knock out the stone that was hit and bruise those around it
@@ -507,7 +599,7 @@ function holdGun(pos,quat,low){                      // keeps the cannon in the 
 }
 $('t-gun').onclick=()=>{S.mode='gun';trigger=false;shotRay=null;lastHit=null;showHP();hud()};
 $('g-off').onclick=()=>{S.mode='play';trigger=false;gun.visible=false;hud()};
-$('g-fix').onclick=()=>{seen.clear();lastHit=null;showHP();build();for(const k of guards){k.hp=4;k.out=0;k.g.visible=true}};
+$('g-fix').onclick=()=>{seen.clear();lastHit=null;showHP();build();for(const k of guards){k.hp=KNIGHT_HP;k.out=k.fall=0;k.B.rotation.x=0;k.g.visible=true};hud()};
 
 /* ---------- Aim ring and guide line ---------- */
 const ring=new THREE.Mesh(new THREE.RingGeometry(.1,.13,36).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffc83d'}));ring.visible=false;
@@ -523,13 +615,13 @@ $('go').onclick=async()=>{
   let s;try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors'],domOverlay:{root:$('ui')}})}
   catch(e){return warn('ما انفتحت الكاميرا: '+(e.name==='NotAllowedError'?'لازم توافق على الإذن':e.name))}
   backup=[pack(),S.log];
-  inAR=true;floorOK=false;anchors=[];pin=null;ys=[];byHand=false;sky.intensity=2.2;$('lift').hidden=false;aim=null;room.visible=false;shade.visible=true;world.visible=false;$('ui').classList.add('ar');$('go').hidden=true;$('quit').hidden=false;$('aim').hidden=false;orbit.enabled=false;
-  camera.clearViewOffset();S.log=[];load(JSON.stringify([[],false,null,[],'door']));S.log=[];
+  inAR=true;floorOK=false;sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null;anchors=[];pin=null;ys=[];byHand=false;sky.intensity=2.2;$('lift').hidden=false;aim=null;room.visible=false;shade.visible=true;world.visible=false;$('ui').classList.add('ar');$('go').hidden=true;$('quit').hidden=false;$('aim').hidden=false;orbit.enabled=false;
+  camera.clearViewOffset();S.log=[];load(JSON.stringify([[],false,null,[],'room']));S.log=[];
   s.addEventListener('end',()=>{inAR=false;hits=null;floorY=0;anchors=[];pin=null;sky.intensity=1.5;$('lift').hidden=true;trigger=false;shotRay=null;gun.visible=frameBox.visible=false;world.position.set(0,0,0);world.rotation.set(0,0,0);world.updateMatrixWorld();world.visible=true;room.visible=true;shade.visible=false;ring.visible=line.visible=false;$('ui').classList.remove('ar');$('go').hidden=false;$('quit').hidden=true;$('aim').hidden=true;orbit.enabled=true;
     load(backup[0]);S.log=backup[1];view();home();hud()});
   s.addEventListener('select',e=>{if(!floorOK)return;const p=e.frame.getPose(e.inputSource.targetRaySpace,renderer.xr.getReferenceSpace());if(!p)return;
-    const m=new THREE.Matrix4().fromArray(p.transform.matrix),r=new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m)),n=S.corners.length+S.dt.length,spot=aim&&aim.clone();tap(r,aim);
-    if(spot&&S.corners.length+S.dt.length>n)pin=spot});     // pinned to the room on the next frame
+    const m=new THREE.Matrix4().fromArray(p.transform.matrix),r=new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m)),cnt=()=>S.corners.length+S.dt.length+S.room.pts.length+S.room.dp.length,n=cnt(),done0=built(),spot=aim&&aim.clone();tap(r,aim);
+    if(spot&&(S.mode==='room'||S.mode==='wall'||S.mode==='door'||S.mode==='align'||S.room.al&&!done0)&&cnt()>n)pin=spot});     // pinned to the room on the next frame
   s.addEventListener('selectstart',()=>{trigger=S.mode==='gun'});s.addEventListener('selectend',()=>{trigger=false});
   await renderer.xr.setSession(s);
   hits=await s.requestHitTestSource({space:await s.requestReferenceSpace('viewer')});hud();
@@ -539,15 +631,17 @@ $('quit').onclick=()=>renderer.xr.getSession()?.end();
 function shiftFloor(dy){
   floorY+=dy;world.position.y+=dy;world.updateMatrixWorld();for(const k of anchors)k.l.y-=dy;
   const old=guards.map(k=>postFrame(k)?.c.clone()),fix=p=>{const r=p.ray;if(!r)return;r.origin.y-=dy;const t=r.direction.y<-.05?-r.origin.y/r.direction.y:0;if(t>0&&t<12){p.x=r.origin.x+r.direction.x*t;p.z=r.origin.z+r.direction.z*t}};
+  if(S.room.al){S.room.al.forEach(fix);const al=S.room.al,e=S.room.eye;recall(al,e);S.room.al=al;S.room.eye=e;raise()}
+  else if(S.room.pts.length){S.room.pts.forEach(fix);S.room.dp.forEach(fix);if(S.room.top){S.room.top.origin.y-=dy;S.room.h=doorTop(S.room.top,S.room.dp)||S.room.h}if(built())raise()}
   S.corners.forEach(fix);S.dt.forEach(fix);S.doors.forEach(d=>{fix(d.a);fix(d.b);if(d.top){d.top.origin.y-=dy;d.h=doorTop(d.top,[d.a,d.b])||d.h}});
-  if(S.gate){const g=segs()[S.gate.seg];S.gate.d=Math.max(GATE/2+.27,Math.min(g.len-GATE/2-.27,S.gate.d))}
+  if(S.gate){const g=segs()[S.gate.seg];S.gate.d=Math.max(gateAll()/2+.27,Math.min(g.len-gateAll()/2-.27,S.gate.d))}
   guards.forEach((k,i)=>{const c=postFrame(k)?.c;if(c&&old[i]){k.g.position.x+=c.x-old[i].x;k.g.position.z+=c.z-old[i].z}});
   quiet=true;build();quiet=false;
 }
 for(const[id,d]of[['up',.02],['dn',-.02]]){let t=0;const b=$(id),go=()=>{if(!floorOK)return;byHand=true;shiftFloor(d)},end=()=>{clearInterval(t);t=0};
   b.onpointerdown=()=>{end();go();t=setInterval(go,120)};b.onpointerup=b.onpointercancel=b.onpointerleave=end;b.oncontextmenu=e=>e.preventDefault()}
 function guide(L){                                    // yellow sheet that grows up to the top of the doorway
-  const on=S.mode==='door'&&S.dt.length===2,h=on&&doorTop(L);frameBox.visible=!!on;if(!on)return;const[a,b]=S.dt,y=h||.06;
+  const D=S.mode==='room'?S.room.dp:S.mode==='door'?S.dt:[],on=D.length===2&&!built(),h=on&&doorTop(L,D);frameBox.visible=!!on;if(!on)return;const[a,b]=D,y=h||.06;
   frameBox.position.set((a.x+b.x)/2,y/2,(a.z+b.z)/2);frameBox.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);frameBox.scale.set(Math.hypot(b.x-a.x,b.z-a.z),y,.06);
 }
 function arFrame(frame){
@@ -580,8 +674,9 @@ function arFrame(frame){
   world.updateMatrixWorld();
   const v=v0;aim=null;
   if(v){const m=new THREE.Matrix4().fromArray(v.transform.matrix);const q=new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m)),L=toLocal(q),p=floorPoint(L);if(p)aim=p;shotRay=q;guide(L);holdGun(q.origin,new THREE.Quaternion().setFromRotationMatrix(m),-.075)}
-  ring.visible=!!aim&&S.mode!=='play'&&S.mode!=='gun'&&S.dt.length<2;if(aim)ring.position.set(aim.x,.006,aim.z);
-  const a=S.mode==='door'?S.dt.length===1&&S.dt[0]:S.corners.at(-1);line.visible=!!(aim&&a&&(S.mode==='door'||S.mode==='wall'&&!S.closed));
+  ring.visible=!!aim&&S.mode!=='play'&&S.mode!=='gun'&&S.dt.length<2&&S.room.dp.length<2;if(aim)ring.position.set(aim.x,.006,aim.z);
+  const R=S.room,q1=S.mode==='room',a=q1?(R.closed?R.dp.length===1&&R.dp[0]:R.pts.at(-1)):S.mode==='door'||S.mode==='align'?S.dt.length===1&&S.dt[0]:S.corners.at(-1);line.visible=!!(aim&&a&&(q1||S.mode==='door'||S.mode==='align'||S.mode==='wall'&&!S.closed));
+  {const l=line.visible&&!R.closed?Math.round(aim.distanceTo(a)*10)/10:0;if(l!==curLen){curLen=l;hud()}}
   if(line.visible){const l=Math.hypot(aim.x-a.x,aim.z-a.z);line.position.set((a.x+aim.x)/2,.008,(a.z+aim.z)/2);line.scale.x=Math.max(.01,l);line.rotation.y=Math.atan2(-(aim.z-a.z),aim.x-a.x)}
   if(free()&&aim)shade.position.set(aim.x,.001,aim.z);
 }
@@ -595,10 +690,10 @@ function tick(ms,frame){
   // the gate also opens by itself while a guard walks through it
   const gf=doors.length&&gateFrame(),passing=gf&&guards.some(k=>k.path?.length&&k.g.position.distanceTo(gf.c)<.9&&Math.abs((k.g.position.x-gf.c.x)*gf.u.x+(k.g.position.z-gf.c.z)*gf.u.z)<.3);
   for(const d of doors){const g=S.open||passing?-d.userData.side*1.75*doorDir():0;d.rotation.y+=(g-d.rotation.y)*Math.min(1,dt*3.2)}
-  if(!calm){flames.forEach((f,i)=>{f.scale.set(1+Math.sin(clock*13+i)*.12,1+Math.sin(clock*17+i*2)*.2,1)});if(gateLight)gateLight.intensity=.8+Math.sin(clock*15)*.12;
+  if(!calm){flames.forEach((f,i)=>{f.scale.set(1+Math.sin(clock*13+i)*.12,1+Math.sin(clock*17+i*2)*.2,1)});if(gateLight)gateLight.intensity=.4+Math.sin(clock*15)*.06;
     const P=flagGeo.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,Math.sin(clock*5-flagX[i]*26)*.09*flagX[i]*1.6);P.needsUpdate=true}
-  if(!inAR){camera.updateMatrixWorld();holdGun(camera.position,camera.quaternion,-.1);if(S.dt.length<2)frameBox.visible=false;
-    const d=S.mode==='door'&&S.dt[0];if(S.dt.length===2)guide(new THREE.Ray(V(0,1,99),V(0,0,-1)));ring.visible=!!d&&S.dt.length===1;if(d)ring.position.set(d.x,.01,d.z)}
+  if(!inAR){camera.updateMatrixWorld();holdGun(camera.position,camera.quaternion,-.1);if(S.dt.length<2&&S.room.dp.length<2)frameBox.visible=false;
+    const d=S.mode==='door'&&S.dt[0];if(S.dt.length===2||S.room.dp.length===2)guide(new THREE.Ray(V(0,1,99),V(0,0,-1)));ring.visible=!!d&&S.dt.length===1;if(d)ring.position.set(d.x,.01,d.z)}
   for(const k of guards)stepGuard(k,dt);
   stepWar(dt);
   if(noteT&&clock>=noteT){noteT=0;hud()}
@@ -611,7 +706,7 @@ function snap(){return{k:pack(),team:S.team,open:S.open,size:S.size}}
 function keep(){if(!inAR)window.claude?.hot?.snapshot(snap)}
 function start(d){
   if(d?.k){S.team=d.team|0;S.size=d.size??1;load(d.k);S.open=!!d.open}
-  else load(JSON.stringify([[],false,null,[[1.7,-2.7,{d:0,s:-1}]],'play',[[1.4,-3.33,2.4,-3.33,2.07]]]));
+  else{load(JSON.stringify([[],false,null,[],'room',[],[],[[[-3.5,-3.5],[3.5,-3.5],[3.5,3.5],[-3.5,3.5]],true,[[1.4,-3.5],[2.4,-3.5]],2.05]]));finish();S.log=[];noteT=0}
   paint();view();home();hud();$('wait').remove();renderer.setAnimationLoop(tick);
 }
 window.game={world,shiftFloor,get anchors(){return anchors},get floorY(){return floorY},pack,parts,S,guards,tap,placeAt,load,camera,orbit,renderer,tick,scene,get stones(){return stones.length}};
