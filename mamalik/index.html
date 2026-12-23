@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>ممالك بيتنا</title>
-<meta name="claude:search" content="Arabic 3D castle-building game prototype, playable as a room preview or in phone augmented reality. The player taps the floor to place corners, stone walls rise between them, then adds a wooden gate that opens and closes and knights who patrol it. Colourful cartoon style, like a tabletop castle or tower-defence game.">
+<meta name="claude:search" content="Arabic 3D castle-building game prototype, playable as a room preview or in phone augmented reality. The player taps the floor to place corners, stone walls rise between them, then adds a wooden gate that opens and closes and knights who patrol it. A wall can also be fitted to a real doorway, and a toy cannon chips it away until it bursts. Colourful cartoon style, like a tabletop castle or tower-defence game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Cairo:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -20,14 +20,20 @@ button:disabled{opacity:.4}button:focus-visible{outline:3px solid #fff;outline-o
 #panel{pointer-events:auto;background:var(--panel);border-radius:22px 22px 0 0;padding:14px 14px 16px;width:min(100%,560px);margin:0 auto;box-shadow:0 -6px 0 #28170b}
 .ar #panel{background:#3b2413d9}
 #say{margin:0 0 10px;font-size:17px;text-align:center;min-height:26px}
-#tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #tools button[aria-pressed=true]{background:var(--gold);color:#3b2413}
 #tools button{padding:6px 4px;font-size:15px}
+#fight{display:none;gap:8px;align-items:center}#fight button{flex:1}
+.fight #tools,.fight #more,.fight #go{display:none!important}.fight #fight{display:flex}
+#hp{display:none;height:22px;border-radius:11px;background:#1d0f07;border:3px solid #fff8e8;overflow:hidden;margin:0 0 10px;direction:ltr}.fight #hp{display:block}
+#hp i{display:block;height:100%;width:100%;background:#e5342b;border-radius:8px}
+#t-gun{background:#b3261e}
 #more{display:flex;gap:8px;align-items:center;margin-top:10px}
 #more button:not(.c){flex:1}
 .c{width:46px;padding:0;border-radius:50%;border:4px solid #0000;background-clip:padding-box}
 .c[aria-pressed=true]{border-color:#fff}
 #go{width:100%;margin-bottom:10px;background:var(--gold);color:#3b2413;font-size:19px;min-height:54px}
+#aim.gun{width:34px;height:34px;margin:-17px;border-color:#ff4a3d}
 #aim{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #0006}
 #wait{position:fixed;inset:0;display:grid;place-items:center;background:#d9a066;color:#3b2413;font:400 26px Lalezar,Cairo,sans-serif;text-align:center;padding:24px}
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
@@ -39,8 +45,10 @@ button:disabled{opacity:.4}button:focus-visible{outline:3px solid #fff;outline-o
   <section id="panel">
     <p id="say" role="status"></p>
     <button id="go" hidden>افتح الكاميرا بغرفتي</button>
+    <div id="hp" role="img" aria-label="دم السور"><i></i></div>
+    <div id="fight"><button id="g-off">نزّل المدفع</button><button id="g-fix">ابنِ السور من جديد</button></div>
     <div id="tools">
-      <button id="t-wall">السور</button><button id="t-gate">البوابة</button><button id="t-guard">جندي</button><button id="t-size">الارتفاع</button>
+      <button id="t-door">باب الغرفة</button><button id="t-wall">مملكة</button><button id="t-gate">البوابة</button><button id="t-guard">جندي</button><button id="t-size">الارتفاع</button><button id="t-gun">المدفع</button>
     </div>
     <div id="more">
       <button id="undo">تراجع</button><button id="clear">من جديد</button><span id="cols" style="display:flex;gap:4px"></span>
@@ -80,7 +88,7 @@ scene.add(new THREE.HemisphereLight('#fff3dc','#8a6a4c',1.5));
 const sun=new THREE.DirectionalLight('#fff0d0',2.8);
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0006; sun.shadow.normalBias=.012;
 Object.assign(sun.shadow.camera,{left:-4.4,right:4.4,top:4.4,bottom:-4.4,near:.5,far:16});
-scene.add(sun,sun.target);
+
 
 /* ---------- Painted textures ---------- */
 function tex(w,h,draw,rep){
@@ -119,20 +127,45 @@ function mesh(geo,mat,x=0,y=0,z=0,cast=true){const m=new THREE.Mesh(geo,mat);m.p
 const cyl=(a,b,h,n=14)=>new THREE.CylinderGeometry(a,b,h,n), ball=(r,...a)=>new THREE.SphereGeometry(r,20,14,...a);
 
 /* ---------- Game state ---------- */
-const S={corners:[],closed:false,gate:null,guards:0,open:false,team:0,size:1,mode:'wall',log:[]};
+const S={corners:[],closed:false,gate:null,guards:0,open:false,team:0,size:1,doors:[],dt:[],mode:'door',log:[]};
 let floorY=0, inAR=false, hot=null;
-const world=new THREE.Group(), castle=new THREE.Group(), ghost=new THREE.Group(); world.add(castle,ghost); scene.add(world);
+const world=new THREE.Group(), castle=new THREE.Group(), ghost=new THREE.Group(); world.add(castle,ghost,sun,sun.target); scene.add(world);
 
 /* ---------- Castle builder: every stone is one instance ---------- */
-let stones=[], stoneMesh=null, born=0, flames=[], doors=[], gateBox=null, gateLight=null, seen=new Set();
+let loose=[], stones=[], stoneMesh=null, born=0, flames=[], doors=[], gateBox=null, gateLight=null, seen=new Set();
 const stoneCols=['#cdbfa6','#bfae92','#d8ccb5','#b5a48a','#c9b591'].map(c=>new THREE.Color(c)), moss=new THREE.Color('#8f9a63');
 function stone(x,y,z,ry,l,h,t,key){
   const c=stoneCols[rnd()*5|0].clone(); if(y<ROW&&rnd()<.35)c.lerp(moss,.55);
   stones.push({x,y,z,ry:ry+(rnd()-.5)*.02,l:l*.985,h:h*.96,t:t*(1+(rnd()-.5)*.07),c,key});
 }
 const rows=()=>SIZES[S.size].rows;
+const parts=new Map(), HP=100;                       // everything the cannon can break: each has its own health
+function part(key,x,z,ry,l,h,t){
+  const box=new THREE.Mesh(new THREE.BoxGeometry(l,h,t),new THREE.MeshBasicMaterial({visible:false}));box.position.set(x,h/2,z);box.rotation.y=ry;castle.add(box);
+  parts.set(key,{key,hp:HP,box,h,x,z,dead:false});
+}
+// A wall that fills a real doorway: exactly as wide and as high as the frame, with slim pillars over the frame itself.
+function doorWall(d,i){
+  const key='d'+i,len=Math.hypot(d.b.x-d.a.x,d.b.z-d.a.z),u=V((d.b.x-d.a.x)/len,0,(d.b.z-d.a.z)/len),ry=Math.atan2(-u.z,u.x),body=d.h-.2,n=Math.max(2,Math.round(body/ROW)),R=body/n,L=.29;
+  const at=(q,y,l,h,t)=>stone(d.a.x+u.x*q,y,d.a.z+u.z*q,ry,l,h,t,key);
+  for(let r=0;r<n;r++)for(let q=-(r%2?L/2:0);q<len-.004;q+=L){const s=Math.max(q,0),e=Math.min(q+L,len);if(e-s>.015)at((s+e)/2,R*(r+.5),e-s,R,THICK)}
+  const c=Math.max(2,Math.round(len/.4));for(let k=0;k<c;k++)at(len*(k+.5)/c,body+.022,len/c,.044,THICK+.06);
+  const m=Math.max(2,Math.round(len/.34));for(let k=0;k<m;k++)at(len*(k+.5)/m,body+.122,.19,.155,THICK*.95);
+  for(const e of[-.07,len+.07]){for(let r=0;r<=n;r++)at(e,R*(r+.5),r%2?.2:.23,R,.3);at(e,R*(n+1)+.03,.3,.06,.36);at(e,R*(n+1)+.12,.16,.13,.2)}
+  const g=new THREE.Group();g.position.set((d.a.x+d.b.x)/2,0,(d.a.z+d.b.z)/2);g.rotation.y=ry;g.userData.key=key;
+  for(const f of[-1,1]){                              // both faces: badge, two torches
+    const k=new THREE.Group();if(f<0)k.rotation.y=Math.PI;g.add(k);
+    const bg=badge(0,d.h*.62,THICK/2+.01,Math.min(2,len*2.1));bg.userData.badge=1;k.add(bg);for(const e of[-1,1])torch(k,e*(len/2+.07),d.h*.68,.19)}
+  castle.add(g);part(key,g.position.x,g.position.z,ry,len+.34,d.h+.05,.32);
+}
+function badge(x,y,z,k){
+  const q=new THREE.Group(),sh=new THREE.Shape();sh.moveTo(-.075,.08);sh.lineTo(.075,.08);sh.lineTo(.075,0);sh.quadraticCurveTo(.065,-.07,0,-.1);sh.quadraticCurveTo(-.065,-.07,-.075,0);
+  const ex=(d,k)=>new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:1}).scale(k,k,1);
+  q.position.set(x,y,z);q.scale.setScalar(k);q.add(mesh(ex(.012,1.12),M.gold),mesh(ex(.012,.95),M.team,0,0,.008),mesh(ball(.024),M.gold,0,0,.024));return q;
+}
 function wallRun(a,u,ry,from,to,key){
   if(to-from<.04)return;
+  {const m=(from+to)/2;part(key,a.x+u.x*m,a.z+u.z*m,ry,to-from,rows()*ROW+.2,THICK+.06)}
   const at=(d,y,l,h,t)=>stone(a.x+u.x*d,y,a.z+u.z*d,ry,l,h,t,key), L=.31, W=rows()*ROW;
   for(let r=0;r<rows();r++)for(let d=from-(r%2?L/2:0);d<to-.004;d+=L){const s=Math.max(d,from),e=Math.min(d+L,to);if(e-s>.015)at((s+e)/2,ROW*(r+.5),e-s,ROW,THICK)}
   for(let d=from;d<to-.02;d+=.42){const e=Math.min(d+.42,to);at((d+e)/2,W+.022,e-d,.046,THICK+.07)}
@@ -146,7 +179,7 @@ function tower(p,key){
   const g=new THREE.Group();g.position.set(p.x,0,p.z);g.userData.key=key;
   const f=mesh(flagGeo,M.flag,.01,H+.86);f.scale.setScalar(1.6);
   g.add(mesh(cyl(.225,.225,H),M.core,0,H/2),mesh(cyl(.18,.18,.28),M.core,0,H+.14),mesh(new THREE.ConeGeometry(.34,.44,20),M.roof,0,H+.45),mesh(cyl(.011,.011,.5,6),M.gold,0,H+.8),mesh(ball(.026),M.gold,0,H+1.05),f);
-  castle.add(g);
+  castle.add(g);part(key,p.x,p.z,0,.6,H+.2,.6);
 }
 function torch(g,x,y,z){
   const t=new THREE.Group();t.position.set(x,y,z);t.scale.setScalar(2);
@@ -171,25 +204,23 @@ function gatehouse(c,ry,u,n){
   const g=new THREE.Group();g.position.copy(c);g.rotation.y=ry;g.userData.key=key;
   // local +z is outside when n matches, so flip the front parts if needed
   const f=V(0,0,1).applyAxisAngle(V(0,1,0),ry).dot(n)>0?1:-1;
-  const shield=new THREE.Group();shield.scale.setScalar(1.75);shield.position.set(0,D+.165,f*.155);if(f<0)shield.rotation.y=Math.PI;
-  const sh=new THREE.Shape();sh.moveTo(-.075,.08);sh.lineTo(.075,.08);sh.lineTo(.075,0);sh.quadraticCurveTo(.065,-.07,0,-.1);sh.quadraticCurveTo(-.065,-.07,-.075,0);
-  const ex=(d,k)=>new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:1}).scale(k,k,1);
-  shield.add(mesh(ex(.012,1.12),M.gold),mesh(ex(.012,.95),M.team,0,0,.008),mesh(ball(.024),M.gold,0,0,.024));
+  const shield=badge(0,D+.165,f*.155,1.75);if(f<0)shield.rotation.y=Math.PI;
   g.add(shield,door(-1,D),door(1,D));
   for(const s of[-1,1])torch(g,s*(OPEN+P)/2,D*.8,f*.22);
   gateBox=new THREE.Mesh(new THREE.BoxGeometry(GATE,H,.45),new THREE.MeshBasicMaterial({visible:false}));gateBox.position.y=H/2;g.add(gateBox);
   gateLight=new THREE.PointLight('#ff9a3c',.8,3,2);gateLight.position.set(0,D*.6,f*.9);g.add(gateLight);
-  castle.add(g);
+  castle.add(g);part(key,c.x,c.z,ry,GATE,H,.4);
 }
 function side(){let a=0;const c=S.corners;c.forEach((p,i)=>{const q=c[(i+1)%c.length];a+=p.x*q.z-q.x*p.z});return a>0?1:-1}
 function segs(){const c=S.corners,n=S.closed?c.length:c.length-1;return[...Array(Math.max(0,n))].map((_,i)=>{const a=c[i],b=c[(i+1)%c.length],len=Math.hypot(b.x-a.x,b.z-a.z);return{a,b,len,u:V((b.x-a.x)/len,0,(b.z-a.z)/len)}})}
 function gateFrame(){if(!S.gate)return null;const s=segs()[S.gate.seg],k=side();return{c:V(s.a.x+s.u.x*S.gate.d,0,s.a.z+s.u.z*S.gate.d),u:s.u,n:V(s.u.z*k,0,-s.u.x*k),ry:Math.atan2(-s.u.z,s.u.x)}}
 function build(){
-  castle.traverse(o=>{if(o.isInstancedMesh)o.dispose()});castle.clear();stones=[];flames=[];doors=[];gateBox=null;gateLight=null;
+  castle.traverse(o=>{if(o.isInstancedMesh)o.dispose()});castle.clear();stones=[];flames=[];doors=[];gateBox=null;gateLight=null;parts.clear();loose=[];
   const key=(p)=>p.x.toFixed(2)+','+p.z.toFixed(2);
   S.corners.forEach(p=>tower(p,'t'+key(p)));
   segs().forEach((s,i)=>{const ry=Math.atan2(-s.u.z,s.u.x),k='w'+key(s.a)+key(s.b),pad=TOWER-.04;
-    if(S.gate&&S.gate.seg===i){wallRun(s.a,s.u,ry,pad,S.gate.d-GATE/2,k);wallRun(s.a,s.u,ry,S.gate.d+GATE/2,s.len-pad,k)}else wallRun(s.a,s.u,ry,pad,s.len-pad,k)});
+    if(S.gate&&S.gate.seg===i){wallRun(s.a,s.u,ry,pad,S.gate.d-GATE/2,k+'L');wallRun(s.a,s.u,ry,S.gate.d+GATE/2,s.len-pad,k+'R')}else wallRun(s.a,s.u,ry,pad,s.len-pad,k)});
+  S.doors.forEach(doorWall);
   const f=gateFrame();if(f)gatehouse(f.c,f.ry,f.u,f.n);
   // Only new pieces play the rising animation.
   const now=new Set();stones.forEach((s,i)=>{now.add(s.key);s.delay=seen.has(s.key)||calm?-9:s.y*.45+rnd()*.35});
@@ -202,13 +233,14 @@ function build(){
 let clock=0,settled=true,castleId=0;const O=new THREE.Object3D();
 function animateStones(){
   const t=clock-born;let done=true;
+  if(loose.length&&stoneMesh){settled=true;return}     // a shot ends the rising animation
   if(stoneMesh){stones.forEach((s,i)=>{const k=Math.min(1,Math.max(0,(t-s.delay)/.4));if(k<1)done=false;const e=1-(1-k)**3;
     O.position.set(s.x,s.y+(1-e)*.7,s.z);O.rotation.set(0,s.ry,0);O.scale.set(s.l,s.h,s.t).multiplyScalar(Math.max(.001,Math.min(1,k*3)));O.updateMatrix();stoneMesh.setMatrixAt(i,O.matrix)});stoneMesh.instanceMatrix.needsUpdate=true}
   for(const g of castle.children)if(g.userData.key){const k=Math.min(1,Math.max(0,(t-g.userData.delay)/.45));if(k<1)done=false;g.visible=k>0;g.scale.setScalar(Math.max(.001,k<1?1+1.9*(k-1)**3+.9*(k-1)**2:1))}
   settled=done;
 }
-function aimSun(){const c=centre();sun.target.position.set(c.x,floorY,c.z);sun.position.set(c.x+2.6,floorY+7,c.z+3.2)}
-function centre(){const c=S.corners;if(!c.length)return V();const v=V();c.forEach(p=>{v.x+=p.x/c.length;v.z+=p.z/c.length});return v}
+function aimSun(){const c=centre();sun.target.position.set(c.x,0,c.z);sun.position.set(c.x+2.6,7,c.z+3.2)}
+function centre(){const c=S.corners.length?S.corners:S.doors.flatMap(d=>[d.a,d.b]);if(!c.length)return V();const v=V();c.forEach(p=>{v.x+=p.x/c.length;v.z+=p.z/c.length});return v}
 
 /* ---------- The guard ---------- */
 const guards=[];
@@ -234,7 +266,18 @@ function knight(){
   return{g,B,legs,head,L,R,cape,box,goal:0,rest:0,cheer:0,ph:rnd()*6};
 }
 M.cape=std(TEAMS[0][1],{side:THREE.DoubleSide});
-function addGuard(p,i){const k=knight();k.i=i;k.goal=i%2;k.g.position.set(p.x,0,p.z);k.g.scale.setScalar(SIZES[S.size].guard);world.add(k.g);guards.push(k)}
+const guardSize=o=>o&&o.d!==undefined&&S.doors[o.d]?Math.min(2.6,Math.max(1,S.doors[o.d].h*1.12)):SIZES[S.size].guard;
+function postAt(p){                                  // nearest structure; for a door wall, also the side the guard was put on
+  let best={d:undefined,q:1/0};const f=gateFrame();if(f)best={q:Math.hypot(f.c.x-p.x,f.c.z-p.z)};
+  S.doors.forEach((d,i)=>{const x=(d.a.x+d.b.x)/2,z=(d.a.z+d.b.z)/2,q=Math.hypot(x-p.x,z-p.z);if(q<best.q)best={q,d:i,s:(p.x-x)*(d.b.z-d.a.z)-(p.z-z)*(d.b.x-d.a.x)>=0?1:-1}});
+  return best.d===undefined?{}:{d:best.d,s:best.s};
+}
+function postFrame(k){
+  const d=k.post?.d!==undefined&&S.doors[k.post.d];if(!d)return gateFrame();
+  const len=Math.hypot(d.b.x-d.a.x,d.b.z-d.a.z),u=V((d.b.x-d.a.x)/len,0,(d.b.z-d.a.z)/len);
+  return{c:V((d.a.x+d.b.x)/2,0,(d.a.z+d.b.z)/2),u,n:V(u.z*k.post.s,0,-u.x*k.post.s),half:Math.max(.35,len/2)};
+}
+function addGuard(p,i){const k=knight();k.i=i;k.goal=i%2;k.g.position.set(p.x,0,p.z);k.post=p.post||postAt(p);k.hp=4;k.out=0;k.g.scale.setScalar(guardSize(k.post));world.add(k.g);guards.push(k)}
 // Shortest walk that never crosses a wall: corners (inside and outside) and the two sides of the gate are the stops.
 function route(from,to,f){
   const c=centre(),N=[from,to,V(f.c.x-f.n.x*.75,0,f.c.z-f.n.z*.75),V(f.c.x+f.n.x*.6,0,f.c.z+f.n.z*.6)];
@@ -247,19 +290,21 @@ function route(from,to,f){
   const out=[];for(let i=1;i>0;i=P[i])out.unshift(N[i]);return out;
 }
 function stepGuard(k,dt){
-  const f=gateFrame(),p=k.g.position;let walking=false,face=null;
-  if(f){const lane=.75+(k.i>>1)*.5,end=(k.goal?1:-1)*.95+(k.i%2?.15:-.15),E=V(f.c.x+f.n.x*lane+f.u.x*end,0,f.c.z+f.n.z*lane+f.u.z*end);
-    if(k.at!==castleId){k.at=castleId;k.path=route(p.clone(),E,f)}
+  if(k.out>0){k.out-=dt;if(k.out<=0){k.hp=4;k.g.visible=true;puff(k.g.position,.5,10,'smoke')}return}
+  const f=postFrame(k),p=k.g.position;let walking=false,face=null;
+  if(f){const lane=(f.half?.55:.75)+(k.i>>1)*.5,end=(k.goal?1:-1)*(f.half||.95)+(k.i%2?.15:-.15),E=V(f.c.x+f.n.x*lane+f.u.x*end,0,f.c.z+f.n.z*lane+f.u.z*end);
+    if(k.at!==castleId){k.at=castleId;k.path=f.half?[]:route(p.clone(),E,f)}
     const T=k.path[0]||E,dx=T.x-p.x,dz=T.z-p.z,d=Math.hypot(dx,dz);
     if(k.cheer>0)k.cheer-=dt;
     else if(k.rest>0){k.rest-=dt;face=Math.atan2(f.n.x,f.n.z)}
     else if(d<.02){if(k.path.length>1){k.path.shift();return}k.path=[];k.goal^=1;k.rest=1.6+rnd()*1.4}
-    else{const v=Math.min(d,(.16+.16*SIZES[S.size].guard)*dt);p.x+=dx/d*v;p.z+=dz/d*v;walking=true;face=Math.atan2(dx,dz)}
+    else{const v=Math.min(d,(.16+.16*k.g.scale.x)*dt);p.x+=dx/d*v;p.z+=dz/d*v;walking=true;face=Math.atan2(dx,dz)}
   }else if(k.cheer>0)k.cheer-=dt;
   if(face!==null){let a=(face-k.g.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI;k.g.rotation.y+=a*Math.min(1,dt*7)}
   k.ph+=dt*(walking?9:1.6);const s=Math.sin(k.ph),w=walking?1:0,L=(o,v)=>o.rotation.x+=(v-o.rotation.x)*Math.min(1,dt*14);
   L(k.legs[0],s*.6*w);L(k.legs[1],-s*.6*w);L(k.L,-s*.35*w);L(k.R,k.cheer>0?-2.5+Math.sin(clock*12)*.18:s*.12*w-.12);
   k.B.position.y=walking?Math.abs(Math.cos(k.ph))*.012:s*.0015;if(k.cheer>0)k.B.position.y+=Math.abs(Math.sin(clock*9))*.045;
+  k.shock=Math.max(0,(k.shock||0)-dt);k.B.rotation.x=-k.shock*1.1;k.L.rotation.x+=k.shock?-.5*k.shock:0;
   k.B.rotation.z=walking?s*.035:0;k.head.rotation.y=!walking&&k.rest>0?Math.sin(k.ph*.9)*.55:0;k.cape.rotation.x=.16+(walking?.22:0)+s*.04;
 }
 
@@ -272,11 +317,30 @@ TEAMS.forEach(([n,c],i)=>{const b=document.createElement('button');b.className='
 /* ---------- Rules ---------- */
 let note='',noteT=0;
 const warn=t=>{note=t;noteT=clock+3.2;hud()};
-function save(){S.log.push(JSON.stringify([S.corners.map(p=>[p.x,p.z]),S.closed,S.gate,guards.map(k=>[k.g.position.x,k.g.position.z]),S.mode]))}
-function load(j){const[c,cl,g,k,m]=JSON.parse(j);S.corners=c.map(p=>V(p[0],0,p[1]));S.closed=cl;S.gate=g;S.mode=m;guards.splice(0).forEach(o=>world.remove(o.g));k.forEach((p,i)=>addGuard({x:p[0],z:p[1]},i));if(!g)S.open=false;build();hud();keep()}
-function closeWall(){const a=S.corners.at(-1),b=S.corners[0];if(S.corners.length<3)return warn('نحتاج 3 زوايا على الأقل');
+const pack=()=>JSON.stringify([S.corners.map(p=>[p.x,p.z]),S.closed,S.gate,guards.map(k=>[k.g.position.x,k.g.position.z,k.post]),S.mode,S.doors.map(d=>[d.a.x,d.a.z,d.b.x,d.b.z,d.h]),S.dt.map(p=>[p.x,p.z])]);
+function save(){S.log.push(pack())}
+function load(j){const[c,cl,g,k,m,dw=[],dt=[]]=JSON.parse(j);S.doors=dw.map(d=>({a:V(d[0],0,d[1]),b:V(d[2],0,d[3]),h:d[4]}));S.dt=dt.map(p=>V(p[0],0,p[1]));S.corners=c.map(p=>V(p[0],0,p[1]));S.closed=cl;S.gate=g;S.mode=m;guards.splice(0).forEach(o=>world.remove(o.g));k.forEach((p,i)=>addGuard({x:p[0],z:p[1],post:p[2]},i));if(!g)S.open=false;build();hud();keep()}
+function closeWall(){if(S.corners.length<3)return warn('نحتاج 3 زوايا على الأقل');const a=S.corners.at(-1),b=S.corners[0];if(S.corners.length<3)return warn('نحتاج 3 زوايا على الأقل');
   if(Math.hypot(a.x-b.x,a.z-b.z)<MINSEG)return warn('آخر زاوية قريبة من الأولى، تراجع وحطها أبعد');
   save();S.closed=true;S.mode='gate';build();hud();keep()}
+const free=()=>!S.corners.length&&!S.doors.length&&!S.dt.length;
+function placeDoor(p,l){                             // l = the pointing ray, in floor coordinates
+  if(S.dt.length<2){
+    if(!p)return;if(S.doors.length>=3)return warn('الحد 3 أبواب');
+    if(S.dt.length){const w=Math.hypot(p.x-S.dt[0].x,p.z-S.dt[0].z);if(w<.5)return warn('الباب ضيق. حط النقطة على الجهة الثانية');if(w>3)return warn('عريض هواية. الحد 3 أمتار')}
+    save();S.dt.push(V(p.x,0,p.z));
+  }else{
+    const h=doorTop(l);if(!h)return warn('وجّه النقطة على حافة الباب من فوق');
+    save();const[a,b]=S.dt,i=S.doors.length,u=V(b.x-a.x,0,b.z-a.z).normalize(),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,k=(l.origin.x-mx)*u.z-(l.origin.z-mz)*u.x>=0?1:-1;
+    S.doors.push({a,b,h});S.dt=[];S.mode='play';build();
+    if(guards.length<MAXG)addGuard({x:mx+u.z*k*.6,z:mz-u.x*k*.6,post:{d:i,s:k}},guards.length);
+  }
+  hud();keep();
+}
+function doorTop(l){                                 // height at which the ray meets the plane of the doorway
+  const[a,b]=S.dt,h=l.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(V(b.z-a.z,0,a.x-b.x).normalize(),a),V());
+  return h&&h.y>.5?Math.min(3,h.y):0;
+}
 function placeAt(p){
   if(S.mode==='wall'){
     if(S.closed)return warn('السور كامل. دوس من جديد إذا تريد تغيّره');
@@ -295,38 +359,43 @@ function placeAt(p){
   hud();keep();
 }
 const ray=new THREE.Raycaster(),plane=new THREE.Plane(V(0,1,0),0);
-function floorPoint(r){plane.constant=-floorY;const p=r.intersectPlane(plane,V());return p&&p.distanceTo(r.origin)<9?p:null}
+function floorPoint(r){const p=r.intersectPlane(plane,V());return p&&p.distanceTo(r.origin)<9?p:null}
+const toLocal=q=>q.clone().applyMatrix4(world.matrixWorld.clone().invert());
 function tap(r,fallback){                       // a tap first tries the gate and the guards, then the floor
-  ray.ray.copy(r);
+  if(S.mode==='gun')return;
+  ray.ray.copy(r);const L=toLocal(r);
   if(S.mode==='play'){
-    const h=ray.intersectObjects([...guards.map(k=>k.box),...(gateBox?[gateBox]:[])],false)[0];
+    const h=ray.intersectObjects([...guards.filter(k=>!k.out).map(k=>k.box),...(gateBox&&!parts.get('gate')?.dead?[gateBox]:[])],false)[0];
     if(h){const k=guards.find(k=>k.box===h.object);if(k)k.cheer=1.8;else{S.open=!S.open;hud();keep()}return}
   }
   if(S.mode==='gate'){                          // pointing at the wall itself is enough, no need to find its foot
-    let b=null;for(const g of segs()){const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(V(g.u.z,0,-g.u.x),g.a),h=r.intersectPlane(pl,V());if(!h)continue;
-      const y=h.y-floorY,d=(h.x-g.a.x)*g.u.x+(h.z-g.a.z)*g.u.z,q=h.distanceTo(r.origin);if(y>=0&&y<=rows()*ROW+.2&&d>=0&&d<=g.len&&(!b||q<b.q))b={h,q}}
+    let b=null;for(const g of segs()){const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(V(g.u.z,0,-g.u.x),g.a),h=L.intersectPlane(pl,V());if(!h)continue;
+      const y=h.y,d=(h.x-g.a.x)*g.u.x+(h.z-g.a.z)*g.u.z,q=h.distanceTo(L.origin);if(y>=0&&y<=rows()*ROW+.2&&d>=0&&d<=g.len&&(!b||q<b.q))b={h,q}}
     if(b)return placeAt(b.h);
   }
-  const p=fallback===undefined?floorPoint(r):fallback;if(p)placeAt(p);
+  const p=fallback===undefined?floorPoint(L):fallback;if(S.mode==='door')placeDoor(p,L);else if(p)placeAt(p);
 }
 function hud(){
   const n=S.corners.length,m=S.mode;
-  let t=m==='wall'?(S.closed?'السور كامل':n===0?(inAR?'وجّه النقطة على زاوية المملكة ودوس الشاشة':'دوس على الأرض لتحط أول زاوية'):n<3?`زاوية ${n}. امشِ للزاوية التالية وحطها`:'حط زاوية ثانية، أو سد السور')
+  let t=m==='gun'?([...parts.values()].every(p=>p.dead)?'السور انتهى. دوس ابنِ السور من جديد':'وجّه على السور وظل دايس حتى يطلق'):m==='door'?['وجّه النقطة على أسفل الباب من جهة، ودوس','هسه أسفل الباب من الجهة الثانية','ارفع النقطة لحافة الباب من فوق، ودوس'][S.dt.length]:m==='wall'?(S.closed?'السور كامل':n===0?(inAR?'وجّه النقطة على زاوية المملكة ودوس الشاشة':'دوس على الأرض لتحط أول زاوية'):n<3?`زاوية ${n}. امشِ للزاوية التالية وحطها`:'حط زاوية ثانية، أو سد السور')
     :m==='gate'?'دوس على السور بالمكان اللي تريد بيه البوابة':m==='guard'?'دوس على الأرض لتحط الجندي':
-    S.open?'البوابة مفتوحة. دوس عليها حتى تنسد':'دوس على البوابة تنفتح، أو على الجندي يحييك';
+    !S.gate?'السور جاهز. طلّع المدفع، أو زيد حراس':S.open?'البوابة مفتوحة. دوس عليها حتى تنسد':'دوس على البوابة تنفتح، أو على الجندي يحييك';
   if(inAR&&!floorOK)t='حرّك الموبايل ببطء ووجهه على الأرض';
   $('say').textContent=clock<noteT?note:t;
-  const w=$('t-wall');w.textContent=!S.closed&&n>=3?'سد السور':'السور';w.disabled=S.closed;w.setAttribute('aria-pressed',m==='wall');
+  const w=$('t-wall');w.textContent=!S.closed&&n>=3?'سد السور':'مملكة';w.disabled=S.closed;w.setAttribute('aria-pressed',m==='wall');
   $('t-gate').disabled=!S.closed;$('t-gate').setAttribute('aria-pressed',m==='gate');$('t-gate').textContent=S.gate?'انقل البوابة':'البوابة';
-  $('t-guard').disabled=!S.gate||guards.length>=MAXG;$('t-guard').setAttribute('aria-pressed',m==='guard');$('t-guard').textContent=guards.length?`جندي (${guards.length})`:'جندي';
-  $('t-size').textContent='ارتفاع '+SIZES[S.size].name;$('undo').disabled=!S.log.length;$('clear').disabled=!n;
+  $('t-door').setAttribute('aria-pressed',m==='door');$('t-door').textContent=S.doors.length?`باب (${S.doors.length})`:'باب الغرفة';
+  $('t-gun').disabled=!parts.size;$('panel').classList.toggle('fight',m==='gun');$('aim').classList.toggle('gun',m==='gun');
+  $('t-guard').disabled=!(S.gate||S.doors.length)||guards.length>=MAXG;$('t-guard').setAttribute('aria-pressed',m==='guard');$('t-guard').textContent=guards.length?`جندي (${guards.length})`:'جندي';
+  $('t-size').textContent='ارتفاع '+SIZES[S.size].name;$('undo').disabled=!S.log.length;$('clear').disabled=free();$('t-size').disabled=!n;
 }
-$('t-wall').onclick=()=>{if(!S.closed&&S.corners.length>=3)closeWall();else{S.mode='wall';hud()}};
+$('t-door').onclick=()=>{S.mode='door';hud()};
+$('t-wall').onclick=()=>{if(S.mode==='wall'&&!S.closed&&S.corners.length>=3)closeWall();else{S.mode='wall';hud()}};
 $('t-gate').onclick=()=>{S.mode=S.mode==='gate'&&S.gate?'play':'gate';hud()};
 $('t-guard').onclick=()=>{S.mode=S.mode==='guard'&&guards.length?'play':'guard';hud()};
-$('t-size').onclick=()=>{S.size=(S.size+1)%SIZES.length;guards.forEach(k=>k.g.scale.setScalar(SIZES[S.size].guard));seen.clear();build();hud();keep()};
+$('t-size').onclick=()=>{S.size=(S.size+1)%SIZES.length;guards.forEach(k=>k.g.scale.setScalar(guardSize(k.post)));seen.clear();build();hud();keep()};
 $('undo').onclick=()=>{const j=S.log.pop();if(j)load(j)};
-$('clear').onclick=()=>{save();const l=S.log;load(JSON.stringify([[],false,null,[],'wall']));S.log=l;hud()};
+$('clear').onclick=()=>{save();const l=S.log;load(JSON.stringify([[],false,null,[],'door']));S.log=l;hud()};
 
 /* ---------- Preview room ---------- */
 const room=new THREE.Group();scene.add(room);
@@ -343,7 +412,7 @@ const room=new THREE.Group();scene.add(room);
   for(const[x,z,r]of[[0,-3.5,0],[-3.5,0,Math.PI/2],[3.5,0,-Math.PI/2],[0,3.5,Math.PI]]){const w=mesh(new THREE.PlaneGeometry(7,2.8),std('#e9b877'),x,1.4,z,false);w.rotation.y=r;const s=mesh(new THREE.BoxGeometry(7,.12,.04),std('#fff3dc'),x,.06,z,false);s.rotation.y=r;add(w);if(z<3)add(s)}
   add(bx(2.3,.42,.85,'#2f7f86',-.5,.25,-2.95),bx(2.3,.6,.24,'#2a7178',-.5,.62,-3.28,.1),bx(.24,.6,.85,'#2a7178',-1.72,.36,-2.95,.1),bx(.24,.6,.85,'#2a7178',.72,.36,-2.95,.1),
     bx(.42,.36,.14,'#ffc83d',-1.2,.64,-3.05,.06),bx(.42,.36,.14,'#e2603c',.2,.64,-3.05,.06),
-    bx(1,2.05,.07,'#8a5528',2.3,1.02,-3.46,.02),bx(.78,.8,.03,'#9d6635',2.3,1.45,-3.42,.02),bx(.78,.7,.03,'#9d6635',2.3,.55,-3.42,.02),mesh(ball(.04),M.gold,1.93,1,-3.38),
+    bx(1.2,2.15,.07,'#6d4019',1.9,1.07,-3.47,.02),bx(1,2.05,.07,'#2b1a12',1.9,1.02,-3.45,.02),
     mesh(cyl(.17,.12,.3,18),std('#c65b35'),-2.9,.15,-2.9));
   for(let i=0;i<11;i++){const l=mesh(ball(.13),std(i%2?'#3f8f4a':'#2f7a40'),-2.9+Math.cos(i*2.4)*.17,.5+i*.055,-2.9+Math.sin(i*2.4)*.17);l.scale.set(.7,1.5,.45);l.rotation.set(Math.sin(i)*.7,i*2.4,Math.cos(i)*.7);add(l)}
   const win=mesh(new THREE.PlaneGeometry(1.7,1.1),new THREE.MeshBasicMaterial({color:'#bfe6f5'}),-.5,1.75,-3.48,false);add(win);for(const[w,h,x,y]of[[1.84,.08,-.5,2.32],[1.84,.08,-.5,1.18],[.08,1.2,-1.38,1.75],[.08,1.2,.38,1.75],[.05,1.1,-.5,1.75]])add(mesh(new THREE.BoxGeometry(w,h,.05),std('#fff3dc'),x,y,-3.46,false));
@@ -352,49 +421,143 @@ const shade=new THREE.Mesh(new THREE.PlaneGeometry(14,14).rotateX(-Math.PI/2),ne
 function view(){const w=innerWidth,h=innerHeight;if(renderer.xr.isPresenting)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?56:42;
   const p=$('panel').offsetHeight;camera.setViewOffset(w,h,0,Math.round(p*.45),w,h);camera.updateProjectionMatrix()}
 addEventListener('resize',view);
-function home(){const k=innerWidth<innerHeight?1.6:1;camera.position.set(1.5*k,3.4*k,5.4*k);orbit.target.set(0,.6,0);orbit.update()}
+function home(){const k=innerWidth<innerHeight?1.2:1;if(S.corners.length){camera.position.set(2*k,4*k,6.4*k);orbit.target.set(0,.6,0)}else{camera.position.set(1.1,1.75,1.0*k);orbit.target.set(1.6,1,-3.1)};orbit.update()}
 let down=null;const cv=renderer.domElement;
-cv.addEventListener('pointerdown',e=>{down=e.isPrimary?[e.clientX,e.clientY]:null});
-cv.addEventListener('pointerup',e=>{if(inAR||!down||!e.isPrimary)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d>9)return;
-  ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const r=ray.ray.clone(),p=floorPoint(r);tap(r,p&&Math.abs(p.x)<3.2&&Math.abs(p.z)<3.2?p:null)});
+const pointRay=e=>{ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);return ray.ray.clone()};
+cv.addEventListener('pointerdown',e=>{if(inAR)return;down=e.isPrimary?[e.clientX,e.clientY]:null;
+  if(S.mode==='gun'&&e.isPrimary){const q=pointRay(e);if(target(q)){trigger=true;shotRay=q;orbit.enabled=false}}},true);
+cv.addEventListener('pointermove',e=>{if(!inAR&&trigger)shotRay=pointRay(e)});
+for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(!inAR){trigger=false;orbit.enabled=true}});
+cv.addEventListener('pointerup',e=>{if(inAR||S.mode==='gun'||!down||!e.isPrimary)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d>9)return;
+  const r=pointRay(e),p=floorPoint(r);tap(r,p&&Math.abs(p.x)<3.45&&Math.abs(p.z)<3.45?p:null)});
+
+/* ---------- The toy cannon, damage and explosions ---------- */
+let trigger=false,shotRay=null,cool=0,kick=0,shake=0,sound=null,lastHit=null;
+const gun=new THREE.Group();gun.visible=false;gun.scale.setScalar(.6);scene.add(gun);
+{ const b=new THREE.Group();b.rotation.x=-Math.PI/2;
+  b.add(mesh(cyl(.034,.044,.3,22),M.brass=std('#e0a63a',{metalness:.55,roughness:.3}),0,.05,0,false),mesh(cyl(.054,.036,.05,22),M.brass,0,.215,0,false),mesh(cyl(.034,.034,.01,22),M.dark,0,.2365,0,false),
+    mesh(cyl(.0465,.0475,.035,22),M.team,0,-.035,0,false),mesh(cyl(.0415,.0425,.018,22),M.iron,0,.09,0,false),mesh(ball(.046),M.brass,0,-.1,0,false));
+  const w=mesh(new RoundedBoxGeometry(.05,.05,.26,2,.014),M.wood,0,-.052,.06,false),h=mesh(new RoundedBoxGeometry(.04,.13,.05,2,.012),M.wood,0,-.115,.12,false);h.rotation.x=.35;gun.add(b,w,h)}
+const flash=new THREE.PointLight('#ffb04a',0,6,2);world.add(flash);
+const balls=[...Array(10)].map(()=>{const m=mesh(ball(.04),M.iron);m.visible=false;world.add(m);return m});
+// Cartoon puffs: one instanced sphere cloud used for sparks, fire and smoke.
+const NP=260,puffs=[],cloud=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshLambertMaterial({color:'#fff',emissive:'#6b5a48'}),NP);cloud.frustumCulled=false;world.add(cloud);
+for(let i=0;i<NP;i++){puffs.push({t:1,T:1});cloud.setColorAt(i,new THREE.Color('#fff'));cloud.setMatrixAt(i,new THREE.Matrix4().makeScale(0,0,0))}
+const HUE=Object.fromEntries(Object.entries({fire:['#fff2a8','#ff9a1f','#5b4a43'],smoke:['#f4ead8','#d9cbb5','#b8a88f'],dust:['#d9c7a4','#bda984','#9d8a68']}).map(([k,v])=>[k,v.map(c=>new THREE.Color(c))]));
+let np=0;
+function puff(p,size,n,kind,speed=1){for(let i=0;i<n;i++){const q=puffs[np=(np+1)%NP],a=rnd()*6.28,e=rnd()*2-.6;
+  Object.assign(q,{t:0,T:.45+rnd()*.7*Math.sqrt(speed),x:p.x+(rnd()-.5)*size*.5,y:p.y+(rnd()-.3)*size*.5,z:p.z+(rnd()-.5)*size*.5,vx:Math.cos(a)*speed*rnd()*1.6,vy:e*speed+.4,vz:Math.sin(a)*speed*rnd()*1.6,r:size*(.08+rnd()*.13),h:HUE[kind]})}}
+function noise(len,freq,vol){                         // short filtered noise: a pop for a shot, a boom for the wall
+  try{sound??=new(window.AudioContext||window.webkitAudioContext)();sound.resume?.();const n=sound.sampleRate*len|0,b=sound.createBuffer(1,n,sound.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2.4;
+    const s=sound.createBufferSource(),f=sound.createBiquadFilter(),g=sound.createGain();s.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(freq,sound.currentTime);f.frequency.exponentialRampToValueAtTime(50,sound.currentTime+len);g.gain.value=vol;s.connect(f).connect(g).connect(sound.destination);s.start()}catch{}
+}
+const buzz=v=>{try{navigator.vibrate?.(v)}catch{}};
+function target(r){                                  // first thing on the ray: a guard's shield stops the shot
+  ray.ray.copy(r);const list=[...guards.filter(k=>!k.out).map(k=>k.box),...[...parts.values()].filter(p=>!p.dead).map(p=>p.box)];
+  const h=ray.intersectObjects(list,false)[0];if(!h||h.distance>14)return null;
+  return{p:world.worldToLocal(h.point.clone()),k:guards.find(k=>k.box===h.object),part:[...parts.values()].find(p=>p.box===h.object)};
+}
+function fire(r){
+  const m=balls.find(b=>!b.visible);if(!m)return;const L=toLocal(r),hit=target(r);
+  const to=hit?hit.p:floorPoint(L)||L.at(8,V()),from=world.worldToLocal(gun.localToWorld(V(0,.0,-.27)));
+  m.position.copy(from);m.visible=true;m.userData={from,to,hit,t:0,T:Math.max(.08,from.distanceTo(to)/13),dir:L.direction.clone()};
+  kick=1;puff(from,.09,4,'smoke',.35);noise(.16,1500,.35);buzz(18);
+}
+function loosen(i,v,spin=6){const o=stones[i];if(o.fly||o.gone)return;o.fly={v,w:V((rnd()-.5)*spin,(rnd()-.5)*spin,(rnd()-.5)*spin),r:new THREE.Euler(0,o.ry,0),t:0,T:2.6+rnd()*2.2};loose.push(i)}
+function land(m){
+  const{hit,to,dir}=m.userData;puff(to,.16,hit?7:4,hit?'dust':'smoke',.8);if(!hit)return;
+  if(hit.k){const k=hit.k;k.hp--;k.cheer=0;k.shock=.35;noise(.1,3200,.3);puff(to,.12,5,'fire',.8);if(k.hp<=0&&!k.out){k.out=9;k.g.visible=false;puff(V(k.g.position.x,.5,k.g.position.z),.9,26,'smoke',1.1);noise(.4,700,.5)}return}
+  const p=hit.part;if(!p||p.dead)return;p.hp=Math.max(0,p.hp-4);lastHit=p;showHP();noise(.22,520,.55);
+  if(!settled){for(const o of stones)o.delay=-9;animateStones();settled=true}
+  // knock out the stone that was hit and bruise those around it
+  const near=[];stones.forEach((o,i)=>{if(o.key===p.key&&!o.fly&&!o.gone)near.push([(o.x-to.x)**2+(o.y-to.y)**2+(o.z-to.z)**2,i])});near.sort((a,b)=>a[0]-b[0]);
+  if(p.hp<=0)return burst(p,to,dir);
+  if(p.hp<=72&&!p.bare){p.bare=true;castle.children.forEach(g=>g.userData.key===p.key&&g.traverse(o=>{if(o.userData.badge&&o.visible){o.visible=false;puff(o.getWorldPosition(V()).applyMatrix4(world.matrixWorld.clone().invert()),.3,8,'dust',1)}}))}
+  const all=near.length;if(all>12&&near[0])loosen(near[0][1],V(-dir.x*1.1+(rnd()-.5),1+rnd(),-dir.z*1.1+(rnd()-.5)));
+  for(const[,i]of near.slice(1,9)){const o=stones[i];o.c.multiplyScalar(.86);stoneMesh.setColorAt(i,o.c);o.ry+=(rnd()-.5)*.12;o.x+=dir.x*.008*rnd();o.z+=dir.z*.008*rnd();put(i,o.x,o.y,o.z,new THREE.Euler((rnd()-.5)*.07,o.ry,(rnd()-.5)*.09),1)}
+  stoneMesh.instanceColor.needsUpdate=true;stoneMesh.instanceMatrix.needsUpdate=true;
+}
+function put(i,x,y,z,rot,k){const o=stones[i];O.position.set(x,y,z);O.rotation.copy(rot);O.scale.set(o.l,o.h,o.t).multiplyScalar(k);O.updateMatrix();stoneMesh.setMatrixAt(i,O.matrix)}
+function burst(p,at,dir){
+  p.dead=true;stones.forEach((o,i)=>{if(o.key!==p.key)return;const d=V(o.x-at.x,o.y-at.y,o.z-at.z),n=d.length()||1;loosen(i,V(d.x/n*(1+rnd()*2)+dir.x*(1.2+rnd()*2),1+rnd()*3.2,d.z/n*(1+rnd()*2)+dir.z*(1.2+rnd()*2)),12)});
+  castle.children.forEach(g=>{if(g.userData.key===p.key)g.visible=false});
+  const c=V(p.x,p.h*.45,p.z);for(const y of[.25,.55,.85])puff(V(p.x,p.h*y,p.z),p.h*.75,34,'fire',2.4);puff(c,p.h,40,'smoke',1.7);puff(V(p.x,.1,p.z),p.h,30,'dust',2.2);
+  flash.position.copy(c);flash.intensity=30;shake=1;noise(1.3,900,1);buzz([80,40,160]);warn(p.key[0]==='d'?'انفجر السور! الباب انفتح':p.key==='gate'?'طارت البوابة!':'انفجر السور!');
+}
+function showHP(){const p=lastHit&&parts.get(lastHit.key);$('hp').firstElementChild.style.width=(p?p.hp:HP)+'%'}
+const C1=new THREE.Color(),MP=new THREE.Matrix4(),QV=V();
+function stepWar(dt){
+  cool-=dt;kick=Math.max(0,kick-dt*6);
+  if(S.mode==='gun'&&trigger&&shotRay&&cool<=0){cool=.27;fire(shotRay)}
+  for(const m of balls)if(m.visible){const u=m.userData;u.t+=dt;const k=Math.min(1,u.t/u.T);m.position.lerpVectors(u.from,u.to,k);m.position.y+=Math.sin(k*Math.PI)*.05*u.T*6;if(k>=1){m.visible=false;land(m)}}
+  if(loose.length&&stoneMesh){loose=loose.filter(i=>{const o=stones[i],f=o.fly;f.t+=dt;f.v.y-=7.5*dt;o.x+=f.v.x*dt;o.y+=f.v.y*dt;o.z+=f.v.z*dt;f.r.x+=f.w.x*dt;f.r.y+=f.w.y*dt;f.r.z+=f.w.z*dt;
+      if(o.y<o.h/2){o.y=o.h/2;if(f.v.y<0)f.v.y*=-.32;f.v.x*=.6;f.v.z*=.6;f.w.multiplyScalar(.5);if(Math.abs(f.v.y)<.35)f.v.y=0}
+      const k=f.t>f.T?Math.max(0,1-(f.t-f.T)/.4):1;put(i,o.x,o.y,o.z,f.r,k);if(k<=0){o.gone=true;return false}return true});stoneMesh.instanceMatrix.needsUpdate=true}
+  puffs.forEach((q,i)=>{if(q.t>=q.T)return;q.t+=dt;const k=Math.min(1,q.t/q.T);q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vx*=1-1.8*dt;q.vz*=1-1.8*dt;q.vy+=(.35-q.vy)*1.6*dt;
+    const r=k>=1?0:q.r*Math.sin(Math.PI*Math.min(1,.18+k*.82));MP.makeScale(r,r,r).setPosition(q.x,Math.max(r*.5,q.y),q.z);cloud.setMatrixAt(i,MP);cloud.setColorAt(i,k<.4?C1.lerpColors(q.h[0],q.h[1],k/.4):C1.lerpColors(q.h[1],q.h[2],(k-.4)/.6))});
+  cloud.instanceMatrix.needsUpdate=true;cloud.instanceColor.needsUpdate=true;flash.intensity*=Math.max(0,1-dt*7);shake=Math.max(0,shake-dt*2);
+  $('panel').style.transform=shake&&!calm?`translate(${Math.sin(clock*70)*5*shake}px,${Math.cos(clock*55)*4*shake}px)`:'';
+}
+function holdGun(pos,quat,low){                      // keeps the cannon in the lower corner of the view, pointed at the aim
+  gun.visible=S.mode==='gun';if(!gun.visible)return;
+  gun.quaternion.copy(quat);gun.position.copy(pos).add(V(.085,low,-.46+kick*.04).applyQuaternion(quat));
+  const r=shotRay;if(r){const t=target(r),q=t?world.localToWorld(t.p.clone()):r.at(6,V());const m=new THREE.Matrix4().lookAt(gun.position,q,QV.set(0,1,0).applyQuaternion(quat));gun.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(m),.85)}
+  gun.rotateX(kick*.12);gun.updateMatrixWorld();
+}
+$('t-gun').onclick=()=>{S.mode='gun';trigger=false;shotRay=null;lastHit=null;showHP();hud()};
+$('g-off').onclick=()=>{S.mode='play';trigger=false;gun.visible=false;hud()};
+$('g-fix').onclick=()=>{seen.clear();lastHit=null;showHP();build();for(const k of guards){k.hp=4;k.out=0;k.g.visible=true}};
 
 /* ---------- Aim ring and guide line ---------- */
 const ring=new THREE.Mesh(new THREE.RingGeometry(.1,.13,36).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffc83d'}));ring.visible=false;
 const line=new THREE.Mesh(new THREE.BoxGeometry(1,.012,.03),new THREE.MeshBasicMaterial({color:'#ffc83d'}));line.visible=false;ghost.add(ring,line);
+const frameBox=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#ffc83d',transparent:true,opacity:.35,depthWrite:false}));frameBox.visible=false;ghost.add(frameBox);
 
 /* ---------- Augmented reality ---------- */
-let floorOK=false,hits=null,aim=null,backup=null;
+let anchor=null,floorOK=false,hits=null,aim=null,backup=null;
 const canAR=navigator.xr?await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false):false;
 $('go').hidden=!canAR;
 $('ui').addEventListener('beforexrselect',e=>{if(e.target.closest('#panel,#quit'))e.preventDefault()});
 $('go').onclick=async()=>{
-  let s;try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:$('ui')}})}
+  let s;try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors'],domOverlay:{root:$('ui')}})}
   catch(e){return warn('ما انفتحت الكاميرا: '+(e.name==='NotAllowedError'?'لازم توافق على الإذن':e.name))}
-  backup=[JSON.stringify([S.corners.map(p=>[p.x,p.z]),S.closed,S.gate,guards.map(k=>[k.g.position.x,k.g.position.z]),S.mode]),S.log];
+  backup=[pack(),S.log];
   inAR=true;floorOK=false;aim=null;room.visible=false;shade.visible=true;world.visible=false;$('ui').classList.add('ar');$('go').hidden=true;$('quit').hidden=false;$('aim').hidden=false;orbit.enabled=false;
-  camera.clearViewOffset();S.log=[];load(JSON.stringify([[],false,null,[],'wall']));S.log=[];
-  s.addEventListener('end',()=>{inAR=false;hits=null;floorY=0;world.position.y=0;world.visible=true;room.visible=true;shade.visible=false;ring.visible=line.visible=false;$('ui').classList.remove('ar');$('go').hidden=false;$('quit').hidden=true;$('aim').hidden=true;orbit.enabled=true;
+  camera.clearViewOffset();S.log=[];load(JSON.stringify([[],false,null,[],'door']));S.log=[];
+  s.addEventListener('end',()=>{inAR=false;hits=null;floorY=0;anchor=null;trigger=false;shotRay=null;gun.visible=frameBox.visible=false;world.position.set(0,0,0);world.rotation.set(0,0,0);world.updateMatrixWorld();world.visible=true;room.visible=true;shade.visible=false;ring.visible=line.visible=false;$('ui').classList.remove('ar');$('go').hidden=false;$('quit').hidden=true;$('aim').hidden=true;orbit.enabled=true;
     load(backup[0]);S.log=backup[1];view();home();hud()});
   s.addEventListener('select',e=>{if(!floorOK)return;const p=e.frame.getPose(e.inputSource.targetRaySpace,renderer.xr.getReferenceSpace());if(!p)return;
-    const m=new THREE.Matrix4().fromArray(p.transform.matrix),r=new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m));tap(r,aim)});
+    const m=new THREE.Matrix4().fromArray(p.transform.matrix),r=new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m)),was=free(),spot=aim&&aim.clone();tap(r,aim);
+    // Pin the floor to the first point: the phone then corrects the wall's place as it learns the room.
+    if(was&&!free()&&spot&&e.frame.createAnchor)try{e.frame.createAnchor(new XRRigidTransform({x:spot.x,y:floorY,z:spot.z}),renderer.xr.getReferenceSpace()).then(a=>{anchor={a,l:spot,q:null}}).catch(()=>{})}catch{}});
+  s.addEventListener('selectstart',()=>{trigger=S.mode==='gun'});s.addEventListener('selectend',()=>{trigger=false});
   await renderer.xr.setSession(s);
   hits=await s.requestHitTestSource({space:await s.requestReferenceSpace('viewer')});hud();
 };
 $('quit').onclick=()=>renderer.xr.getSession()?.end();
+function guide(L){                                    // yellow sheet that grows up to the top of the doorway
+  const on=S.mode==='door'&&S.dt.length===2,h=on&&doorTop(L);frameBox.visible=!!on;if(!on)return;const[a,b]=S.dt,y=h||.06;
+  frameBox.position.set((a.x+b.x)/2,y/2,(a.z+b.z)/2);frameBox.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);frameBox.scale.set(Math.hypot(b.x-a.x,b.z-a.z),y,.06);
+}
 function arFrame(frame){
   const ref=renderer.xr.getReferenceSpace();
-  if(!S.corners.length&&hits){                     // until the first corner, follow the detected floor
+  if(free()&&hits){
+    anchor=null;world.rotation.y=0;                     // until the first corner, follow the detected floor
     const up=V();let y=null;for(const h of frame.getHitTestResults(hits)){const m=new THREE.Matrix4().fromArray(h.getPose(ref).transform.matrix);up.setFromMatrixColumn(m,1);if(up.y>.9){y=m.elements[13];break}}
     if(y!==null){floorY=y;if(!floorOK){floorOK=true;world.visible=true;hud()}}
   }
   if(!floorOK)return;
-  world.position.y=floorY;
+  if(!anchor)world.position.set(0,floorY,0);
+  else{const p=frame.trackedAnchors?.has(anchor.a)&&frame.getPose(anchor.a.anchorSpace,ref);
+    if(p){const o=p.transform.orientation,q=new THREE.Quaternion(o.x,o.y,o.z,o.w);anchor.q??=q.clone();const f=V(0,0,1).applyQuaternion(q.multiply(anchor.q.clone().invert())),y=Math.atan2(f.x,f.z),t=p.transform.position;
+      world.rotation.y=y;world.position.set(t.x,t.y,t.z).sub(anchor.l.clone().applyAxisAngle(V(0,1,0),y))}}
+  world.updateMatrixWorld();
   const v=frame.getViewerPose(ref);aim=null;
-  if(v){const m=new THREE.Matrix4().fromArray(v.transform.matrix);const p=floorPoint(new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m)));if(p)aim=p}
-  ring.visible=!!aim&&S.mode!=='play';if(aim)ring.position.set(aim.x,.006,aim.z);
-  const a=S.corners.at(-1);line.visible=!!(aim&&a&&S.mode==='wall'&&!S.closed);
+  if(v){const m=new THREE.Matrix4().fromArray(v.transform.matrix);const q=new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m)),L=toLocal(q),p=floorPoint(L);if(p)aim=p;shotRay=q;guide(L);holdGun(q.origin,new THREE.Quaternion().setFromRotationMatrix(m),-.075)}
+  ring.visible=!!aim&&S.mode!=='play'&&S.mode!=='gun'&&S.dt.length<2;if(aim)ring.position.set(aim.x,.006,aim.z);
+  const a=S.mode==='door'?S.dt.length===1&&S.dt[0]:S.corners.at(-1);line.visible=!!(aim&&a&&(S.mode==='door'||S.mode==='wall'&&!S.closed));
   if(line.visible){const l=Math.hypot(aim.x-a.x,aim.z-a.z);line.position.set((a.x+aim.x)/2,.008,(a.z+aim.z)/2);line.scale.x=Math.max(.01,l);line.rotation.y=Math.atan2(-(aim.z-a.z),aim.x-a.x)}
-  if(!S.corners.length&&aim)shade.position.set(aim.x,.001,aim.z);
+  if(free()&&aim)shade.position.set(aim.x,.001,aim.z);
 }
 
 /* ---------- Loop ---------- */
@@ -408,21 +571,24 @@ function tick(ms,frame){
   for(const d of doors){const g=S.open||passing?-d.userData.side*1.75*doorDir():0;d.rotation.y+=(g-d.rotation.y)*Math.min(1,dt*3.2)}
   if(!calm){flames.forEach((f,i)=>{f.scale.set(1+Math.sin(clock*13+i)*.12,1+Math.sin(clock*17+i*2)*.2,1)});if(gateLight)gateLight.intensity=.8+Math.sin(clock*15)*.12;
     const P=flagGeo.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,Math.sin(clock*5-flagX[i]*26)*.09*flagX[i]*1.6);P.needsUpdate=true}
+  if(!inAR){camera.updateMatrixWorld();holdGun(camera.position,camera.quaternion,-.1);if(S.dt.length<2)frameBox.visible=false;
+    const d=S.mode==='door'&&S.dt[0];if(S.dt.length===2)guide(new THREE.Ray(V(0,1,99),V(0,0,-1)));ring.visible=!!d&&S.dt.length===1;if(d)ring.position.set(d.x,.01,d.z)}
   for(const k of guards)stepGuard(k,dt);
+  stepWar(dt);
   if(noteT&&clock>=noteT){noteT=0;hud()}
   renderer.render(scene,camera);
 }
 function doorDir(){const f=gateFrame();return f&&V(0,0,1).applyAxisAngle(V(0,1,0),f.ry).dot(f.n)>0?-1:1}   // leaves swing inwards
 
 /* ---------- Start: the preview opens on a finished small kingdom ---------- */
-function snap(){return{k:JSON.stringify([S.corners.map(p=>[p.x,p.z]),S.closed,S.gate,guards.map(k=>[k.g.position.x,k.g.position.z]),S.mode]),team:S.team,open:S.open,size:S.size}}
+function snap(){return{k:pack(),team:S.team,open:S.open,size:S.size}}
 function keep(){if(!inAR)window.claude?.hot?.snapshot(snap)}
 function start(d){
   if(d?.k){S.team=d.team|0;S.size=d.size??1;load(d.k);S.open=!!d.open}
-  else load(JSON.stringify([[[-2,-1.75],[2,-1.75],[2,1.5],[-2,1.5]],true,{seg:2,d:2},[[.7,2.25],[-.7,2.25]],'play']));
+  else load(JSON.stringify([[],false,null,[[1.7,-2.7,{d:0,s:-1}]],'play',[[1.4,-3.33,2.4,-3.33,2.07]]]));
   paint();view();home();hud();$('wait').remove();renderer.setAnimationLoop(tick);
 }
-window.game={S,guards,tap,placeAt,load,camera,orbit,renderer,tick,scene,get stones(){return stones.length}};
+window.game={pack,parts,S,guards,tap,placeAt,load,camera,orbit,renderer,tick,scene,get stones(){return stones.length}};
 /* Hosted beside the home app: its worker (../sw.js) stores the last page opened under its address as its own offline
    page. So the first visit asks that worker for its real page again, which puts it back, then the game gets its own worker. */
 if('serviceWorker' in navigator&&location.pathname.includes('/mamalik/')){
