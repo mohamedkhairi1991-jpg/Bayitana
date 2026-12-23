@@ -4,7 +4,7 @@
 // ٣) تجربة: {test:true} يرسل إشعاراً تجريبياً لأجهزة المستخدم نفسه
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { dueReminders, baghdadToday } from "./logic.js";
+import { dueReminders, dueTasks, baghdadToday } from "./logic.js";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -42,7 +42,7 @@ async function daily(force = false) {
     const { data: subs } = await sb.from("push_subs").select("*").eq("household_id", h.id);
     if (!subs?.length) continue;
     if (!force) { const { data: done } = await sb.from("notif_log").select("day").eq("household_id", h.id).eq("day", day).maybeSingle(); if (done) continue; }
-    const { data: rows } = await sb.from("records").select("col,id,data").eq("household_id", h.id).eq("deleted", false).in("col", ["ob", "settings", "profiles"]);
+    const { data: rows } = await sb.from("records").select("col,id,data").eq("household_id", h.id).eq("deleted", false).in("col", ["ob", "settings", "profiles", "items", "cycles"]);
     const obs = (rows || []).filter((r) => r.col === "ob");
     const car = (rows || []).find((r) => r.col === "settings" && r.id === "car")?.data || {};
     const roleOf = (uid: string) => (rows || []).find((r) => r.col === "profiles" && r.id === uid)?.data?.role || "";
@@ -51,11 +51,15 @@ async function daily(force = false) {
     const { data: reqs } = await sb.from("records").select("data").eq("household_id", h.id).eq("col", "req").eq("deleted", false);
     const open = (reqs || []).map((r) => r.data || {}).filter((d) => !d.done && !d.archived);
     const shopLine = open.length ? { n: -999, late: false, text: `🛒 أكو ${open.length} ${open.length === 1 ? "غرض" : "أغراض"} بالمسواق بالانتظار: ${open.slice(0, 5).map((d) => d.title).join("، ")}${open.length > 5 ? "…" : ""}` } : null;
+    // للزوج: مهلة الإصلاحات، ويوم الراتب (٢٨) حتى تتحدد ميزانية الشهر الجديد
+    const hus = [...dueTasks((rows || []).filter((r) => r.col === "items").map((r) => r.data), t)];
+    const cyc = t.m === 12 ? `${t.y + 1}-01` : `${t.y}-${String(t.m + 1).padStart(2, "0")}`;
+    if (t.d >= 28 && t.d <= 30 && !(rows || []).some((r) => r.col === "cycles" && r.id === cyc)) hus.unshift({ n: -1000, late: false, text: "💰 نزل الراتب؟ يلا نحدد مصاريف الشهر الجديد" });
     const byUser = new Map<string, any[]>();
     for (const sub of subs) { const k = sub.user_id || ""; if (!byUser.has(k)) byUser.set(k, []); byUser.get(k)!.push(sub); }
     let sent = 0, count = 0;
     for (const [uid, us] of byUser) {
-      const items = shopLine && roleOf(uid) !== "wife" ? [shopLine, ...bills] : bills;
+      const items = roleOf(uid) !== "wife" ? [...(shopLine ? [shopLine] : []), ...hus, ...bills] : bills;
       if (!items.length) continue;
       count = Math.max(count, items.length);
       const late = items.filter((i) => i.late).length;
@@ -91,7 +95,7 @@ Deno.serve(async (req) => {
     const events = (Array.isArray(body.events) ? body.events : []).map((e: unknown) => String(e).slice(0, 160)).slice(0, 20);
     if (!events.length) return json({ ok: true, sent: 0 });
     const { data: subs } = await sb.from("push_subs").select("*").eq("household_id", m.household_id).neq("user_id", u.user.id);
-    const sent = await sendTo(subs || [], { title: "بيتنا", body: events.join("\n"), tag: "partner-" + Date.now(), url: "./" });
+    const sent = await sendTo(subs || [], { title: "بيتنا", body: events.join("\n"), tag: "partner-" + Date.now(), url: events.some((e: string) => /^(🛒|👋)/u.test(e)) ? "./#shop" : "./" });
     return json({ ok: true, sent });
   } catch (e: any) {
     console.error(e);

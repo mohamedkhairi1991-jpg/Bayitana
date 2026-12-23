@@ -2,14 +2,17 @@
   "appId": "com.bayitana.app",
   "appName": "بيتنا",
   "webDir": "www",
-  "backgroundColor": "#c4402c",
+  "backgroundColor": "#ffffff",
   "android": {
     "adjustMarginsForEdgeToEdge": "force",
-    "backgroundColor": "#c4402c"
+    "backgroundColor": "#ffffff"
   },
   "plugins": {
+    "SystemBars": {
+      "style": "LIGHT"
+    },
     "LocalNotifications": {
-      "iconColor": "#c4402c",
+      "iconColor": "#0d7377",
       "smallIcon": "ic_stat_notify"
     },
     "BackgroundRunner": {

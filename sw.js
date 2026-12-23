@@ -1,6 +1,6 @@
 /* بيتنا — يحفظ ملفات التطبيق على الجهاز حتى يفتح بدون إنترنت.
  * عند تعديل أي ملف من ملفات التطبيق: غيّر رقم VERSION حتى يحدّث الجهاز نسخته. */
-const V = '17'; // نفس الرقم المكتوب بعد ?v= في index.html
+const V = '18'; // نفس الرقم المكتوب بعد ?v= في index.html
 const VERSION = 'bayitana-v' + V;
 const FONT_CACHE = 'bayitana-fonts';
 const SHELL = ['./', 'index.html', 'app.js?v=' + V, 'store.js?v=' + V, 'config.js?v=' + V, 'vendor/supabase.js?v=' + V, 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
@@ -58,7 +58,8 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
-    for (const w of ws) if ('focus' in w) return w.focus();
+    const url = (e.notification.data && e.notification.data.url) || './';
+    for (const w of ws) if ('focus' in w) { if (url.endsWith('#shop')) w.postMessage({ go: 'shop' }); return w.focus(); }
     return self.clients.openWindow((e.notification.data && e.notification.data.url) || './');
   }));
 });

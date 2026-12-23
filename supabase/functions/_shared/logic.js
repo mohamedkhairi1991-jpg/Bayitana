@@ -110,3 +110,17 @@ export function buildICS(obs, car, opts = {}) {
   L.push('END:VCALENDAR');
   return L.map(fold).join('\r\n') + '\r\n';
 }
+
+/* ---------- مهلة الإصلاحات وحاجيات البيت والسيارة ---------- */
+// تذكير بنص المهلة، قبلها بيوم، بيومها، وبعدها كل يوم لحد ما تخلص (نفس منطق التطبيق)
+export function dueTasks(items, today) {
+  const T = dayNum(today.y, today.m, today.d), out = [];
+  for (const i of items) {
+    if (!i || i.done || !['h-home', 'h-repairs', 'h-car'].includes(i.sec)) continue;
+    const d = parseYMD(i.due); if (!d) continue;
+    const f = parseYMD(i.dueFrom) || d, D = dayNum(d.y, d.m, d.d), len = D - dayNum(f.y, f.m, f.d), n = D - T;
+    if (n > 1 && !(len >= 3 && n === Math.ceil(len / 2))) continue;
+    out.push({ n, late: n < 0, text: `🔧 ${i.title}: ${n < 0 ? `متأخر ${-n} يوم` : n === 0 ? 'موعدها اليوم' : n === 1 ? 'باقي يوم' : `باقي ${n} أيام`}` });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}

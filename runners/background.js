@@ -1,5 +1,5 @@
 // بيتنا — مهمة خلفية بتطبيق الأندرويد: كل ربع ساعة تقريباً (إذا أكو نت)
-// تسأل الخادم عن اللي أضافه الطرف الثاني (طلبات، دفع، مهام) وتطلّع إشعار.
+// تسأل الخادم عن اللي أضافه الطرف الثاني (قائمة المسواق، دفع، مهام) وتطلّع إشعار.
 addEventListener('config', (resolve, reject, args) => {
   try { CapacitorKV.set('cfg', JSON.stringify(args || {})); resolve(); } catch (e) { reject(e); }
 });
@@ -16,14 +16,16 @@ addEventListener('checkIn', async (resolve, reject) => {
     if (j && j.now) CapacitorKV.set('since', j.now);
     const ev = (j && j.events) || [];
     if (ev.length) {
-      CapacitorNotifications.schedule([{
+      const n = {
         id: 300000 + (Math.floor(Date.now() / 1000) % 100000),
         title: 'بيتنا',
-        body: ev.length === 1 ? ev[0] : ev.length + ' تحديثات جديدة: ' + ev[0],
+        body: ev.join(' | '),
         largeBody: ev.join('\n'),
         smallIcon: 'ic_stat_notify',
         autoCancel: true
-      }]);
+      };
+      if (j.open === 'shop') n.actionTypeId = 'SHOP'; // الضغط يفتح قائمة المسواق
+      CapacitorNotifications.schedule([n]);
     }
     resolve();
   } catch (e) { reject(e); }
