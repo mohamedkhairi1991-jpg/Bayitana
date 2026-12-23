@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#d9a066;color:var(--in
 #ui.ar{background:transparent}
 header{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:12px 14px}
 h1{font:400 34px/1.05 Lalezar,Cairo,sans-serif;margin:0;color:#fff;text-shadow:0 3px 0 #5a2d10,0 0 14px #5a2d1099}
-.ar h1{display:none}
+.ar h1{display:none}#lift{display:flex;gap:6px}#lift button{user-select:none;-webkit-user-select:none}
 button{font:800 16px/1.2 Cairo,Tahoma,sans-serif;min-height:46px;padding:8px 14px;border:0;border-radius:12px;color:var(--ink);background:#6a4325;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 button:disabled{opacity:.4}button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{transform:translateY(2px)}
 [hidden]{display:none!important}
@@ -40,7 +40,7 @@ button:disabled{opacity:.4}button:focus-visible{outline:3px solid #fff;outline-o
 </style></head><body>
 <canvas id="view" aria-label="مشهد المملكة ثلاثي الأبعاد"></canvas>
 <div id="ui">
-  <header><h1>ممالك بيتنا</h1><button id="quit" hidden>إنهاء الكاميرا</button></header>
+  <header><h1>ممالك بيتنا</h1><div id="lift" hidden><button id="up">ارفع ▲</button><button id="dn">نزّل ▼</button></div><button id="quit" hidden>إنهاء الكاميرا</button></header>
   <div id="aim" hidden></div>
   <section id="panel">
     <p id="say" role="status"></p>
@@ -84,7 +84,7 @@ renderer.xr.enabled=true; renderer.xr.setReferenceSpaceType('local');
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(50,1,.05,40);
 const orbit=new OrbitControls(camera,renderer.domElement);
 orbit.enableDamping=true; orbit.maxPolarAngle=1.45; orbit.minDistance=.9; orbit.maxDistance=12;
-scene.add(new THREE.HemisphereLight('#fff3dc','#8a6a4c',1.5));
+const sky=new THREE.HemisphereLight('#fff3dc','#8a6a4c',1.5);scene.add(sky);
 const sun=new THREE.DirectionalLight('#fff0d0',2.8);
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0006; sun.shadow.normalBias=.012;
 Object.assign(sun.shadow.camera,{left:-4.4,right:4.4,top:4.4,bottom:-4.4,near:.5,far:16});
@@ -136,7 +136,7 @@ let loose=[], stones=[], stoneMesh=null, born=0, flames=[], doors=[], gateBox=nu
 const stoneCols=['#cdbfa6','#bfae92','#d8ccb5','#b5a48a','#c9b591'].map(c=>new THREE.Color(c)), moss=new THREE.Color('#8f9a63');
 function stone(x,y,z,ry,l,h,t,key){
   const c=stoneCols[rnd()*5|0].clone(); if(y<ROW&&rnd()<.35)c.lerp(moss,.55);
-  stones.push({x,y,z,ry:ry+(rnd()-.5)*.02,l:l*.985,h:h*.96,t:t*(1+(rnd()-.5)*.07),c,key});
+  stones.push({x,y,z,ry:ry+(rnd()-.5)*.02,l:l*1.035,h:h*1.06,t:t*(1+(rnd()-.5)*.07),c,key});
 }
 const rows=()=>SIZES[S.size].rows;
 const parts=new Map(), HP=100;                       // everything the cannon can break: each has its own health
@@ -223,14 +223,14 @@ function build(){
   S.doors.forEach(doorWall);
   const f=gateFrame();if(f)gatehouse(f.c,f.ry,f.u,f.n);
   // Only new pieces play the rising animation.
-  const now=new Set();stones.forEach((s,i)=>{now.add(s.key);s.delay=seen.has(s.key)||calm?-9:s.y*.45+rnd()*.35});
-  castle.children.forEach(g=>{const k=g.userData.key;if(k)g.userData.delay=seen.has(k)||calm?-9:.75});
+  const now=new Set();stones.forEach((s,i)=>{now.add(s.key);s.delay=quiet||seen.has(s.key)||calm?-9:s.y*.45+rnd()*.35});
+  castle.children.forEach(g=>{const k=g.userData.key;if(k)g.userData.delay=quiet||seen.has(k)||calm?-9:.75});
   seen=now;
   if(stones.length){stoneMesh=new THREE.InstancedMesh(brick,M.stone,stones.length);stoneMesh.castShadow=stoneMesh.receiveShadow=true;stoneMesh.frustumCulled=false;
     stones.forEach((s,i)=>stoneMesh.setColorAt(i,s.c));castle.add(stoneMesh)}else stoneMesh=null;
   castleId++;born=clock;settled=false;animateStones();aimSun();
 }
-let clock=0,settled=true,castleId=0;const O=new THREE.Object3D();
+let quiet=false,clock=0,settled=true,castleId=0;const O=new THREE.Object3D();
 function animateStones(){
   const t=clock-born;let done=true;
   if(loose.length&&stoneMesh){settled=true;return}     // a shot ends the rising animation
@@ -328,26 +328,26 @@ function placeDoor(p,l){                             // l = the pointing ray, in
   if(S.dt.length<2){
     if(!p)return;if(S.doors.length>=3)return warn('الحد 3 أبواب');
     if(S.dt.length){const w=Math.hypot(p.x-S.dt[0].x,p.z-S.dt[0].z);if(w<.5)return warn('الباب ضيق. حط النقطة على الجهة الثانية');if(w>3)return warn('عريض هواية. الحد 3 أمتار')}
-    save();S.dt.push(V(p.x,0,p.z));
+    save();S.dt.push(V(p.x,0,p.z));S.dt.at(-1).ray=l;
   }else{
     const h=doorTop(l);if(!h)return warn('وجّه النقطة على حافة الباب من فوق');
     save();const[a,b]=S.dt,i=S.doors.length,u=V(b.x-a.x,0,b.z-a.z).normalize(),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,k=(l.origin.x-mx)*u.z-(l.origin.z-mz)*u.x>=0?1:-1;
-    S.doors.push({a,b,h});S.dt=[];S.mode='play';build();
+    S.doors.push({a,b,h,top:l});S.dt=[];S.mode='play';build();
     if(guards.length<MAXG)addGuard({x:mx+u.z*k*.6,z:mz-u.x*k*.6,post:{d:i,s:k}},guards.length);
   }
   hud();keep();
 }
-function doorTop(l){                                 // height at which the ray meets the plane of the doorway
-  const[a,b]=S.dt,h=l.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(V(b.z-a.z,0,a.x-b.x).normalize(),a),V());
+function doorTop(l,pts=S.dt){                                 // height at which the ray meets the plane of the doorway
+  const[a,b]=pts,h=l.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(V(b.z-a.z,0,a.x-b.x).normalize(),a),V());
   return h&&h.y>.5?Math.min(3,h.y):0;
 }
-function placeAt(p){
+function placeAt(p,l){
   if(S.mode==='wall'){
     if(S.closed)return warn('السور كامل. دوس من جديد إذا تريد تغيّره');
     if(S.corners.length>=3&&Math.hypot(p.x-S.corners[0].x,p.z-S.corners[0].z)<.5)return closeWall();
     if(S.corners.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<MINSEG))return warn('ابعد شوية عن الزاوية القريبة');
     if(S.corners.length>=10)return warn('وصلت 10 زوايا، سد السور');
-    save();S.corners.push(V(p.x,0,p.z));build();
+    save();S.corners.push(V(p.x,0,p.z));S.corners.at(-1).ray=l;build();
   }else if(S.mode==='gate'){
     let best=null;segs().forEach((s,i)=>{if(s.len<GATE+.56)return;const d=Math.min(s.len-GATE/2-.27,Math.max(GATE/2+.27,(p.x-s.a.x)*s.u.x+(p.z-s.a.z)*s.u.z)),q=Math.hypot(s.a.x+s.u.x*d-p.x,s.a.z+s.u.z*d-p.z);if(!best||q<best.q)best={seg:i,d,q}});
     if(!best)return warn('البوابة تحتاج ضلع طوله مترين تقريباً');
@@ -364,6 +364,7 @@ const toLocal=q=>q.clone().applyMatrix4(world.matrixWorld.clone().invert());
 function tap(r,fallback){                       // a tap first tries the gate and the guards, then the floor
   if(S.mode==='gun')return;
   ray.ray.copy(r);const L=toLocal(r);
+  if(inAR&&free()&&L.origin.y<.8)return warn('هذا سطح عالي مو الأرض. وجّه النقطة على البلاط');
   if(S.mode==='play'){
     const h=ray.intersectObjects([...guards.filter(k=>!k.out).map(k=>k.box),...(gateBox&&!parts.get('gate')?.dead?[gateBox]:[])],false)[0];
     if(h){const k=guards.find(k=>k.box===h.object);if(k)k.cheer=1.8;else{S.open=!S.open;hud();keep()}return}
@@ -373,14 +374,14 @@ function tap(r,fallback){                       // a tap first tries the gate an
       const y=h.y,d=(h.x-g.a.x)*g.u.x+(h.z-g.a.z)*g.u.z,q=h.distanceTo(L.origin);if(y>=0&&y<=rows()*ROW+.2&&d>=0&&d<=g.len&&(!b||q<b.q))b={h,q}}
     if(b)return placeAt(b.h);
   }
-  const p=fallback===undefined?floorPoint(L):fallback;if(S.mode==='door')placeDoor(p,L);else if(p)placeAt(p);
+  const p=fallback===undefined?floorPoint(L):fallback;if(S.mode==='door')placeDoor(p,L);else if(p)placeAt(p,L);
 }
 function hud(){
   const n=S.corners.length,m=S.mode;
   let t=m==='gun'?([...parts.values()].every(p=>p.dead)?'السور انتهى. دوس ابنِ السور من جديد':'وجّه على السور وظل دايس حتى يطلق'):m==='door'?['وجّه النقطة على أسفل الباب من جهة، ودوس','هسه أسفل الباب من الجهة الثانية','ارفع النقطة لحافة الباب من فوق، ودوس'][S.dt.length]:m==='wall'?(S.closed?'السور كامل':n===0?(inAR?'وجّه النقطة على زاوية المملكة ودوس الشاشة':'دوس على الأرض لتحط أول زاوية'):n<3?`زاوية ${n}. امشِ للزاوية التالية وحطها`:'حط زاوية ثانية، أو سد السور')
     :m==='gate'?'دوس على السور بالمكان اللي تريد بيه البوابة':m==='guard'?'دوس على الأرض لتحط الجندي':
     !S.gate?'السور جاهز. طلّع المدفع، أو زيد حراس':S.open?'البوابة مفتوحة. دوس عليها حتى تنسد':'دوس على البوابة تنفتح، أو على الجندي يحييك';
-  if(inAR&&!floorOK)t='حرّك الموبايل ببطء ووجهه على الأرض';
+  if(inAR&&!floorOK)t='وجّه الموبايل على بلاط الأرض وحرّكه ببطء، مو على القنفة';
   $('say').textContent=clock<noteT?note:t;
   const w=$('t-wall');w.textContent=!S.closed&&n>=3?'سد السور':'مملكة';w.disabled=S.closed;w.setAttribute('aria-pressed',m==='wall');
   $('t-gate').disabled=!S.closed;$('t-gate').setAttribute('aria-pressed',m==='gate');$('t-gate').textContent=S.gate?'انقل البوابة':'البوابة';
@@ -514,45 +515,70 @@ const line=new THREE.Mesh(new THREE.BoxGeometry(1,.012,.03),new THREE.MeshBasicM
 const frameBox=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#ffc83d',transparent:true,opacity:.35,depthWrite:false}));frameBox.visible=false;ghost.add(frameBox);
 
 /* ---------- Augmented reality ---------- */
-let anchor=null,floorOK=false,hits=null,aim=null,backup=null;
+let anchors=[],pin=null,ys=[],byHand=false,lost=0,floorOK=false,hits=null,aim=null,backup=null;
 const canAR=navigator.xr?await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false):false;
 $('go').hidden=!canAR;
-$('ui').addEventListener('beforexrselect',e=>{if(e.target.closest('#panel,#quit'))e.preventDefault()});
+$('ui').addEventListener('beforexrselect',e=>{if(e.target.closest('#panel,#quit,#lift'))e.preventDefault()});
 $('go').onclick=async()=>{
   let s;try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors'],domOverlay:{root:$('ui')}})}
   catch(e){return warn('ما انفتحت الكاميرا: '+(e.name==='NotAllowedError'?'لازم توافق على الإذن':e.name))}
   backup=[pack(),S.log];
-  inAR=true;floorOK=false;aim=null;room.visible=false;shade.visible=true;world.visible=false;$('ui').classList.add('ar');$('go').hidden=true;$('quit').hidden=false;$('aim').hidden=false;orbit.enabled=false;
+  inAR=true;floorOK=false;anchors=[];pin=null;ys=[];byHand=false;sky.intensity=2.2;$('lift').hidden=false;aim=null;room.visible=false;shade.visible=true;world.visible=false;$('ui').classList.add('ar');$('go').hidden=true;$('quit').hidden=false;$('aim').hidden=false;orbit.enabled=false;
   camera.clearViewOffset();S.log=[];load(JSON.stringify([[],false,null,[],'door']));S.log=[];
-  s.addEventListener('end',()=>{inAR=false;hits=null;floorY=0;anchor=null;trigger=false;shotRay=null;gun.visible=frameBox.visible=false;world.position.set(0,0,0);world.rotation.set(0,0,0);world.updateMatrixWorld();world.visible=true;room.visible=true;shade.visible=false;ring.visible=line.visible=false;$('ui').classList.remove('ar');$('go').hidden=false;$('quit').hidden=true;$('aim').hidden=true;orbit.enabled=true;
+  s.addEventListener('end',()=>{inAR=false;hits=null;floorY=0;anchors=[];pin=null;sky.intensity=1.5;$('lift').hidden=true;trigger=false;shotRay=null;gun.visible=frameBox.visible=false;world.position.set(0,0,0);world.rotation.set(0,0,0);world.updateMatrixWorld();world.visible=true;room.visible=true;shade.visible=false;ring.visible=line.visible=false;$('ui').classList.remove('ar');$('go').hidden=false;$('quit').hidden=true;$('aim').hidden=true;orbit.enabled=true;
     load(backup[0]);S.log=backup[1];view();home();hud()});
   s.addEventListener('select',e=>{if(!floorOK)return;const p=e.frame.getPose(e.inputSource.targetRaySpace,renderer.xr.getReferenceSpace());if(!p)return;
-    const m=new THREE.Matrix4().fromArray(p.transform.matrix),r=new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m)),was=free(),spot=aim&&aim.clone();tap(r,aim);
-    // Pin the floor to the first point: the phone then corrects the wall's place as it learns the room.
-    if(was&&!free()&&spot&&e.frame.createAnchor)try{e.frame.createAnchor(new XRRigidTransform({x:spot.x,y:floorY,z:spot.z}),renderer.xr.getReferenceSpace()).then(a=>{anchor={a,l:spot,q:null}}).catch(()=>{})}catch{}});
+    const m=new THREE.Matrix4().fromArray(p.transform.matrix),r=new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m)),n=S.corners.length+S.dt.length,spot=aim&&aim.clone();tap(r,aim);
+    if(spot&&S.corners.length+S.dt.length>n)pin=spot});     // pinned to the room on the next frame
   s.addEventListener('selectstart',()=>{trigger=S.mode==='gun'});s.addEventListener('selectend',()=>{trigger=false});
   await renderer.xr.setSession(s);
   hits=await s.requestHitTestSource({space:await s.requestReferenceSpace('viewer')});hud();
 };
 $('quit').onclick=()=>renderer.xr.getSession()?.end();
+// Moves the floor by dy and slides every point along the line it was aimed on, so it still sits where the player pointed.
+function shiftFloor(dy){
+  floorY+=dy;world.position.y+=dy;world.updateMatrixWorld();for(const k of anchors)k.l.y-=dy;
+  const old=guards.map(k=>postFrame(k)?.c.clone()),fix=p=>{const r=p.ray;if(!r)return;r.origin.y-=dy;const t=r.direction.y<-.05?-r.origin.y/r.direction.y:0;if(t>0&&t<12){p.x=r.origin.x+r.direction.x*t;p.z=r.origin.z+r.direction.z*t}};
+  S.corners.forEach(fix);S.dt.forEach(fix);S.doors.forEach(d=>{fix(d.a);fix(d.b);if(d.top){d.top.origin.y-=dy;d.h=doorTop(d.top,[d.a,d.b])||d.h}});
+  if(S.gate){const g=segs()[S.gate.seg];S.gate.d=Math.max(GATE/2+.27,Math.min(g.len-GATE/2-.27,S.gate.d))}
+  guards.forEach((k,i)=>{const c=postFrame(k)?.c;if(c&&old[i]){k.g.position.x+=c.x-old[i].x;k.g.position.z+=c.z-old[i].z}});
+  quiet=true;build();quiet=false;
+}
+for(const[id,d]of[['up',.02],['dn',-.02]]){let t=0;const b=$(id),go=()=>{if(!floorOK)return;byHand=true;shiftFloor(d)},end=()=>{clearInterval(t);t=0};
+  b.onpointerdown=()=>{end();go();t=setInterval(go,120)};b.onpointerup=b.onpointercancel=b.onpointerleave=end;b.oncontextmenu=e=>e.preventDefault()}
 function guide(L){                                    // yellow sheet that grows up to the top of the doorway
   const on=S.mode==='door'&&S.dt.length===2,h=on&&doorTop(L);frameBox.visible=!!on;if(!on)return;const[a,b]=S.dt,y=h||.06;
   frameBox.position.set((a.x+b.x)/2,y/2,(a.z+b.z)/2);frameBox.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);frameBox.scale.set(Math.hypot(b.x-a.x,b.z-a.z),y,.06);
 }
 function arFrame(frame){
   const ref=renderer.xr.getReferenceSpace();
-  if(free()&&hits){
-    anchor=null;world.rotation.y=0;                     // until the first corner, follow the detected floor
-    const up=V();let y=null;for(const h of frame.getHitTestResults(hits)){const m=new THREE.Matrix4().fromArray(h.getPose(ref).transform.matrix);up.setFromMatrixColumn(m,1);if(up.y>.9){y=m.elements[13];break}}
-    if(y!==null){floorY=y;if(!floorOK){floorOK=true;world.visible=true;hud()}}
-  }
+  const v0=frame.getViewerPose(ref);
+  // Tracking lost (covered lens, dark or fast movement): keep everything where it was and say why.
+  if(!v0||v0.emulatedPosition){if(++lost===20)warn('الموبايل ضيّع المكان. لا يغطي إصبعك الكاميرا، ووجهه على الأرض بهدوء');return}
+  lost=0;
+  if(free()){anchors.splice(0).forEach(k=>k.a.delete?.());pin=null;world.rotation.y=0}
+  const eye=v0.transform.position.y;let hitNow=null;
+  if(hits)for(const h of frame.getHitTestResults(hits)){const m=new THREE.Matrix4().fromArray(h.getPose(ref).transform.matrix);
+    if(m.elements[5]>.9){hitNow={h,p:V().setFromMatrixPosition(m)};const d=eye-m.elements[13];if(d>.3&&d<2.1){ys.push(m.elements[13]);if(ys.length>600)ys.shift()}break}}
+  // The floor is the lowest wide surface seen so far, never a sofa or a table.
+  if(ys.length>=12&&!byHand){const q=[...ys].sort((a,b)=>a-b),b=q[Math.min(q.length-1,Math.max(4,q.length*.03|0))],c=q.filter(y=>Math.abs(y-b)<.05),y=c.reduce((a,b)=>a+b,0)/c.length;
+    if(free()){floorY+=(y-floorY)*(floorOK&&Math.abs(y-floorY)<.1?.15:1);if(!floorOK){floorOK=true;world.visible=true;hud()}}
+    else if(c.length>=10&&y<world.position.y-.06){shiftFloor(y-world.position.y);warn('لقيت الأرض، ونزّلت السور عليها')}}
   if(!floorOK)return;
-  if(!anchor)world.position.set(0,floorY,0);
-  else{const p=frame.trackedAnchors?.has(anchor.a)&&frame.getPose(anchor.a.anchorSpace,ref);
-    if(p){const o=p.transform.orientation,q=new THREE.Quaternion(o.x,o.y,o.z,o.w);anchor.q??=q.clone();const f=V(0,0,1).applyQuaternion(q.multiply(anchor.q.clone().invert())),y=Math.atan2(f.x,f.z),t=p.transform.position;
-      world.rotation.y=y;world.position.set(t.x,t.y,t.z).sub(anchor.l.clone().applyAxisAngle(V(0,1,0),y))}}
+  if(pin){                                          // a real anchor on the detected surface when there is one under the aim
+    const l=pin,w=world.localToWorld(l.clone());pin=null;
+    try{const near=hitNow&&hitNow.p.distanceTo(w)<.25&&hitNow.h.createAnchor,at=near?world.worldToLocal(hitNow.p.clone()):l;
+      (near?hitNow.h.createAnchor():frame.createAnchor(new XRRigidTransform({x:w.x,y:w.y,z:w.z}),ref))?.then(a=>{anchors.push({a,l:at})}).catch(()=>{})}catch{}
+  }
+  // Best fit of all anchors: with two or more, the turn comes from the points themselves, which is far steadier than one anchor.
+  const A=[];for(const k of anchors){const q=frame.trackedAnchors?.has(k.a)&&frame.getPose(k.a.anchorSpace,ref);if(q){const t=q.transform.position;A.push([k.l,t])}}
+  if(!anchors.length)world.position.set(0,floorY,0);
+  else if(A.length){const n=A.length,c=V(),d=V();for(const[l,t]of A){c.add(l);d.x+=t.x;d.y+=t.y;d.z+=t.z}c.divideScalar(n);d.divideScalar(n);
+    let yaw=world.rotation.y;if(n>1){let sn=0,cs=0;for(const[l,t]of A){const x=l.x-c.x,z=l.z-c.z,X=t.x-d.x,Z=t.z-d.z;cs+=x*X+z*Z;sn+=z*X-x*Z}if(Math.hypot(sn,cs)>.05)yaw=Math.atan2(sn,cs)}
+    const T=d.sub(c.applyAxisAngle(V(0,1,0),yaw)),jump=T.distanceTo(world.position)>.4,k=jump?1:.12;
+    world.position.lerp(T,k);world.rotation.y+=((yaw-world.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*k}
   world.updateMatrixWorld();
-  const v=frame.getViewerPose(ref);aim=null;
+  const v=v0;aim=null;
   if(v){const m=new THREE.Matrix4().fromArray(v.transform.matrix);const q=new THREE.Ray(V().setFromMatrixPosition(m),V(0,0,-1).transformDirection(m)),L=toLocal(q),p=floorPoint(L);if(p)aim=p;shotRay=q;guide(L);holdGun(q.origin,new THREE.Quaternion().setFromRotationMatrix(m),-.075)}
   ring.visible=!!aim&&S.mode!=='play'&&S.mode!=='gun'&&S.dt.length<2;if(aim)ring.position.set(aim.x,.006,aim.z);
   const a=S.mode==='door'?S.dt.length===1&&S.dt[0]:S.corners.at(-1);line.visible=!!(aim&&a&&(S.mode==='door'||S.mode==='wall'&&!S.closed));
@@ -588,7 +614,7 @@ function start(d){
   else load(JSON.stringify([[],false,null,[[1.7,-2.7,{d:0,s:-1}]],'play',[[1.4,-3.33,2.4,-3.33,2.07]]]));
   paint();view();home();hud();$('wait').remove();renderer.setAnimationLoop(tick);
 }
-window.game={pack,parts,S,guards,tap,placeAt,load,camera,orbit,renderer,tick,scene,get stones(){return stones.length}};
+window.game={world,shiftFloor,get anchors(){return anchors},get floorY(){return floorY},pack,parts,S,guards,tap,placeAt,load,camera,orbit,renderer,tick,scene,get stones(){return stones.length}};
 /* Hosted beside the home app: its worker (../sw.js) stores the last page opened under its address as its own offline
    page. So the first visit asks that worker for its real page again, which puts it back, then the game gets its own worker. */
 if('serviceWorker' in navigator&&location.pathname.includes('/mamalik/')){
