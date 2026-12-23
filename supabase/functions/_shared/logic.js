@@ -42,6 +42,16 @@ export function dueReminders(obs, car, today) {
       }
     } else { // شهري
       const start = parseYMD(o.start);
+      // أشهر سابقة ما اندفعت: تندمج ويا هذا الشهر
+      if (start) {
+        const miss = []; let y = start.y, m = start.m;
+        for (let i = 0; i < 24 && key(y, m) < key(today.y, today.m); i++) { if (!isPaid(o, key(y, m))) miss.push(m); if (++m > 12) { m = 1; y++; } }
+        if (miss.length) {
+          const n = miss.length + (isPaid(o, key(today.y, today.m)) ? 0 : 1);
+          out.push({ n: -40, late: true, text: `${o.name} ${n > 1 ? `صار ${n === 2 ? 'دبل' : n + ' أشهر'}: ` : ''}${fmtIQD(o.amount * n)}، ما اندفع ${miss.map(x => MONTHS[x - 1]).join(' و')}` });
+          continue;
+        }
+      }
       const nm = today.m === 12 ? { y: today.y + 1, m: 1 } : { y: today.y, m: today.m + 1 };
       for (const { y, m } of [{ y: today.y, m: today.m }, nm]) {
         if (start && key(y, m) < key(start.y, start.m)) continue;
@@ -123,4 +133,16 @@ export function dueTasks(items, today) {
     out.push({ n, late: n < 0, text: `🔧 ${i.title}: ${n < 0 ? `متأخر ${-n} يوم` : n === 0 ? 'موعدها اليوم' : n === 1 ? 'باقي يوم' : `باقي ${n} أيام`}` });
   }
   return out.sort((a, b) => a.n - b.n);
+}
+
+/* ---------- بداية الشهر المالي ---------- */
+// إذا اليوم هو أول يوم بالشهر المالي أو بعده بيوم أو يومين يرجع مفتاح الشهر، وإلا فارغ (نفس قاعدة التطبيق)
+export function cycleStarting(payday, today) {
+  const p = +payday || 28;
+  for (let i = 0; i < 3; i++) {
+    const t = new Date(Date.UTC(today.y, today.m - 1, today.d - i)), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1;
+    if (t.getUTCDate() !== Math.min(p, lastDay(y, m))) continue;
+    return p > 15 ? (m === 12 ? key(y + 1, 1) : key(y, m + 1)) : key(y, m);
+  }
+  return '';
 }

@@ -4,7 +4,7 @@
 // ٣) تجربة: {test:true} يرسل إشعاراً تجريبياً لأجهزة المستخدم نفسه
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { dueReminders, dueTasks, baghdadToday } from "./logic.js";
+import { dueReminders, dueTasks, baghdadToday, cycleStarting } from "./logic.js";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -50,11 +50,13 @@ async function daily(force = false) {
     // المسواق بالانتظار: للزوج بس (أو لمن ما حدد دوره)
     const { data: reqs } = await sb.from("records").select("data").eq("household_id", h.id).eq("col", "req").eq("deleted", false);
     const open = (reqs || []).map((r) => r.data || {}).filter((d) => !d.done && !d.archived);
-    const shopLine = open.length ? { n: -999, late: false, text: `🛒 أكو ${open.length} ${open.length === 1 ? "غرض" : "أغراض"} بالمسواق بالانتظار: ${open.slice(0, 5).map((d) => d.title).join("، ")}${open.length > 5 ? "…" : ""}` } : null;
+    const main = (rows || []).find((r) => r.col === "settings" && r.id === "main")?.data || {}, sr = main.shopRem || {};
+    const dow = new Date(Date.UTC(t.y, t.m - 1, t.d)).getUTCDay(), shopDay = !sr.off && (!Array.isArray(sr.days) || sr.days.includes(dow));
+    const shopLine = shopDay && open.length ? { n: -999, late: false, text: `🛒 أكو ${open.length} ${open.length === 1 ? "غرض" : "أغراض"} بالمسواق بالانتظار: ${open.slice(0, 5).map((d) => d.title).join("، ")}${open.length > 5 ? "…" : ""}` } : null;
     // للزوج: مهلة الإصلاحات، ويوم الراتب (٢٨) حتى تتحدد ميزانية الشهر الجديد
     const hus = [...dueTasks((rows || []).filter((r) => r.col === "items").map((r) => r.data), t)];
-    const cyc = t.m === 12 ? `${t.y + 1}-01` : `${t.y}-${String(t.m + 1).padStart(2, "0")}`;
-    if (t.d >= 28 && t.d <= 30 && !(rows || []).some((r) => r.col === "cycles" && r.id === cyc)) hus.unshift({ n: -1000, late: false, text: "💰 نزل الراتب؟ يلا نحدد مصاريف الشهر الجديد" });
+    const cyc = cycleStarting(main.payday, t);
+    if (cyc > "2026-12" && !(rows || []).some((r) => r.col === "cycles" && r.id === cyc)) hus.unshift({ n: -1000, late: false, text: "💰 نزل الراتب؟ يلا نحدد مصاريف الشهر الجديد" });
     const byUser = new Map<string, any[]>();
     for (const sub of subs) { const k = sub.user_id || ""; if (!byUser.has(k)) byUser.set(k, []); byUser.get(k)!.push(sub); }
     let sent = 0, count = 0;
