@@ -9,6 +9,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#241b15;color:var(--sail);font:400 16px/1.55 Alexandria,Tahoma,sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lens{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 #ui{position:fixed;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none}#ui.ar{background:transparent}
 button{font:600 16px/1.25 Alexandria,Tahoma,sans-serif;min-height:48px;padding:9px 14px;border:1px solid #f1e7d233;border-radius:8px;color:var(--sail);background:var(--sea);cursor:pointer;pointer-events:auto;touch-action:manipulation}
 button:active{filter:brightness(1.2)}button:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{opacity:.4}[hidden]{display:none!important}
@@ -29,10 +30,11 @@ h1,h2{font-family:"El Messiri",Alexandria,serif;font-weight:700;line-height:1.15
 #board{margin:0 0 8px;padding:0;list-style:none}#board li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f1e7d21f;font-size:17px}#board i{width:16px;height:16px;border-radius:4px}#board b{margin-inline-start:auto;font-weight:600;font-variant-numeric:tabular-nums}
 #wait{position:fixed;inset:0;display:grid;place-items:center;background:var(--deep);font:700 26px "El Messiri",Alexandria,serif;text-align:center;padding:24px}
 </style></head><body>
+<video id="lens" playsinline muted autoplay hidden></video>
 <canvas id="view" aria-label="قلعة على جزيرة وسط البحر، ثلاثي الأبعاد"></canvas>
 <div id="ui">
   <div id="game" hidden><div id="pad"></div><div id="pull" hidden><svg width="1" height="1"><circle r="30" fill="#f1e7d222" stroke="#f1e7d2" stroke-width="2"/><line id="band" stroke="#c9a56b" stroke-width="5" stroke-linecap="round"/><circle id="knob" r="17" fill="#f1e7d2"/></svg></div>
-    <div id="top"><div id="names"></div><button id="mute" aria-pressed="false">الصوت</button><button id="quit">إنهاء</button></div>
+    <div id="top"><div id="names"></div><button id="again" hidden>قدّامي</button><button id="mute" aria-pressed="false">الصوت</button><button id="quit">إنهاء</button></div>
     <div id="left"></div><div id="low"><button id="a-stone">حجر</button><button id="a-fire">نار</button><button id="a-split">ثلاثي</button></div></div>
   <div id="hint" role="status"></div>
   <section id="place" hidden><span id="step"></span><div class="row"><button id="small">أصغر</button><button id="big">أكبر</button><button id="spin">لف</button></div><div class="row"><button id="ok" class="go" style="margin:0">ثبّتها هنا</button><button id="leave" style="flex:.5">رجوع</button></div></section>
@@ -303,13 +305,13 @@ function hint(t,s=1.8){$('hint').textContent=t;hintT=clock+s}
 function sheet(n,o={}){for(const k of['menu','duo','how','place','game'])$(k).hidden=k!==n;playing=n==='game'||(n==='duo'&&G0.phase==='end');if(n!=='duo')return;$('board').hidden=!o.board;$('code').hidden=!o.code;$('code').textContent=o.code||'';$('num').hidden=!o.num;$('counts').hidden=!o.counts;$('b1').hidden=!o.b1;$('b1').textContent=o.b1||'';$('b1').className=o.b1?'go':'';$('b1').style.margin=0;$('b2').hidden=!o.b2;$('b2').textContent=o.b2||'';$('dBack').textContent=o.back||'رجوع'}
 $('b1').onclick=()=>act1?.();$('b2').onclick=()=>act2?.();$('dBack').onclick=()=>actBack?.();
 function showGame(){playing=true;sheet('game');hud();navigator.wakeLock?.request('screen').catch(()=>{})}
-function quit(){stopAim();if(G0.mode==='net')unlink();G0.phase='idle';playing=false;$('hint').textContent='';if(inAR)renderer.xr.getSession()?.end();home()}
+function quit(){stopAim();if(G0.mode==='net')unlink();G0.phase='idle';playing=false;$('hint').textContent='';if(inAR)endAR();home()}
 $('quit').onclick=quit;
 function home(){G0.role='host';G0.mode='solo';G0.kind='fort';G0.players=[newPlayer(0)];G0.players[0].az=.5;mine=[0];G0.turn=0;G0.phase='idle';clearFort();raise(LAST);fleet();$('say').textContent='اهدم قلعة الجزيرة بالمنجنيق، أو حارب سفينة ثانية.';sheet('menu')}
 // Every mode passes here: on the real table, or drawn
 const kindOf=(next,back)=>{$('dT').textContent='شنو تلعبون؟';$('dP').textContent='سفينة ضد سفينة: آخر سفينة طافية تفوز. القلعة: الأكثر نقاط يفوز.';sheet('duo',{b1:'سفينة ضد سفينة',b2:'نهدم القلعة'});act1=()=>next('duel');act2=()=>next('fort');actBack=back||home};
-let after=null;function where(t,p,next,back){after=next;$('hT').textContent=t;$('hP').textContent=p;$('cam').hidden=!canAR;$('plain').className=canAR?'':'go';sheet('how');$('hBack').onclick=back||home}
-$('plain').onclick=async()=>{wake();await ready();after?.()};$('cam').onclick=()=>{wake();openAR()};
+let after=null;function where(t,p,next,back){after=next;$('hT').textContent=t;$('hP').textContent=p;$('cam').hidden=!anyCam;$('plain').className=anyCam?'':'go';if(!anyCam)$('hP').textContent=noCam();sheet('how');$('hBack').onclick=back||home}
+$('plain').onclick=async()=>{wake();await ready();after?.()};$('cam').onclick=()=>{wake();canAR?openAR():openLite()};
 async function ready(){if(G0.role==='guest'||world)return;$('say').textContent=$('hP').textContent='يحمّل…';try{await physics()}catch(e){$('hP').textContent='ما اكتمل التحميل. تأكد من الإنترنت وجرّب مرة ثانية.';throw e}}
 $('m-solo').onclick=()=>{kindOf(k=>where('وين تلعب؟','توجّه الكاميرا على طاولة فارغة، والبحر يطلع فوقها.',()=>match('solo',k==='duel'?2:1,k)));$('dT').textContent='شنو تلعب؟';$('dP').textContent='حارب سفينة يقودها الموبايل، أو اهدم القلاع الست.'};
 $('m-pass').onclick=()=>{$('dT').textContent='كم لاعب؟';$('dP').textContent='كل واحد يرمي بدوره، وتمرّرون الموبايل بيناتكم.';$('counts').replaceChildren(...[2,3,4,5,6].map(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>kindOf(k=>where('وين تلعبون؟','توجّه الكاميرا على طاولة فارغة، والبحر يطلع فوقها.',()=>match('pass',n,k)));return b}));sheet('duo',{counts:1});actBack=home};
@@ -318,15 +320,39 @@ $('m-pass').onclick=()=>{$('dT').textContent='كم لاعب؟';$('dP').textConte
 const canAR=navigator.xr?await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false):false;let hits=null,spot=null,placing=false,size=.042,turnY=0,anchor=null,wantPin=null,probe=null,lum=1,lost=0;const eye=V(0,8,18),W=V(),Q4=new THREE.Quaternion(),M5=new THREE.Matrix4();
 $('ui').addEventListener('beforexrselect',e=>e.preventDefault());
 const light=k=>{const a=inAR?1.25:1;sky.intensity=.75*k*a;sun.intensity=2.6*k;scene.environmentIntensity=.6*k*a};
+const anyCam=canAR||!!navigator.mediaDevices?.getUserMedia,boxed=/FBAN|FBAV|Instagram|Snapchat|Telegram|; wv\)/i.test(navigator.userAgent);
+const noCam=()=>boxed||!navigator.mediaDevices?'الكاميرا ما تشتغل من داخل هذا التطبيق. انسخ الرابط وافتحه من Chrome، وبالآيفون من Safari.':'ما انفتحت الكاميرا.';
+function enterCam(){inAR=true;placing=true;spot=null;anchor=wantPin=null;probe=null;lost=0;table.visible=false;shade.visible=true;arena.visible=false;setScale(size);light(1);$('ui').classList.add('ar');sheet('place');step()}
+function leaveCam(){inAR=placing=false;hits=null;table.visible=arena.visible=true;shade.visible=false;arena.position.set(0,0,0);arena.rotation.set(0,0,0);setScale(1);light(1);$('ui').classList.remove('ar');view();if(playing)showBack();else if(!$('place').hidden)home()}
+function endAR(){if(lite){const l=lite;lite=null;l.stream.getTracks().forEach(t=>t.stop());removeEventListener('deviceorientation',l.turn);$('lens').srcObject=null;$('lens').hidden=$('again').hidden=true;leaveCam()}else renderer.xr.getSession()?.end()}
+/* Phones without the AR service (iPhone, many Androids): the ordinary camera behind the drawing, and the motion sensor
+   turns the view. It follows turning, not walking, which is enough for people who stay in their seats. */
+let lite=null;const LQ=new THREE.Quaternion(),LE=new THREE.Euler(),L0=new THREE.Quaternion(),L1=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),LZ=V(0,0,1),LD=V(),TABLE=.75;
+async function openLite(){
+  const ask=window.DeviceOrientationEvent?.requestPermission?.().catch(()=>'denied');   // iPhone wants this straight from the tap
+  let stream;const cam=navigator.mediaDevices?.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  try{if(!cam)throw Error();stream=await cam}catch(e){$('hP').textContent=e?.name==='NotAllowedError'&&!boxed?'الكاميرا ممنوعة على هذا الموقع. دوس علامة القفل يم العنوان، اسمح بالكاميرا، وحدّث الصفحة.':e?.name==='NotReadableError'?'الكاميرا مشغولة بتطبيق ثاني. سدّه وجرّب مرة ثانية.':noCam();return}
+  await ask;try{await ready()}catch{stream.getTracks().forEach(t=>t.stop());return}
+  const l=lite={stream,q:null,since:clock,turn:e=>{if(e.beta===null||e.beta===undefined)return;const d=Math.PI/180,o=(screen.orientation?.angle??window.orientation??0)*d;LE.set(e.beta*d,(e.alpha||0)*d,-e.gamma*d,'YXZ');LQ.setFromEuler(LE).multiply(L1).multiply(L0.setFromAxisAngle(LZ,-o));if(!l.q){l.q=LQ.clone();camera.quaternion.copy(LQ)}else l.q.copy(LQ)}};
+  addEventListener('deviceorientation',l.turn);$('lens').srcObject=stream;$('lens').hidden=false;$('lens').play().catch(()=>{});size=.034;enterCam();view()}
+document.addEventListener('visibilitychange',()=>{if(lite&&!document.hidden)$('lens').play().catch(()=>{})});
+$('again').onclick=()=>{if(lite&&!A.on)lite.move=true};
+function liteFrame(dt){
+  camera.position.set(0,TABLE,0);if(lite.q)camera.quaternion.slerp(lite.q,1-Math.exp(-dt*22));else if(clock-lite.since>1.2)camera.quaternion.setFromEuler(LE.set(-.8,0,0));   // no motion sensor: a still view
+  camera.updateMatrixWorld();eye.copy(camera.position);$('again').hidden=placing||!lite.q;
+  if(placing||lite.move){LD.set(0,0,-1).applyQuaternion(camera.quaternion);const down=-LD.y;if(down>.33&&(lite.q||clock-lite.since>1.2)){W.copy(eye).addScaledVector(LD,TABLE/down);const first=!spot,f=Math.atan2(eye.x-W.x,eye.z-W.z);
+      if(placing){if(first)spot=W.clone();else spot.lerp(W,1-Math.exp(-dt*9));arena.visible=true;arena.position.copy(spot);arena.position.y=.79*size;arena.rotation.y=f+turnY;if(first)step()}
+      else{lite.move=false;const old=Math.atan2(eye.x-arena.position.x,eye.z-arena.position.z);arena.position.set(W.x,arena.position.y,W.z);arena.rotation.y+=f-old}}
+    else if(lite.move){lite.move=false;hint('وجّه الموبايل لجوّا على الطاولة',2)}}}
 async function openAR(){
-  try{await ready()}catch{return}let s;try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors','light-estimation'],domOverlay:{root:$('ui')}})}catch(e){$('hP').textContent=e.name==='NotAllowedError'?'لازم توافق على إذن الكاميرا':'ما انفتحت الكاميرا: '+e.name;return}
-  inAR=true;placing=true;spot=null;anchor=wantPin=null;probe=null;lost=0;table.visible=false;shade.visible=true;arena.visible=false;setScale(size);light(1);$('ui').classList.add('ar');s.requestLightProbe?.().then(p=>probe=p).catch(()=>{});sheet('place');step();
-  s.addEventListener('end',()=>{inAR=placing=false;hits=null;table.visible=arena.visible=true;shade.visible=false;arena.position.set(0,0,0);arena.rotation.set(0,0,0);setScale(1);light(1);$('ui').classList.remove('ar');view();if(playing)showBack();else if(!$('place').hidden)home()});
+  try{await ready()}catch{return}let s;try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors','light-estimation'],domOverlay:{root:$('ui')}})}catch{return openLite()}   // the AR service is missing, old or refused: use the plain camera
+  enterCam();s.requestLightProbe?.().then(p=>probe=p).catch(()=>{});
+  s.addEventListener('end',leaveCam);
   await renderer.xr.setSession(s);hits=await s.requestHitTestSource({space:await s.requestReferenceSpace('viewer')})}
 function showBack(){if(G0.phase==='end')summary();else sheet('game')}
-const step=()=>{$('step').textContent=spot?`عرض البحر ${Math.round(RAD*2*size*100)} سم. حرّكه لوسط الطاولة وثبّته`:'وجّه الموبايل على سطح الطاولة وحرّكه ببطء';$('ok').disabled=!spot};
+const step=()=>{$('step').textContent=lite?(spot?'وجّه الموبايل على وسط الطاولة وثبّته':'نزّل الموبايل ووجّهه على الطاولة'):spot?`عرض البحر ${Math.round(RAD*2*size*100)} سم. حرّكه لوسط الطاولة وثبّته`:'وجّه الموبايل على سطح الطاولة وحرّكه ببطء';$('ok').disabled=!spot};
 const resize=k=>{size=clamp(size*k,.018,.11);setScale(size);step()};$('small').onclick=()=>resize(.88);$('big').onclick=()=>resize(1.14);$('spin').onclick=()=>{turnY+=.5236};
-$('ok').onclick=()=>{if(!spot)return;placing=false;wantPin=arena.position.clone();const a=after;after=null;if(a)a();else showBack()};$('leave').onclick=()=>{sheet('menu');renderer.xr.getSession()?.end();home()};
+$('ok').onclick=()=>{if(!spot)return;placing=false;wantPin=lite?null:arena.position.clone();const a=after;after=null;if(a)a();else showBack()};$('leave').onclick=()=>{sheet('menu');endAR();home()};
 function arFrame(frame,dt){
   const ref=renderer.xr.getReferenceSpace(),v=frame.getViewerPose(ref);if(!v||v.emulatedPosition){if(++lost===25)hint('الموبايل ضيّع الطاولة. وجّهه عليها ولا تغطي الكاميرا',3);return}lost=0;eye.set(v.transform.position.x,v.transform.position.y,v.transform.position.z);
   if(placing&&hits){for(const h of frame.getHitTestResults(hits)){M5.fromArray(h.getPose(ref).transform.matrix);if(M5.elements[5]<.9)continue;W.setFromMatrixPosition(M5);const d=W.distanceTo(eye);if(d<.2||d>3.5)continue;const first=!spot;if(first)spot=W.clone();else spot.lerp(W,1-Math.exp(-dt*9));if(first){turnY=0;step()}break}if(spot){arena.visible=true;arena.position.copy(spot);arena.position.y+=.79*size;arena.rotation.y=turnY}}
@@ -334,7 +360,7 @@ function arFrame(frame,dt){
   if(anchor&&!placing&&!A.on){const p=frame.trackedAnchors?.has(anchor)&&frame.getPose(anchor.anchorSpace,ref);if(p){const t=p.transform.position;W.set(t.x,t.y,t.z);arena.position.lerp(W,W.distanceTo(arena.position)>.15?1:1-Math.exp(-dt*3))}}
   const e=probe&&frame.getLightEstimate?.(probe);if(e){const i=e.primaryLightIntensity;lum=soft(lum,clamp(.5+Math.max(i.x,i.y,i.z)*.4,.6,1.4),2,dt);light(lum)}
 }
-function view(){if(renderer.xr.isPresenting)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?62:42;camera.updateProjectionMatrix()}addEventListener('resize',view);
+function view(){if(renderer.xr.isPresenting)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=!lite?(w<h?62:42):w<h?64:2*Math.atan(.625*h/w)*57.2958;camera.updateProjectionMatrix()}addEventListener('resize',view);
 
 /* ---------- Linked phones: they talk directly to the phone that opened the room; a public service only introduces them by the 4-digit code ---------- */
 let peer=null,lib=null;const PRE='bahar-baytna-',OPT=window.PEER_OPTIONS||{},linkOK=!!window.PEER_OPTIONS||/github\.io$/.test(location.hostname);
@@ -355,7 +381,7 @@ $('num').oninput=()=>{$('num').value=$('num').value.replace(/[٠-٩]/g,d=>'٠١�
 async function enter(){
   const code=$('num').value;if(code.length<4)return void($('dP').textContent='الرقم أربع خانات.');wake();$('dP').textContent='يربط…';try{await loadLib()}catch{return netFail(trouble({type:'network'}))}unlink();const p=peer=new Peer(OPT);let ok=false;const late=setTimeout(()=>{if(!ok&&peer===p)netFail(trouble())},15000);
   p.on('error',e=>{if(peer!==p||ok)return;clearTimeout(late);netFail(trouble(e))});p.on('open',()=>{const c=p.connect(PRE+code,{reliable:true});c.heard=Date.now();c.on('open',()=>{ok=true;clearTimeout(late);hostC=c;$('num').blur();G0.role='guest';G0.mode='net';G0.phase='lobby';joined=false;where('دخلت الغرفة','اختار وين تلعب، وانتظر صاحب الغرفة يبدي.',()=>{joined=true;if(G0.phase==='lobby'){$('dT').textContent='جاهز';$('dP').textContent='ننتظر صاحب الغرفة يبدي…';sheet('duo',{board:1,back:'خروج'});actBack=quit}else if(G0.phase==='end')summary();else showGame()},()=>{unlink();home()})});
-    c.on('data',m=>{c.heard=Date.now();if(hostC===c)hear(m)});const gone=()=>{if(hostC!==c)return;unlink();stopAim();playing=false;if(inAR)renderer.xr.getSession()?.end();home();$('say').textContent='انقطع الاتصال بالغرفة.'};c.on('close',gone);c.on('error',gone);c.gone=gone})}
+    c.on('data',m=>{c.heard=Date.now();if(hostC===c)hear(m)});const gone=()=>{if(hostC!==c)return;unlink();stopAim();playing=false;if(inAR)endAR();home();$('say').textContent='انقطع الاتصال بالغرفة.'};c.on('close',gone);c.on('error',gone);c.gone=gone})}
 let joined=false;
 function hear(m){
   if(!m||typeof m!=='object')return;
@@ -379,7 +405,7 @@ setInterval(()=>{relay({t:'hi'});for(const c of[...guests])if(Date.now()-c.heard
 let facing=false,spinT=false;let prev=0,ema=.016,slow=0;const EL=V();
 function tick(ms,frame){
   const raw=(ms-prev)/1000||0,dt=Math.min(.05,raw);prev=ms;clock+=dt;if(hintT&&clock>hintT){hintT=0;$('hint').textContent=''}
-  if(inAR){if(frame)arFrame(frame,dt);ema+=(Math.min(raw,.1)-ema)*.05;slow=ema>.031?slow+1:0;if(slow===90)sun.castShadow=false}
+  if(inAR){if(lite)liteFrame(dt);else if(frame)arFrame(frame,dt);ema+=(Math.min(raw,.1)-ema)*.05;slow=ema>.031?slow+1:0;if(slow===90)sun.castShadow=false}
   else{if(!playing&&G0.phase==='idle')orbit.az+=dt*.05;const c=Math.cos(orbit.el)*orbit.d;W.set(Math.sin(orbit.az)*c,Math.sin(orbit.el)*orbit.d+.6,Math.cos(orbit.az)*c);if(shake>0)W.y+=Math.sin(clock*60)*shake*.12;camera.position.copy(W);camera.lookAt(0,playing?.6:-1.4,0);camera.updateMatrixWorld();eye.copy(W)}
   arena.updateMatrixWorld();arena.worldToLocal(EL.copy(eye));
   // my ship stays between me and the island; it waits while I am pulling
@@ -405,7 +431,7 @@ function tick(ms,frame){
   renderer.render(scene,camera);
 }
 let shake=0;
-window.game={G0,A,orbit,blocks,shots,ships,camera,renderer,scene,arena,tick,raise,plan,launch,muzzle,kegs,physics,match,get world(){return world},get mine(){return mine},get playing(){return playing},get inAR(){return inAR},get guests(){return guests},get size(){return size},simulate,slotOf,strike,LEVELS,batches:()=>batches};
+window.game={G0,A,orbit,blocks,shots,ships,camera,renderer,scene,arena,tick,raise,plan,launch,muzzle,kegs,physics,match,get world(){return world},get mine(){return mine},get playing(){return playing},get inAR(){return inAR},get lite(){return lite},get guests(){return guests},get size(){return size},simulate,slotOf,strike,LEVELS,batches:()=>batches};
 /* Hosted beside the home app: its worker (../sw.js) stores the last page opened under its address as its own offline
    page. So the first visit asks that worker for its real page again, which puts it back, then the game gets its own worker. */
 if('serviceWorker' in navigator&&location.pathname.includes('/sufun/')){
