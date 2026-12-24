@@ -138,7 +138,7 @@ function reqCloseSheet(l,auto){
     for(const r of bought)await write(()=>db.collection('req').doc(r.id).update({archived:true,tx:ref.id}));
     tell(`تم تسوّق ${RL[l].full} · ${fmt(a)} — ${me()}`);
   });
-  setTimeout(()=>$('#fAmt')&&$('#fAmt').focus(),80);
+  setTimeout(()=>{const i=$('#fAmt'),f=$('#sForm');if(i&&f&&!f.contains(document.activeElement))i.focus()},80);
 }
 async function reqToggle(r){
   const nowDone=!r.done;
@@ -309,7 +309,7 @@ function gaugeBig(b){
   return`<div class="gbig"><div class="gtop"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>
   <div class="gpin"><span style="right:${x.toFixed(1)}%">${esc(short(b.out))}</span></div>${track(b)}
   <div class="gsc">${[0,.5,1].map(q=>`<span style="right:${q*100}%">${q?esc(short(b.income*q)):'0'}</span>`).join('')}</div>
-  <div class="gtop gend"><span>صرفت لحد الآن</span><b class="${p>1?'neg':''}">${esc(comma(b.out))}</b></div>
+  <button type="button" class="gtop gend" data-act="boughtlist"><span>صرفت لحد الآن</span><b class="${p>1?'neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></button>
   <div class="gnote${p>1?' neg':''}">${p>1?`أكثر من الدخل بـ ${esc(short(b.out-b.income))}`:`${Math.round(p*100)}٪ من الدخل`}</div></div>`;
 }
 function vMoney(){
@@ -505,7 +505,7 @@ function showSheet(h,onSave,cls=''){
   hideToast();
   $('#sheet').innerHTML=`<div class="sheetbg" data-act="bg"><form class="sheet ${cls}" id="sForm" novalidate>${cls?'':'<button type="button" class="xbtn stick" data-act="close" aria-label="إغلاق">✕</button>'}${h}</form></div>`;
   const f=$('#sForm');f.addEventListener('submit',e=>{e.preventDefault();onSave&&onSave()});
-  if(!sheetId)setTimeout(()=>{const i=f.querySelector('#fAmt,#fName,#fModel');if(i)i.focus()},60);
+  if(!sheetId)setTimeout(()=>{const i=f.querySelector('#fAmt,#fName,#fModel');if(i&&!f.contains(document.activeElement))i.focus()},60);
 }
 function closeSheet(){$('#sheet').innerHTML='';sheetKind=null}
 const num=v=>+String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g,'')||0;
@@ -812,6 +812,7 @@ document.addEventListener('click',async e=>{
   if(a==='bopen'){S.bOpen=S.bOpen===el.dataset.v?null:el.dataset.v;render();return}
   if(a==='tips'){tipsSheet();return}
   if(a==='how'){howSheet();return}
+  if(a==='boughtlist'){boughtSheet();return}
   if(a==='spendlist'){closeSheet();go('spend');return}
   if(a==='startmonth'){startSheet();return}
   if(a==='pastmonth'){go('spend');S.month=el.dataset.v;render();return}
@@ -844,6 +845,7 @@ document.addEventListener('click',async e=>{
   if(a==='payskip'){const id=sheetId,ks=el.dataset.k.split(',');closeSheet();await write(()=>db.collection('ob').doc(id).update({paid:Object.fromEntries(ks.map(k=>[k,'skip']))}));toast('انشال المتأخر ✓');return}
   if(a==='batreq'){try{await BAT.request()}catch(e){}setTimeout(checkBat,1500);return}
   if(a==='batopen'){try{await BAT.openLaunch()}catch(e){}return}
+  if(a==='fixedgo'){closeSheet();go('fixed');return}
   if(a==='food'){foodSheet();return}
   if(a==='foodunpay'){const i=el.dataset.id,k=el.dataset.k;closeSheet();await unpay(i,k);toast('انشالت الدفعة ✓');return}
   if(a==='flexnew'){flexNewSheet();return}
@@ -1103,6 +1105,18 @@ function howSheet(){
   showSheet(`<h3>وين راحت؟</h3><div class="note" style="text-align:start;margin:-10px 0 8px">${esc(cycRange(b.k))}</div><div class="how">${L.map(([n,v])=>kv(esc(n),esc(fmt(v)))).join('')}<div class="kv tot"><span>صرفت</span><b>${esc(fmt(b.out))}</b></div></div>
   <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" data-act="spendlist">كل المصاريف بالتفصيل</button></div>`);
 }
+// شنو اشترينا هذا الشهر: كل شي عدا المصاريف الثابتة والأقساط، والمسواق بأسماء أغراضه
+function boughtSheet(){
+  const k=curCyc(),a=cycStart(k),z=cycEnd(k),tx=txOf(k).filter(t=>t.type!=='income'&&!t.ob),tot=sum(tx,t=>t.amount),fixed=budgetCalc(k).out-tot;sheetKind='bought';sheetId='b';
+  const rows=tx.map(t=>{const l=S.shoplog.find(x=>x.tx===t.id),shop=isShopTx(t),names=l?(l.items||[]).map(i=>i.title||i):Array.isArray(t.items)?t.items:[];
+    return{d:t.date||'',ts:t.ts||0,v:fmt(t.amount),t:shop&&names.length?'مسواق':t.note||(shop?'مسواق':fnm(t.cat||'أخرى')),s:names.length?names.join('، '):t.note&&!shop?fnm(t.cat||''):'',act:l?`data-act="logview" data-id="${esc(l.id)}"`:`data-act="edit" data-kind="tx" data-id="${esc(t.id)}"`}});
+  // مسواق اكتمل بدون ما تنكتب كلفته: يظهر بالقائمة وما يدخل بالمجموع
+  for(const l of S.shoplog)if(!l.tx&&!+l.cost&&l.date>=a&&l.date<=z)rows.push({d:l.date,ts:l.ts||0,v:'بدون كلفة',nc:1,t:'مسواق',s:(l.items||[]).map(i=>i.title||i).join('، '),act:`data-act="logview" data-id="${esc(l.id)}"`});
+  rows.sort((x,y)=>y.d.localeCompare(x.d)||y.ts-x.ts);const G={};for(const r of rows)(G[r.d]=G[r.d]||[]).push(r);
+  showSheet(`<h3>شنو اشترينا؟</h3><div class="note" style="text-align:start;margin:-10px 0 8px">${esc(cycRange(k))}</div>
+  ${rows.length?`<div class="how"><div class="kv tot" style="border-top:0!important"><span>المجموع</span><b>${esc(fmt(tot))}</b></div></div>${Object.entries(G).map(([d,xs])=>`<div class="day">${esc(dlabel(d))}</div><div class="card">${xs.map(r=>`<div class="row" ${r.act}><div class="main"><div class="t">${esc(r.t)}</div>${r.s?`<div class="s">${esc(r.s)}</div>`:''}</div><span class="${r.nc?'nc':'amt'}">${esc(r.v)}</span></div>`).join('')}</div>`).join('')}`:'<p>ماكو مشتريات هذا الشهر.</p>'}
+  ${fixed>0?`<button type="button" class="linkrow" data-act="fixedgo"><span>المصاريف الثابتة وحدها</span><span class="amt">${esc(fmt(fixed))}</span></button>`:''}`);
+}
 const QNAME={'مطاعم':'أكل برا','ترفيه وطلعات':'طلعات وسفر','وقود ومواصلات':'مواصلات'};
 function tipsSheet(){
   const al=budgetAlert();if(!al)return;sheetKind='tips';sheetId='t';
@@ -1150,7 +1164,7 @@ function scrHome(){
   const kOpen=S.items.filter(i=>i.sec==='kid'&&!i.done).length,role=myRole();
   const all=homeAlerts(),fold=WARM&&!S.alOpen&&all.length>1,al=fold?[all.find(x=>x[0]==='red')||all[0]]:all.slice(0,WARM?9:3);
   let h=al.length?`<div class="card alerts${fold?' alr':''}">${al.map(([c,ic,t,act])=>`<button class="arow ${c}" ${act}><span aria-hidden="true">${ic}</span><span class="tx">${esc(t)}</span>${fold?'':'<span class="go">‹</span>'}</button>`).join('')}${fold?`<button class="more" data-act="almore">${all.length===2?'وواحد غيره':`و${all.length-1} غيرها`}</button>`:''}</div>`:'';
-  const bx=b.income?`<div class="gline"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>${track(b)}<div class="gline"><span>صرفت لحد الآن</span><b class="${pctOf(b)>1?'neg':''}">${esc(comma(b.out))}</b></div><div class="gnote">${Math.round(pctOf(b)*100)}٪ من الدخل</div>`:'';
+  const bx=b.income?`<div class="gline"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>${track(b)}<div class="gline gtap" data-act="boughtlist"><span>صرفت لحد الآن</span><b class="${pctOf(b)>1?'neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></div><div class="gnote">${Math.round(pctOf(b)*100)}٪ من الدخل</div>`:'';
   const bl=b.income?'':b.out?`صرفت <em>${short(b.out)}</em> لحد الآن`:'حدد دخلك';
   h+=`<div class="tiles">
   ${tile('budget',bl,0,{wide:true,extra:bx})}
@@ -1244,7 +1258,7 @@ const kv=(l,v,act='')=>`<div class="kv" ${act}><span>${l}</span><b>${v}</b></div
 function scrBudget(){
   const b=budgetCalc(),al=budgetAlert();
   const why=b.out?'<button class="linkbtn" data-act="how">وين راحت؟</button>':'';
-  let h=b.income?gaugeBig(b)+`<div style="text-align:center">${why}</div>`:`<div class="bigsum"><small>صرفت لحد الآن</small><b>${esc(comma(b.out))}</b>${why}</div>`;
+  let h=b.income?gaugeBig(b)+`<div style="text-align:center">${why}</div>`:`<div class="bigsum"><small>صرفت لحد الآن</small><b data-act="boughtlist">${esc(comma(b.out))}</b>${why}</div>`;
   if(al)h+=`<button class="alert1 ${al.lvl===2?'red':''}" data-act="tips"><span>⚠️ ${esc(al.text)}</span><span>الحل ‹</span></button>`;
   const ns=myRole()!=='wife'&&needStart();if(ns)h+=`<button class="btn wideb" data-act="startmonth">ابدأ الشهر الجديد</button>`;
   const acc=(id,n,body)=>{const on=S.bOpen===id;return`<div class="acc${on?' on':''}"><button class="acch" data-act="bopen" data-v="${id}" aria-expanded="${on}"><span>${n}</span><span class="go">‹</span></button>${on?`<div class="accb">${body()}</div>`:''}</div>`};
