@@ -1,62 +1,35 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>نسور بيتنا</title>
-<meta name="claude:search" content="Arabic 3D anti-aircraft and flying game played in a real room through the phone camera. The player picks a side: aim a twin cannon at small warplanes that come through the doorway, or fly a plane past the cannon to clear ten target rings. One person plays against the phone, or two people play on two linked phones. Realistic military style with radar, tracers, smoke and fire.">
+<meta name="claude:search" content="Arabic 3D flying toy for the phone camera. A small realistic military aircraft appears in the real room and glides calmly to wherever the phone points, circles there, and lands on the floor or a table. Three aircraft to choose from. It can also be tried in a drawn living room without the camera, like a tabletop flight simulator or drone app.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--steel:#1c2327;--mid:#2c363b;--ink:#eef2ee;--sand:#cdbb93;--red:#e2492b;--glass:#141a1dc7}
+:root{color-scheme:dark;--steel:#1c2327;--mid:#2c363b;--ink:#eef2ee;--sand:#cdbb93;--red:#e2492b;--glass:#141a1db8}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#4b5358;color:var(--ink);font:400 16px/1.55 Alexandria,Tahoma,sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #ui{position:fixed;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none}#ui.ar{background:transparent}
 button{font:600 16px/1.25 Alexandria,Tahoma,sans-serif;min-height:48px;padding:9px 14px;border:1px solid #ffffff2e;border-radius:6px;color:var(--ink);background:var(--mid);cursor:pointer;pointer-events:auto;touch-action:manipulation}
-button:active{filter:brightness(1.25)}button:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{opacity:.4}[hidden]{display:none!important}
-.bar{position:absolute;top:10px;right:10px;left:10px;display:flex;gap:6px;align-items:stretch}.bar button{min-height:46px;background:var(--glass);padding:4px 12px;font-size:14px}.bar .push{margin-inline-start:auto}
-.plate{background:var(--glass);border:1px solid #ffffff2e;border-radius:6px;padding:4px 11px;min-width:62px;text-align:center;line-height:1.2}.plate b{display:block;font:600 21px/1.15 Alexandria,sans-serif;font-variant-numeric:tabular-nums;direction:ltr}.plate span{font-size:13px;color:var(--sand)}
-#aim{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px;filter:drop-shadow(0 0 1px #000)}
-#hint{position:absolute;top:118px;left:16px;right:16px;text-align:center;font:600 20px/1.4 Alexandria,sans-serif;text-shadow:0 1px 3px #000,0 0 14px #000}
-#paim{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px;filter:drop-shadow(0 0 1px #000);transition:transform .15s}#paim.lock{stroke:#ffb53d;transform:scale(.8)}#pedge{border-bottom-color:#ffb53d!important}
-#edge,#pedge{position:absolute;left:50%;top:50%;width:0;height:0;border:11px solid transparent;border-bottom:22px solid var(--red);margin:-24px -11px}
-#low{position:absolute;bottom:16px;left:12px;right:12px;display:flex;align-items:end;gap:14px;direction:ltr}#radar{width:108px;height:108px;flex:none}
-#heat{flex:1;direction:rtl;font-size:13px;text-shadow:0 1px 3px #000}.gauge{height:12px;border-radius:2px;background:var(--glass);border:1px solid #ffffff55;overflow:hidden;direction:ltr}.gauge i{display:block;height:100%;width:0;background:var(--sand)}
+button:active{filter:brightness(1.25)}button:focus-visible{outline:2px solid #fff;outline-offset:2px}[hidden]{display:none!important}
 .sheet{position:absolute;bottom:0;left:0;right:0;margin:auto;width:min(100%,560px);background:#1c2327f2;border-top:3px solid var(--red);padding:18px 18px 20px;pointer-events:auto}
-.sheet h1{font:800 34px/1.15 Alexandria,sans-serif;margin:0 0 6px}.sheet p{margin:0 0 12px;color:#d5dbd6}.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
-.pick button{min-height:62px;font-size:18px}.sheet [aria-pressed=true]{background:var(--sand);color:#1a1712;border-color:var(--sand)}
-.go{background:var(--red);color:#fff;width:100%;min-height:58px;font-size:18px;margin-top:8px;border-color:var(--red)}
-#setup{position:absolute;bottom:0;left:0;right:0;background:#1c2327e6;border-top:3px solid var(--red);padding:14px;text-align:center;font-size:18px}#here{background:var(--red)}
-#code{display:block;font:800 68px/1 Alexandria,sans-serif;letter-spacing:12px;text-align:center;direction:ltr;margin:8px 0 12px;font-variant-numeric:tabular-nums}
-#num{width:100%;font:800 40px/1 Alexandria,sans-serif;text-align:center;letter-spacing:12px;direction:ltr;padding:10px;border:1px solid var(--sand);border-radius:6px;background:#11171a;color:var(--ink)}
-#pilot{position:absolute;inset:0}#life{position:absolute;top:80px;right:10px;left:10px;display:flex;gap:10px;align-items:center;font-size:13px;text-shadow:0 1px 3px #000}#life .gauge{width:140px}
-#pad{position:absolute;left:0;bottom:0;width:58%;height:55%;pointer-events:auto;touch-action:none}#stick{position:absolute;left:20px;bottom:24px;width:128px;height:128px;border-radius:50%;border:1px solid #ffffff80;background:#141a1d73}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#e8ece6d9}
-#pbtn{position:absolute;right:14px;bottom:22px;display:grid;gap:10px}#pbtn button{width:112px;height:74px;font-size:18px;touch-action:none;background:var(--glass)}
-#warnE{position:absolute;inset:0;box-shadow:inset 0 0 0 5px var(--red),inset 0 0 90px #e2492bcc;opacity:0}
+h1{font:800 34px/1.15 Alexandria,sans-serif;margin:0 0 6px}.sheet p{margin:0 0 14px;color:#d5dbd6}.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
+[aria-pressed=true]{background:var(--sand);color:#1a1712;border-color:var(--sand)}.go{background:var(--red);border-color:var(--red);color:#fff;width:100%;min-height:58px;font-size:18px;margin-top:8px}
+#top{position:absolute;top:10px;right:10px;left:10px;display:flex;gap:6px;justify-content:flex-end}#top button{min-height:46px;background:var(--glass);font-size:14px}
+#low{position:absolute;bottom:22px;left:16px;right:16px;display:flex;gap:10px;justify-content:center}#low button{width:140px;min-height:60px;background:var(--glass);font-size:18px}#low [aria-pressed=true]{background:var(--sand)}
+#aim{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;opacity:.85;filter:drop-shadow(0 0 1px #000)}
+#hint{position:absolute;bottom:104px;left:16px;right:16px;text-align:center;font:600 19px/1.4 Alexandria,sans-serif;text-shadow:0 1px 3px #000,0 0 14px #000}
+#edge{position:absolute;left:50%;top:50%;width:0;height:0;border:9px solid transparent;border-bottom:18px solid #ffffffd0;margin:-20px -9px}
 #wait{position:fixed;inset:0;display:grid;place-items:center;background:var(--steel);font:600 20px Alexandria,sans-serif;text-align:center;padding:24px}
 </style></head><body>
-<canvas id="view" aria-label="الهول والطيارات، ثلاثي الأبعاد"></canvas>
+<canvas id="view" aria-label="طيارة تطير بالغرفة، ثلاثي الأبعاد"></canvas>
 <div id="ui">
-  <div id="game" hidden>
-    <div class="bar"><div class="plate"><b id="score">0</b><span id="scoreT">نقطة</span></div><div class="plate"><b id="time">90</b><span>ثانية</span></div><div class="plate" id="starP" hidden><b id="starN">0</b><span>أهداف</span></div><button id="quit" class="push">إنهاء</button><button id="mute" aria-pressed="false">الصوت</button></div>
-    <svg id="aim" viewBox="-60 -60 120 120" fill="none" stroke="#f4f7f2" stroke-width="1.6" aria-hidden="true"><circle r="22"/><circle r="44" stroke-dasharray="3 8" opacity=".75"/><path d="M0-56v22M0 56V34M-56 0h22M56 0H34M-5 0h10M0-5v10"/></svg>
-    <div id="edge" hidden></div>
-    <div id="low"><canvas id="radar" width="216" height="216" aria-label="الرادار"></canvas><div id="heat"><span id="heatT">حرارة المدفع</span><div class="gauge"><i></i></div></div></div>
-  </div>
-  <div id="pilot" hidden><div id="warnE"></div>
-    <div class="bar"><div class="plate"><b id="pStars">0/10</b><span>أهداف</span></div><div class="plate"><b id="pTime">-</b><span>ثانية</span></div><button id="tilt" class="push" aria-pressed="false">ميلان</button><button id="pquit">إنهاء</button></div>
-    <div id="life"><div class="gauge" role="img" aria-label="سلامة الطيارة"><i></i></div><span id="lives"></span></div>
-    <div id="pad"><div id="stick"><i></i></div></div>
-    <div id="pbtn"><button id="guard">تشويش (2)</button><button id="boost">مراوغة</button></div>
-    <svg id="paim" viewBox="-40 -40 80 80" fill="none" stroke="#f4f7f2" stroke-width="2" aria-hidden="true"><path d="M-30-14V-30H-14M30-14V-30H14M-30 14V30H-14M30 14V30H14"/><circle r="2.5" fill="#f4f7f2" stroke="none"/></svg><div id="pedge" hidden></div></div>
-  <div id="hint" role="status"></div>
-  <section id="setup" hidden><span id="step"></span><div class="row"><button id="back">تراجع</button><button id="here" hidden>هنا وسط الهول</button><button id="leave">إنهاء الكاميرا</button></div></section>
-  <section id="duo" class="sheet" hidden><h1 id="dT"></h1><p id="dP"></p><b id="code" hidden></b><input id="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="رقم الربط" hidden>
-    <div class="row pick"><button id="r-gun">أنا المدفع</button><button id="r-fly">أنا الطيار</button><button id="join" hidden>ادخل</button><button id="dBack">رجوع</button></div></section>
-  <section id="menu" class="sheet"><h1 id="title">نسور بيتنا</h1><p id="say"></p>
-    <div class="row pick" id="side" role="group" aria-label="اختار جهتك"><button id="s-gun">المدفع</button><button id="s-fly">الطيارة</button></div>
-    <button id="cam" class="go" hidden>ابدأ بغرفتي الحقيقية</button>
-    <div class="row"><button id="play">تدريب بدون كاميرا</button><button id="exit" hidden>إنهاء الكاميرا</button></div>
-    <div class="row"><button id="two" hidden>لاعبين اثنين بموبايلين</button><button id="swap" hidden>بدّلوا الأدوار</button><button id="unlink" hidden>افصل الموبايل الثاني</button></div>
-    <div class="row" role="group" aria-label="الصعوبة"><button id="easy">سهل</button><button id="hard">صعب</button><button id="occ" aria-pressed="true" hidden>اختفاء ورا الأثاث</button></div></section>
+  <div id="game" hidden><div id="top"><button id="mute" aria-pressed="false">الصوت</button><button id="quit">إنهاء</button></div>
+    <svg id="aim" viewBox="-23 -23 46 46" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><circle r="13" stroke-dasharray="14 6.4"/><circle r="1.8" fill="#fff" stroke="none"/></svg><div id="edge" hidden></div>
+    <div id="hint" role="status"></div><div id="low"><button id="land">هبوط</button><button id="fast" aria-pressed="false">أسرع</button></div></div>
+  <section id="menu" class="sheet"><h1>نسور بيتنا</h1><p id="say">طيارتك تطلع بالغرفة. وجّه الموبايل على أي مكان، وهي تروحله بهدوء.</p>
+    <div class="row" role="group" aria-label="اختار الطيارة"><button id="k-fighter">مقاتلة</button><button id="k-scout">مسيّرة</button><button id="k-bomber">هجومية</button></div>
+    <button id="cam" class="go" hidden>طيّرها بغرفتي</button><div class="row"><button id="play">جرّبها بدون كاميرا</button></div></section>
 </div>
 <div id="wait">جاري التجهيز…</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -68,24 +41,21 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rr=(a,b)=>a+R()*(b-a),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),UP=V(0,1,0),turnTo=d=>((d+9.42478+62.8319)%6.28319)-3.14159;
 
-/* ---------- Scene. Everything in the game lives in `arena`: the door's foot is the origin, +z points into the room ---------- */
+/* ---------- Scene ---------- */
 const renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.85);
-const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(58,1,.04,40),arena=new THREE.Group(),setupG=new THREE.Group();scene.add(arena,setupG,camera);
-{const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(new RoomEnvironment(),.03).texture;scene.environmentIntensity=.45;g.dispose()}
-const sky=new THREE.HemisphereLight('#fff6e6','#5d5146',.7);scene.add(sky);
-const sun=new THREE.DirectionalLight('#ffe9c8',1.9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0008;sun.shadow.normalBias=.01;sun.shadow.radius=5;
-Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.5,far:12});sun.position.set(1.2,6,4.2);sun.target.position.set(0,0,2.4);arena.add(sun,sun.target);
-const D={w:.95,h:2.05,mid:V(0,0,2.9)};                 // the door, and where the cannon stands
-
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.9);
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(58,1,.04,40),arena=new THREE.Group();scene.add(arena);
+{const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(new RoomEnvironment(),.03).texture;g.dispose()}
+const sky=new THREE.HemisphereLight('#fff6e6','#5d5146',.7),sun=new THREE.DirectionalLight('#ffe9c8',1.9);scene.add(sky);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0008;sun.shadow.normalBias=.01;sun.shadow.radius=6;
+Object.assign(sun.shadow.camera,{left:-1.6,right:1.6,top:1.6,bottom:-1.6,near:.3,far:8});scene.add(sun,sun.target);
+const D={w:.95,h:2.05};                                // the drawn hall's doorway
 function tex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 const wrap=(t,x,y)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(x,y);return t};
 function speck(g,w,h,n,a,s=2){for(let i=0;i<n;i++){const v=R()>.5?255:0;g.fillStyle=`rgba(${v},${v},${v},${R()*a})`;g.fillRect(R()*w,R()*h,R()*s+.5,R()*s+.5)}}
 const std=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.6,...o});
 const grit=wrap(tex(256,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);speck(g,w,h,5000,.25);g.strokeStyle='#ffffff30';for(let i=0;i<40;i++){g.beginPath();const x=R()*w,y=R()*h;g.moveTo(x,y);g.lineTo(x+rr(-30,30),y+rr(-8,8));g.stroke()}},false),2,2);
-const M={metal:std('#3a3e41',{metalness:.85,roughness:.42,roughnessMap:grit,bumpMap:grit,bumpScale:.25}),dark:std('#191b1d',{metalness:.6,roughness:.55}),barrel:std('#2b2e31',{metalness:.9,roughness:.36,emissive:'#ff3a08',emissiveIntensity:0}),
-  paint:std('#4d5144',{metalness:.35,roughness:.62,roughnessMap:grit,bumpMap:grit,bumpScale:.35}),brass:std('#b98a3c',{metalness:.95,roughness:.28}),rubber:std('#1a1a1a',{roughness:.95}),tracer:new THREE.MeshBasicMaterial({color:'#ffe3a1',toneMapped:false}),glow:new THREE.MeshBasicMaterial({color:'#ffb14a',transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),hide:new THREE.MeshBasicMaterial({colorWrite:false})};
+const M={rubber:std('#1a1a1a',{roughness:.95})};
 function mesh(g,m,x=0,y=0,z=0,c=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=c;o.receiveShadow=true;return o}
 const cyl=(a,b,h,n=24)=>new THREE.CylinderGeometry(a,b,h,n),rb=(w,h,d,r=.008)=>new RoundedBoxGeometry(w,h,d,3,Math.min(r,w/2.1,h/2.1,d/2.1));
 
@@ -132,7 +102,8 @@ function model(kind){
   const g=new THREE.Group(),B=new THREE.Group(),S=SHAPES[kind],flames=[];g.add(B);B.add(mesh(S.geo,KINDS[kind].paint),mesh(S.dk,nozzleM,0,0,0,false));if(S.glass)B.add(mesh(S.glass,glassM,0,0,0,false));if(S.st)B.add(mesh(S.st,missM));
   for(const[x,y,z,r]of S.jets){const f=mesh(new THREE.CylinderGeometry(r*.8,r*.12,.17,16,1,true).translate(0,-.085,0).rotateX(Math.PI/2),flameM,x,y,z-.02,false);f.receiveShadow=false;flames.push(f);B.add(f)}
   B.add(mesh(bulb,navR,S.tips,.006,S.tipZ,false),mesh(bulb,navG,-S.tips,.006,S.tipZ,false));const beacon=mesh(bulb,navW,0,kind==='fighter'?.066:.06,-.1,false);B.add(beacon);
-  g.scale.setScalar(KINDS[kind].k);return{g,B,flames,beacon};
+  g.scale.setScalar(KINDS[kind].k);const gear=new THREE.Group();for(const[x,z]of[[0,.24],[.07,-.1],[-.07,-.1]])gear.add(mesh(cyl(.004,.004,.09,8),missM,x,-.06,z),mesh(cyl(.016,.016,.01,18).rotateZ(Math.PI/2),M.rubber,x,-.104,z));B.add(gear);
+  return{g,B,flames,beacon,gear};
 }
 
 /* ---------- Smoke, fire and sparks: soft lit sprites, drawn in one call ---------- */
@@ -147,36 +118,6 @@ const LOOK={fire:{c:[[1,.86,.5],[1,.42,.1],[.16,.13,.12]],a:.95,add:[1,.85,0],gr
 let np=0;function puff(p,size,n,kind,speed=1){const L=LOOK[kind];for(let i=0;i<n;i++){const q=puffs[np=(np+1)%NP],a=R()*6.28,e=R()*2-1,c=Math.sqrt(1-e*e),s=speed*(.35+R());Object.assign(q,{t:0,T:rr(...L.T),x:p.x,y:p.y,z:p.z,vx:Math.cos(a)*c*s,vy:e*s,vz:Math.sin(a)*c*s,r:size*rr(...L.r),rot:R()*6.28,w:rr(-.7,.7),L})}}
 function drift(dt){puffs.forEach((q,i)=>{if(q.t>=q.T){pa.array[i*4+3]=0;return}q.t+=dt;const k=Math.min(1,q.t/q.T),L=q.L,f=Math.max(0,1-(L.spark?1.2:2.6)*dt);q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vx*=f;q.vz*=f;q.vy=q.vy*f+(L.spark?-5:(L.lift??.1))*dt;q.rot+=q.w*dt;if(q.y<.02){q.y=.02;q.vy=0}
   const j=k<.3?k/.3:(k-.3)/.7,A=k<.3?L.c[0]:L.c[1],B=k<.3?L.c[1]:L.c[2],o=i*4;pa.array[o]=q.x;pa.array[o+1]=q.y;pa.array[o+2]=q.z;pa.array[o+3]=k>=1?0:q.r*(1+L.grow*Math.sqrt(k));for(let c=0;c<3;c++)pc.array[o+c]=(A[c]+(B[c]-A[c])*j)*(L.spark?2:1);pc.array[o+3]=L.a*Math.min(1,k*14)*(1-k)**1.2;pd.array[i*2]=q.rot;pd.array[i*2+1]=L.spark?2:k<.3?L.add[0]+(L.add[1]-L.add[0])*j:L.add[1]*(1-j)});pa.needsUpdate=pc.needsUpdate=pd.needsUpdate=true}
-const blast=new THREE.PointLight('#ffa24d',0,5,2);arena.add(blast);
-function explode(p,k=1){puff(p,.1*k,14,'fire',1.1*k);puff(p,.13*k,12,'smoke',.6*k);puff(p,.012,26,'spark',3*k);blast.position.copy(p);blast.intensity=9*k}
-const shells=[...Array(44)].map(()=>{const m=mesh(new THREE.CapsuleGeometry(.0035,.17,3,6).rotateX(Math.PI/2),M.tracer,0,0,0,false),h=mesh(new THREE.CapsuleGeometry(.011,.19,3,8).rotateX(Math.PI/2),M.glow.clone(),0,0,0,false);h.material.opacity=.35;m.add(h);m.receiveShadow=h.receiveShadow=false;m.visible=false;arena.add(m);return m});
-const debris=[];function scrap(p,kind){for(let i=0;i<11;i++){const m=mesh(i<3?rb(rr(.07,.13),.006,rr(.04,.08),.002):rb(rr(.015,.05),rr(.006,.02),rr(.02,.05),.003),i%3?KINDS[kind].paint:M.dark,p.x,p.y,p.z);m.userData={v:V(rr(-1.5,1.5),rr(1,2.6),rr(-1.5,1.5)),w:V(rr(-14,14),rr(-14,14),rr(-14,14)),t:0};arena.add(m);debris.push(m)}}
-
-/* ---------- Twin autocannon: seen from behind when you hold it, on a mount when it stands in the room ---------- */
-const jacket=(()=>{const t=wrap(tex(64,64,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,64,64);g.fillStyle='#000';for(const[x,y]of[[16,16],[48,48]]){g.beginPath();g.ellipse(x,y,9,12,0,0,7);g.fill()}},false),6,9);return new THREE.MeshStandardMaterial({color:'#34383b',metalness:.85,roughness:.45,alphaMap:t,alphaTest:.5,side:THREE.DoubleSide})})();
-function cannon(){
-  const g=new THREE.Group(),barrels=[],X=Math.PI/2;
-  g.add(mesh(rb(.1,.062,.21,.006),M.paint,0,0,.02),mesh(rb(.084,.018,.17,.004),M.metal,0,.038,.02),mesh(rb(.105,.01,.05,.002),M.dark,0,.012,-.06),mesh(rb(.108,.03,.016,.003),M.metal,0,-.008,.1));
-  for(const s of[-1,1]){g.add(mesh(rb(.03,.07,.1,.004),M.paint,s*.075,-.012,.03));for(let i=0;i<6;i++){g.add(mesh(cyl(.0052,.0052,.036,12).rotateZ(X),M.brass,s*.062,.03-i*.001,-.012+i*.0135),mesh(new THREE.ConeGeometry(.005,.014,12).rotateZ(s*X),M.metal,s*.036,.03,-.012+i*.0135))}
-    for(const z of[-.055,.04,.09])g.add(mesh(cyl(.0035,.0035,.004,6).rotateZ(X),M.metal,s*.0515,.012,z))}
-  for(const s of[-1,1]){const b=new THREE.Group();b.position.set(s*.03,.004,-.085);b.home=-.085;b.add(mesh(cyl(.0085,.0105,.36,20).rotateX(X),M.barrel,0,0,-.17),mesh(new THREE.CylinderGeometry(.0175,.0175,.17,20,1,true).rotateX(X),jacket,0,0,-.09),mesh(cyl(.0195,.0195,.012).rotateX(X),M.metal,0,0,-.003),mesh(cyl(.0185,.0185,.008).rotateX(X),M.metal,0,0,-.178),mesh(cyl(.014,.011,.045,16).rotateX(X),M.dark,0,0,-.36));for(const y of[0,1,2])b.add(mesh(rb(.03,.004,.006,.001),M.dark,0,0,-.348-y*.011));
-    const f=new THREE.Group();f.position.z=-.4;for(let i=0;i<3;i++){const q=mesh(new THREE.PlaneGeometry(.15,.07),flashM,0,0,-.045,false);q.receiveShadow=false;q.rotation.set(0,X,0);const h=new THREE.Group();h.add(q);h.rotation.z=i*1.047;f.add(h)}f.visible=false;b.add(f);b.flash=f;g.add(b);barrels.push(b)}
-  const ring=r=>mesh(new THREE.TorusGeometry(r,.0011,8,48),M.dark,0,.088,-.07,false);g.add(ring(.03),ring(.015),mesh(rb(.0014,.06,.0014,.0004),M.dark,0,.088,-.07,false),mesh(rb(.06,.0014,.0014,.0004),M.dark,0,.088,-.07,false),mesh(rb(.004,.024,.004,.001),M.metal,0,.05,-.07),mesh(rb(.012,.02,.006,.002),M.metal,0,.054,.09));
-  for(const s of[-1,1]){const h=mesh(cyl(.0095,.011,.075,16),M.rubber,s*.042,-.025,.135);h.rotation.x=-.3;g.add(h,mesh(rb(.01,.01,.05,.003),M.metal,s*.042,.008,.12))}
-  return{g,barrels};
-}
-const flashM=new THREE.MeshBasicMaterial({map:tex(128,64,(g,w,h)=>{for(let i=0;i<26;i++){const y=h/2+rr(-1,1)*(3+R()*17),l=rr(.35,1)*w,q=g.createLinearGradient(0,0,l,0);q.addColorStop(0,'#fff8dc');q.addColorStop(.35,'#ffb84aa0');q.addColorStop(1,'#ff5a0000');g.strokeStyle=q;g.lineWidth=rr(1,6);g.beginPath();g.moveTo(0,h/2);g.quadraticCurveTo(l*.4,y,l,h/2+(y-h/2)*.7);g.stroke()}}),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false});
-const {g:gun,barrels}=cannon();gun.visible=false;gun.scale.setScalar(.58);scene.add(gun);gun.traverse(o=>{o.castShadow=false});
-const turret=new THREE.Group(),head=new THREE.Group(),tilt=new THREE.Group();turret.visible=false;arena.add(turret);let tBarrels;
-{ const c=cannon();tBarrels=c.barrels;c.g.scale.setScalar(2.1);c.g.rotation.y=Math.PI;tilt.add(c.g);tilt.position.y=.98;head.add(tilt);
-  for(const s of[-1,1])head.add(mesh(rb(.022,.24,.12,.005),M.paint,s*.215,.9,0),mesh(cyl(.035,.035,.03).rotateZ(Math.PI/2),M.metal,s*.225,.98,0));head.add(mesh(rb(.46,.035,.16,.006),M.paint,0,.78,0),mesh(cyl(.09,.1,.05),M.metal,0,.745,0));
-  for(const s of[-1,1]){const p=mesh(rb(.26,.42,.012,.003),M.paint,s*.27,1.06,.2);p.rotation.set(-.14,s*.22,0);head.add(p)}
-  turret.add(head,mesh(cyl(.045,.06,.5),M.paint,0,.49,0),mesh(cyl(.08,.08,.03),M.metal,0,.3,0));for(let i=0;i<3;i++){const a=i*2.0944+.5,l=mesh(cyl(.017,.022,.66),M.paint,Math.sin(a)*.24,.16,Math.cos(a)*.24);l.rotation.set(Math.cos(a)*-1.13,0,Math.sin(a)*1.13,'XYZ');l.quaternion.setFromUnitVectors(UP,V(-Math.sin(a)*.82,.57,-Math.cos(a)*.82).normalize());turret.add(l,mesh(cyl(.055,.06,.016),M.metal,Math.sin(a)*.5,.01,Math.cos(a)*.5))}}
-
-/* ---------- Doorway: in the real room, unseen masks beside the door hide whatever is still outside ---------- */
-const mask=new THREE.Group();mask.visible=false;arena.add(mask);
-function buildGate(){mask.clear();const{w,h}=D,add=(W,H,x,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),M.hide);m.position.set(x,y,0);m.renderOrder=-50;mask.add(m)};add(5,6,-w/2-2.5,1);add(5,6,w/2+2.5,1);add(w,4,0,h+2)}
-
 /* ---------- Sound ---------- */
 let AC=null,out=null,muted=false;const voices=[];
 function wake(){if(AC){AC.resume?.();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();out=AC.createGain();out.gain.value=muted?0:.8;out.connect(AC.destination);
@@ -188,183 +129,7 @@ const hum=(v,p,d,pan,near)=>{const t=AC.currentTime;v.g.gain.setTargetAtTime(nea
 const buzz=v=>{try{navigator.vibrate?.(v)}catch{}};
 $('mute').onclick=()=>{muted=!muted;wake();if(out)out.gain.value=muted?0:.8;$('mute').textContent=muted?'صامت':'الصوت';$('mute').setAttribute('aria-pressed',muted)};
 
-/* ---------- Game state ----------
-   side: gun | fly = what this phone plays. net = the linked second phone, or null when one person plays against the phone. */
-const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-const SOLO=90,DUEL=120,LIVES=3,NEED=10;
-const S={on:false,t:0,score:0,down:0,fled:0,shots:0,hits:0,heat:0,hot:false,trigger:false,cool:0,side:0,next:0,easy:store.get('nusoor-level')!=='hard'};
-const L={stars:[],got:0,down:0,live:false,t:0};          // a duel round: ring targets cleared and planes lost, same on both phones
-let side=store.get('nusoor-side')==='fly'?'fly':'gun',net=null,ready=false,waiting=false,flying=false;
-const planes=[],eye=V(0,1.5,2.9),look=V(0,0,-1);let clock=0,recoil=0,inAR=false;
-const send=m=>{if(net?.open)try{net.send(m)}catch{}},length=()=>net?DUEL:SOLO,wipe=()=>{for(const p of planes.splice(0))arena.remove(p.g);for(const s of shells)s.visible=false};
-let hintT=0;function hint(t,s=1.6){$('hint').textContent=t;hintT=clock+s}
-function screen(n){for(const k of['menu','game','setup','duo','pilot'])$(k).hidden=k!==n;if(n==='menu'||n==='duo'||n==='setup'){$('hint').textContent='';hintT=0}}
-function waypoint(){                                  // a point around the cannon, inside the room
-  if(!S.on&&!L.live&&!inAR)return V(rr(-.9,.9),rr(1.3,1.9),rr(.9,1.9));
-  const c=D.mid,z=clamp(c.z*.82,1,2.5),x=clamp(z,1,2),a=rr(0,6.283),k=rr(.65,1);return V(c.x+Math.cos(a)*x*k,rr(.95,Math.min(2.1,D.h+.05)),Math.max(.6,c.z+Math.sin(a)*z*k))}
-
-/* ---------- Targets the pilot has to clear: a thin amber ring ---------- */
-const star=new THREE.Group();{const a=new THREE.MeshBasicMaterial({color:'#ffb53d',toneMapped:false}),h=new THREE.MeshBasicMaterial({color:'#ff9a1f',transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});star.add(mesh(new THREE.TorusGeometry(.19,.0045,10,72),a,0,0,0,false),mesh(new THREE.RingGeometry(.15,.235,72),h,0,0,0,false));for(let i=0;i<4;i++){const q=mesh(rb(.004,.045,.004,.001),a,0,0,0,false);q.geometry.translate(0,.205,0);q.rotation.z=i*1.5708;star.add(q)}star.visible=false;arena.add(star)}
-function setStar(){const q=L.stars[L.got];star.visible=!!(L.live&&q);if(q)star.position.set(...q)}
-function layTargets(){L.stars=[];let q=V(0,0,-9);while(L.stars.length<NEED){const w=waypoint();if(w.distanceTo(q)>.9&&Math.hypot(w.x-D.mid.x,w.z-D.mid.z)>.75){L.stars.push(w.toArray().map(v=>+v.toFixed(2)));q=w}}}
-
-/* ---------- Playing the cannon ---------- */
-function launch(kind){
-  const m=model(kind),k=KINDS[kind],e=S.easy;m.g.position.set(rr(-.12,.12)*D.w,D.h*rr(.5,.72),-1.1);arena.add(m.g);
-  planes.push({...m,kind,k,hp:e?Math.ceil(k.hp*.67):k.hp,v:k.v*(e?.72:1),dir:V(0,0,1),wp:[V(rr(-.1,.1),D.h*.62,.5),waypoint()],bank:0,age:0,stay:e?26:19,smoke:0,dead:0,r:.17+k.k*.08+(e?.06:.02)});if(S.on)hint('هدف داخل من الباب',1.1);
-}
-function start(){                                     // begins whichever side this phone plays
-  awake();wake();wipe();if(side==='fly')return startFly();
-  if(net&&!ready){waiting=true;$('title').textContent='ننتظر الطيار';$('say').textContent='الجولة تبدي وحدها أول ما يجهز موبايل الطيار.';screen('menu');return}
-  waiting=false;flying=false;turret.visible=false;if(net){L.live=true;layTargets();Object.assign(L,{got:0,down:0});setStar();send({t:'start',D:[D.w,D.h,D.mid.x,D.mid.z],stars:L.stars})}
-  $('scoreT').textContent=net?'أسقطت':'نقطة';$('starP').hidden=!net;Object.assign(S,{on:true,t:0,score:0,down:0,fled:0,shots:0,hits:0,heat:0,hot:false,trigger:false,cool:0,next:1.2});screen('game');view();hint(net?'أسقطه 3 مرات قبل ما يخلّص 10 أهداف':'استعد. ارمي قدام الطيارة',2.6);
-}
-function result(t,p){S.on=false;S.trigger=false;$('title').textContent=t;$('say').textContent=p;for(const q of planes)if(!q.local&&!q.remote)q.leaving=true;screen('menu');menu()}
-function finish(){
-  if(net)return duelEnd('none','المدفع أنهى الجولة');const old=+store.get('nusoor-best')||0,best=Math.max(S.score,old);store.set('nusoor-best',best);wipe();
-  result(S.score>old?'رقم قياسي جديد':'انتهت الجولة',`${S.score} نقطة. أسقطت ${S.down}، وهربت ${S.fled}. دقتك ${S.shots?Math.round(S.hits/S.shots*100):0}%. أحسن نتيجة: ${best}`)}
-function duelEnd(win,why){                            // decided on the cannon's phone, or here when one person flies alone
-  if(!L.live)return;L.live=false;setStar();if(net)send({t:'end',win,why});noise(.5,600,.4);const t=win==='gun'?'فاز المدفع':win==='fly'?'فاز الطيار':'وقفت الجولة';
-  if(side==='fly'){flying=false;if(!net)turret.visible=false;setTimeout(()=>{if(!flying&&!L.live){wipe();result(t,`${why}. خلّصت ${L.got} من ${NEED}.`)}},win==='gun'&&L.down>=LIVES?1800:200)}else result(t,`${why}. دقتك ${S.shots?Math.round(S.hits/S.shots*100):0}%.`)}
-function shell(from,d){const m=shells.find(s=>!s.visible);if(!m)return;m.position.copy(from);m.lookAt(arena.localToWorld(from.clone().add(d)));m.visible=true;m.userData={d,t:0}}
-function kickBarrel(b){b.flash.visible=true;b.flash.rotation.z=R()*6;b.flash.scale.setScalar(rr(.8,1.25));b.kick=1}
-function fire(){
-  const i=S.side^=1,from=arena.worldToLocal(barrels[i].localToWorld(V(0,0,-.42))),d=eye.clone().addScaledVector(look,5).sub(from).normalize();shell(from,d);if(net)send({t:'s',f:from.toArray().map(v=>+v.toFixed(3)),d:d.toArray().map(v=>+v.toFixed(4))});
-  kickBarrel(barrels[i]);recoil=1;S.shots++;S.heat+=S.easy?5:7;noise(.17,1500,.42);buzz(14);puff(from,.02,1,'white',.2);if(S.heat>=100){S.heat=100;S.hot=true;hint('المدفع سخن. انتظر يبرد',1.8);noise(.5,5000,.12)}
-}
-function strike(p,at){
-  S.hits++;puff(at,.012,12,'spark',2.2);puff(at,.035,2,'smoke',.3);noise(.12,3000,.35);buzz(25);p.jolt=1;
-  if(p.remote){if(p.net.s){hint('شوّش عليها وما أثّرت',.8);send({t:'block'})}else{hint('إصابة',.6);send({t:'hit'})}return}
-  if(--p.hp>0){if(p.k.hp>1)hint(p.hp===1?'بعد وحدة':'إصابة',.7);return}
-  S.down++;S.score+=p.k.pts;hint(`سقطت ال${p.k.name}: ${p.k.pts} نقطة`,1.4);kill(p)}
-function kill(p){p.dead=.001;p.spin=R()<.5?-1:1;if(p.bubble)p.bubble=0;explode(p.g.position,.8);noise(.7,900,.8);buzz([50,30,90])}
-
-/* ---------- Flight ---------- */
-const Q=V(),W=V(),Q2=V(),W2=V();
-function pose(p){p.g.lookAt(arena.localToWorld(W.copy(p.g.position).add(p.dir)));p.B.rotation.z=p.bank+Math.sin(clock*40)*.18*(p.jolt||0);for(const f of p.flames)f.scale.set(1,1,(.55+p.v*.45)*(.9+R()*.2));p.beacon.visible=(clock*1.3+p.g.id*.3)%1<.12}
-function trail(p,dt,part){if(part>=1||(p.smoke-=dt)>0)return;p.smoke=part<.4?.03:.08;puff(p.g.position,part<.4?.035:.024,1,part<.4&&R()<.3?'fire':'smoke',.08)}
-function follow(p,dt){                                // the other phone's plane: smooth its reports and carry it on between them
-  const q=p.net.q,a=Math.min(.25,clock-p.at),o=p.g.position,k=1-Math.exp(-dt*13);Q.set(q[0]+q[3]*q[7]*a,q[1]+q[4]*q[7]*a,q[2]+q[5]*q[7]*a);if(o.distanceTo(Q)>1.5)o.copy(Q);else o.lerp(Q,k);p.v=q[7];p.dir.lerp(W.set(q[3],q[4],q[5]),k).normalize();p.bank+=(q[6]-p.bank)*k;pose(p);if(p.net.s)flare(p,dt);trail(p,dt,p.hp/4)}
-function flare(p,dt){if((p.fl=(p.fl||0)-dt)<0){p.fl=.07;puff(p.g.position,.016,2,'spark',1.1);puff(p.g.position,.03,1,'white',.3)}}
-function fly(p,dt){
-  const o=p.g.position;p.age+=dt;p.jolt=Math.max(0,(p.jolt||0)-dt*4);
-  if(p.dead){p.dead+=dt;p.vy=(p.vy||0)-2.6*dt;p.dir.applyAxisAngle(UP,p.spin*2.6*dt);o.x+=p.dir.x*p.v*.7*dt;o.z+=p.dir.z*p.v*.7*dt;o.y+=p.vy*dt;Q.copy(p.dir).setY(p.vy*.8);p.g.lookAt(arena.localToWorld(W.copy(o).add(Q)));p.B.rotation.z+=p.spin*6*dt;
-    if((p.smoke-=dt)<0){p.smoke=.022;puff(o,.045,1,R()<.45?'fire':'smoke',.12)}
-    if(o.y<.05){o.y=.05;explode(o,1.5);puff(o,.16,14,'dust',1);scrap(o,p.kind);noise(1.1,700,1);buzz(80);arena.remove(p.g);p.gone=true;return false}return true}
-  if(p.remote){follow(p,dt);return true}if(p.local)return true;
-  if((p.age>p.stay||p.leaving===true)&&!p.exit){p.exit=true;p.wp=[V(0,D.h*.62,1),V(0,D.h*.62,-1.4)];if(S.on)hint('طيارة تهرب للباب',1.3)}
-  let w=p.wp[0];if(o.distanceTo(w)<(p.exit?.28:.4)){p.wp.shift();if(p.exit&&!p.wp.length){S.fled++;arena.remove(p.g);return false}if(!p.wp.length)p.wp.push(waypoint());w=p.wp[0]}
-  Q.copy(w).sub(o).normalize();
-  if(!p.exit&&p.age>1.5){W.copy(o).sub(eye);const d=W.length();if(d<.95)Q.addScaledVector(W.divideScalar(d),(.95-d)*3.2);for(const q of planes)if(q!==p&&!q.dead){W.copy(o).sub(q.g.position);const e=W.length();if(e<.6&&e>.01)Q.addScaledVector(W.divideScalar(e),(.6-e)*1.6)}Q.normalize()}
-  const before=Math.atan2(p.dir.x,p.dir.z),ang=p.dir.angleTo(Q),max=(p.exit?3.4:2.1)*Math.sqrt(p.v)*dt;if(ang>1e-4)p.dir.lerp(Q,Math.min(1,max/ang)).normalize();if(p.dir.lengthSq()<.5)p.dir.set(1,0,0);
-  const turn=turnTo(Math.atan2(p.dir.x,p.dir.z)-before)/Math.max(dt,.001);p.bank+=(clamp(-turn*.6,-1.3,1.3)-p.bank)*Math.min(1,dt*5);o.addScaledVector(p.dir,p.v*dt);if(o.z>.15)o.y=Math.max(.5,o.y);pose(p);trail(p,dt,p.hp/(S.easy?Math.ceil(p.k.hp*.67):p.k.hp));return true;
-}
-function play(dt){                                    // one step of the cannon's round
-  S.t+=dt;const left=length()-S.t;if(left<=0){net?duelEnd('gun','خلص الوقت قبل ما يخلّص الطيار أهدافه'):finish();return}
-  if(!net&&(S.next-=dt)<0){const n=planes.filter(p=>!p.dead).length,cap=S.easy?(S.t<25?1:2):(S.t<15?1:S.t<45?2:3);if(n<cap&&left>8){const q=R();launch(S.t<8?'fighter':S.t>30&&q<.22&&!planes.some(p=>p.kind==='bomber')?'bomber':q<.55?'fighter':'scout');S.next=rr(1.6,3.2)}else S.next=.4}
-  S.cool-=dt;S.heat=Math.max(0,S.heat-(S.hot?42:S.trigger?6:34)*dt);if(S.hot&&S.heat<25)S.hot=false;if(S.trigger&&!S.hot&&S.cool<=0){S.cool=.13;fire()}
-}
-function step(dt){
-  if(S.on)play(dt);
-  for(let i=planes.length-1;i>=0;i--)if(!fly(planes[i],dt))planes.splice(i,1);
-  const judge=side==='gun'?planes.filter(p=>!p.dead&&p.g.position.z>.02):flying&&!net&&me&&!me.dead?[me]:[];
-  for(const m of shells)if(m.visible){const u=m.userData,a=m.position.clone();u.t+=dt;m.position.addScaledVector(u.d,7.5*dt);const l=m.position.clone().sub(a),len=l.lengthSq();let hit=null;
-    for(const p of judge){const c=p.g.position,k=clamp(Q.copy(c).sub(a).dot(l)/len,0,1);if(W.copy(a).addScaledVector(l,k).distanceTo(c)<p.r){hit=p;break}}
-    if(side==='fly'&&m.position.z<.02){m.visible=false;puff(m.position,.02,3,'dust',.4);continue}
-    if(hit){m.visible=false;if(hit.local)meHit();else strike(hit,W.clone())}else if(m.position.y<.01){m.visible=false;puff(m.position,.03,3,'dust',.4);puff(m.position,.006,4,'spark',1.2)}else if(u.t>.85){m.visible=false;puff(m.position,.045,3,'flak',.2);if(R()<.35)noise(.2,500,.12)}}
-  for(let i=debris.length-1;i>=0;i--){const m=debris[i],u=m.userData;u.t+=dt;u.v.y-=7*dt;m.position.addScaledVector(u.v,dt);m.rotation.x+=u.w.x*dt;m.rotation.y+=u.w.y*dt;m.rotation.z+=u.w.z*dt;if(m.position.y<.006){m.position.y=.006;u.v.y*=-.28;u.v.x*=.55;u.v.z*=.55;u.w.multiplyScalar(.35)}if(u.t<1.2&&i%4===0&&R()<dt*9)puff(m.position,.014,1,'smoke',.05);if(u.t>4){m.scale.multiplyScalar(Math.max(0,1-dt*6));if(u.t>4.6){arena.remove(m);debris.splice(i,1)}}}
-  drift(dt);blast.intensity*=Math.max(0,1-dt*9);flameM.uniforms.t.value=clock%100;recoil=Math.max(0,recoil-dt*9);M.barrel.emissiveIntensity=side==='gun'?(S.heat/100)**2*1.1:0;
-  for(const b of[...barrels,...tBarrels]){b.kick=Math.max(0,(b.kick||0)-dt*11);b.position.z=b.home+b.kick*.03;b.flash.visible=b.kick>.55}
-}
-
-/* ---------- Flying the plane ---------- */
-const C={x:0,y:0,sx:0,sy:0,dash:0,wait:0,side:1,depth:1.9,lock:false,eyeP:V(),eyeD:V(0,0,-1),guard:0,guards:2,tilt:false,zero:null,n:0,send:0,aimed:0,over:0};let me=null;const chase=V(0,1.6,-4);
-const AI={yaw:0,pitch:0,cool:0,burst:0,rest:2,s:0};
-function startFly(){
-  flying=true;S.on=false;C.over=0;view();if(inAR)turret.visible=!net;
-  if(net){ready=true;send({t:'ready'});$('pTime').textContent=L.live?'':'-';if(!L.live)hint('تدرّب على الطيران لحد ما يبدي المدفع',4)}
-  else{layTargets();Object.assign(L,{got:0,down:0,live:true,t:0});C.guards=2;Object.assign(AI,{yaw:Math.PI,pitch:0,rest:3,burst:0});turret.visible=true;turret.position.set(D.mid.x,0,D.mid.z);hint(inAR?'وجّه الموبايل على الحلقة، والطيارة تروحلها':'وجّه الطيارة للحلقة',4)}
-  C.guard=0;setStar();takeoff();screen('pilot');$('pad').hidden=$('tilt').hidden=inAR;$('paim').style.display=inAR?'':'none';gauges();
-}
-function takeoff(){for(const p of planes.filter(p=>p.local)){arena.remove(p.g);planes.splice(planes.indexOf(p),1)}const m=model('fighter');m.g.position.set(0,Math.min(1.45,D.h-.45),inAR?-1.5:-3.2);arena.add(m.g);C.n++;me={...m,kind:'fighter',k:KINDS.fighter,local:true,hp:4,v:1.2,dir:V(0,0,1),hd:0,pt:0,wp:[],bank:0,age:0,smoke:0,dead:0,r:S.easy?.15:.19,mend:0};me.calm=0;planes.push(me);C.dash=C.wait=0;C.depth=1.9;chase.set(0,1.65,-3.9);gauges()}
-function gauges(){const b=$('life').firstElementChild.firstElementChild,h=Math.max(0,me?.hp||0);b.style.width=h*25+'%';b.style.background=h>2?'#9db58a':h===2?'#d9a441':'#e2492b';$('lives').textContent=L.live?`باقي ${LIVES-L.down} طيارات`:'تدريب';$('pStars').textContent=(L.live?L.got:0)+'/'+NEED;$('guard').textContent=`تشويش (${C.guards})`;$('guard').disabled=C.guards<1}
-function meHit(){if(!me||me.dead)return;if(C.guard>0){puff(me.g.position,.014,8,'spark',1.6);return}me.hp--;me.mend=0;me.calm=0;me.jolt=1;puff(me.g.position,.012,14,'spark',2.4);puff(me.g.position,.04,3,'smoke',.4);noise(.18,2400,.5);buzz(60);
-  if(me.hp<=0){me.hp=0;C.guard=0;C.over=3;kill(me);if(L.live)L.down++;send({t:'down'});hint('سقطت طيارتك',2);if(!net&&L.down>=LIVES)duelEnd('gun','أسقط المدفع 3 طيارات')}else if(me.hp===1)hint('أضرار خطيرة. راوغ 4 ثواني وتتصلّح',2);gauges()}
-const box=()=>({x0:Math.max(-2.9,D.mid.x-2.2),x1:Math.min(2.9,D.mid.x+2.2),z0:.45,z1:clamp(D.mid.z+1.8,2.4,5.6),y0:.4,y1:2.25});
-function dodge(){if(!me||me.dead||C.wait>0)return;C.dash=.75;C.wait=2.2;C.side=C.sx<-.1?-1:C.sx>.1?1:-C.side;noise(.5,1800,.3);buzz(20)}
-// The plane always heads for a point T. Camera mode: T is where the phone points, and it snaps onto a ring near the
-// aim, so distance never has to be judged. From the cockpit the stick moves T around the nose.
-function steer(dt){
-  const o=me.g.position,B=box(),T=W2;C.wait=Math.max(0,C.wait-dt);C.dash=Math.max(0,C.dash-dt);me.calm+=dt;let rate,v;
-  if(!me.in){T.set(0,Math.min(1.45,D.h-.4),1.2);rate=3;v=1.5;if(o.z>.7)me.in=true}      // flies in through the door by itself
-  else if(inAR){
-    C.lock=false;if(star.visible){Q.copy(star.position).sub(C.eyeP);const a=Q.dot(C.eyeD),off=Math.sqrt(Math.max(0,Q.lengthSq()-a*a));if(a>.3&&off<.26+a*.07){C.lock=true;C.depth+=(a-C.depth)*Math.min(1,dt*8);T.copy(star.position)}}
-    if(!C.lock){C.depth+=(1.9-C.depth)*Math.min(1,dt*.6);T.copy(C.eyeP).addScaledVector(C.eyeD,C.depth)}
-    T.x=clamp(T.x,B.x0,B.x1);T.y=clamp(T.y,B.y0,B.y1);T.z=clamp(T.z,B.z0,B.z1);const d=o.distanceTo(T);v=clamp(.5+d*1.7,.6,C.lock?1.6:1.8);rate=5;
-    if(d<.3&&!C.lock){Q.copy(me.dir).setY(0).normalize();T.set(o.x+Q.x-Q.z*.9*.6,T.y,o.z+Q.z+Q.x*.9*.6);v=.6}   // arrived: a tight circle on the spot
-  }else{
-    let x=C.x,y=C.y;if(keys.ArrowLeft)x=-1;if(keys.ArrowRight)x=1;if(keys.ArrowUp)y=1;if(keys.ArrowDown)y=-1;const k=Math.min(1,dt*11);C.sx+=(x-C.sx)*k;C.sy+=(y-C.sy)*k;
-    const X=C.sx*Math.abs(C.sx)**.4,Y=C.sy*Math.abs(C.sy)**.4,hd=Math.atan2(me.dir.x,me.dir.z)-X*1.15,pt=Y*.75;Q.set(Math.sin(hd)*Math.cos(pt),Math.sin(pt),Math.cos(hd)*Math.cos(pt));
-    if(star.visible){Q2.copy(star.position).sub(o);const d=Q2.length(),a=Q2.angleTo(me.dir);if(a<.75&&d<3)Q.lerp(Q2.divideScalar(d),(1-a/.75)*.75*(1-Math.min(1,Math.hypot(C.sx,C.sy))*.55)).normalize()}   // a helping hand towards the ring
-    const m=.6;if(o.x<B.x0+m&&Q.x<0)Q.x+=(B.x0+m-o.x)*2.6;if(o.x>B.x1-m&&Q.x>0)Q.x-=(o.x-B.x1+m)*2.6;if(o.z<B.z0+m&&Q.z<0)Q.z+=(B.z0+m-o.z)*2.6;if(o.z>B.z1-m&&Q.z>0)Q.z-=(o.z-B.z1+m)*2.6;
-    if(Math.hypot(Q.x,Q.z)<.35)Q.add(Q2.set(D.mid.x-o.x,0,D.mid.z-o.z).normalize());T.copy(o).add(Q.normalize());v=1;rate=2.5}
-  // turn flat and climb separately, so a sharp turn never becomes a dive
-  const before=Math.atan2(me.dir.x,me.dir.z);Q.copy(T).sub(o);const dy=turnTo(Math.atan2(Q.x,Q.z)-before),far=Math.hypot(Q.x,Q.z),up=clamp(Math.atan2(Q.y,Math.max(far,.25)),-.85,.85)*(Math.abs(dy)>1.2?.5:1),H=before+clamp(dy,-rate*dt,rate*dt),K=clamp(me.pt+clamp(up-me.pt,-rate*.9*dt,rate*.9*dt),-.85,.85);me.dir.set(Math.sin(H)*Math.cos(K),Math.sin(K),Math.cos(H)*Math.cos(K));
-  me.v+=(v-me.v)*Math.min(1,dt*4);o.addScaledVector(me.dir,me.v*dt);
-  if(C.dash>0){const k=C.dash/.75;Q.set(-me.dir.z,0,me.dir.x).normalize();o.addScaledVector(Q,C.side*2.1*k*dt);o.y+=Math.sin(k*6.283)*.5*dt}
-  if(me.in){o.x=clamp(o.x,B.x0-.2,B.x1+.2);o.y=clamp(o.y,B.y0-.05,B.y1+.1);o.z=clamp(o.z,B.z0-.15,B.z1+.2)}
-  const turn=turnTo(Math.atan2(me.dir.x,me.dir.z)-before)/Math.max(dt,.001);me.bank+=(clamp(-turn*.5,-1.2,1.2)-me.bank)*Math.min(1,dt*6);me.hd=Math.atan2(me.dir.x,me.dir.z);me.pt=Math.asin(clamp(me.dir.y,-1,1));me.jolt=Math.max(0,(me.jolt||0)-dt*4);
-  const lean=me.bank;me.bank+=C.dash>0?C.side*(1-C.dash/.75)*6.283:0;pose(me);const sent=me.bank;me.bank=lean;$('boost').style.opacity=C.wait>0?.45:1;$('paim').classList.toggle('lock',C.lock);
-  if(me.hp<4&&me.calm>4&&(me.mend+=dt)>1.6){me.mend=0;me.hp++;beep(660,.12,.05);gauges()}trail(me,dt,me.hp/4);if((C.guard=Math.max(0,C.guard-dt))>0)flare(me,dt);
-  if(L.live&&star.visible&&o.distanceTo(star.position)<.32){puff(star.position,.008,20,'spark',1.4);L.got++;beep(880,.1,.08);setTimeout(()=>beep(1320,.16,.08),90);buzz(30);send({t:'star',i:L.got});setStar();gauges();hint(L.got<NEED?`هدف. باقي ${NEED-L.got}`:'خلّصت كل الأهداف',1.1);if(!net&&L.got>=NEED)duelEnd('fly','خلّصت 10 أهداف')}
-  if(net&&(C.send-=dt)<=0){C.send=.04;send({t:'p',n:C.n,h:me.hp,s:C.guard>0?1:0,q:[o.x,o.y,o.z,me.dir.x,me.dir.y,me.dir.z,sent,me.v].map(v=>+v.toFixed(3))})}
-}
-function enemy(dt){                                   // the automatic cannon: leads the plane, but its hand is not perfectly steady
-  eye.set(D.mid.x,.98,D.mid.z);const e=S.easy,live=me&&!me.dead&&me.g.position.z>.05;let wy=Math.PI,wp=0;
-  if(live){const p=me.g.position,t=p.distanceTo(eye)/7.5;Q.copy(p).addScaledVector(me.dir,me.v*t).sub(eye);AI.s+=dt;const n=(e?.17:.095)*(C.guard>0?4:1);wy=Math.atan2(Q.x,Q.z)+Math.sin(AI.s*1.7)*n+Math.sin(AI.s*4.1)*n*.5;wp=Math.atan2(Q.y,Math.hypot(Q.x,Q.z))+Math.sin(AI.s*2.3+1)*n*.6;if(C.dash>0)wy+=C.side*.35}
-  const r=(e?1.2:2.3)*dt,d=turnTo(wy-AI.yaw);AI.yaw+=clamp(d,-r,r);AI.pitch+=clamp(wp-AI.pitch,-r,r);head.rotation.y=AI.yaw;tilt.rotation.x=-AI.pitch;look.set(Math.sin(AI.yaw)*Math.cos(AI.pitch),Math.sin(AI.pitch),Math.cos(AI.yaw)*Math.cos(AI.pitch));
-  AI.rest-=dt;AI.cool-=dt;if(live&&Math.abs(d)<.2&&AI.rest<0&&AI.burst<=0)AI.burst=e?4:8;
-  if(AI.burst>0&&AI.cool<0){AI.cool=e?.17:.13;AI.burst--;const b=tBarrels[AI.burst&1];b.updateWorldMatrix(true,false);const f=arena.worldToLocal(b.localToWorld(V(0,0,-.42)));shell(f,look.clone());kickBarrel(b);noise(.16,1300,.3);if(!AI.burst)AI.rest=e?2.8:1.2}
-}
-function pointTo(e,pos,wide){const c=arena.localToWorld(Q2.copy(pos)).sub(camP).applyQuaternion(camQ.clone().invert()),a=Math.atan2(Math.hypot(c.x,c.y),-c.z);e.hidden=a<wide;if(e.hidden)return;const t=Math.atan2(c.x,c.y),r=Math.min(innerWidth,innerHeight)*.36;e.style.transform=`translate(${Math.sin(t)*r}px,${-Math.cos(t)*r}px) rotate(${t}rad)`}
-function pilotFrame(dt){
-  if(star.visible&&me&&!me.dead)pointTo($('pedge'),star.position,.4);else $('pedge').hidden=true;
-  if(flying||L.live){if(me&&!me.dead)steer(dt);else if((C.over-=dt)<0&&L.down<LIVES)takeoff()}
-  if(!net&&L.live){L.t+=dt;enemy(dt);const left=DUEL-L.t;$('pTime').textContent=Math.max(0,Math.ceil(left));if(left<=0)duelEnd('gun','خلص الوقت')}
-  else if(net&&turret.visible){turret.position.set(eye.x,0,eye.z);head.rotation.y=Math.atan2(look.x,look.z);tilt.rotation.x=-Math.asin(clamp(look.y,-1,1))}
-  if(!me)return;const o=me.g.position,a=!me.dead&&o.z>0&&L.live?look.angleTo(Q.copy(o).sub(eye)):9;C.aimed+=((a<.17?1:0)-C.aimed)*Math.min(1,dt*8);$('warnE').style.opacity=C.aimed*.85;
-  if(!inAR){const b=V(Math.sin(me.hd),0,Math.cos(me.hd));if(!me.dead){Q.copy(o).addScaledVector(b,-.68).setY(o.y+.19-me.pt*.12);chase.lerp(Q,1-Math.exp(-dt*7));if(Math.abs(chase.z)<.3&&Math.abs(o.x)<D.w)chase.x=clamp(chase.x,-D.w/2+.1,D.w/2-.1)}camera.position.copy(chase);camera.up.set(0,1,0);camera.lookAt(me.dead?o:Q.copy(o).addScaledVector(me.dir,.7));camera.updateMatrixWorld();camP.copy(chase);camQ.copy(camera.quaternion)}
-  if(AC&&voices[0]){const c=arena.localToWorld(o.clone()).sub(camP),d=c.length();c.applyQuaternion(camQ.clone().invert());hum(voices[0],me.v,d,inAR?c.x/Math.max(.4,d):0,me.dead||!flying?0:inAR?clamp(.2/(1+d*d*.5),0,.16):.09)}
-}
-
-/* ---------- Pilot controls ---------- */
-let thumb=null;const pad=$('pad'),knob=$('stick').firstElementChild,setStick=(x,y)=>{const l=Math.max(1,Math.hypot(x,y));C.x=x/l;C.y=y/l;knob.style.transform=`translate(${C.x*44}px,${-C.y*44}px)`};
-pad.addEventListener('pointerdown',e=>{if(thumb)return;wake();const q=$('stick').getBoundingClientRect(),n=e.clientX<q.right+30&&e.clientY>q.top-30;thumb={id:e.pointerId,x:n?q.left+q.width/2:e.clientX,y:n?q.top+q.height/2:e.clientY};try{pad.setPointerCapture(e.pointerId)}catch{}if(n)setStick((e.clientX-thumb.x)/50,(thumb.y-e.clientY)/50)});
-pad.addEventListener('pointermove',e=>{if(thumb?.id===e.pointerId)setStick((e.clientX-thumb.x)/50,(thumb.y-e.clientY)/50)});for(const n of['pointerup','pointercancel'])pad.addEventListener(n,e=>{if(thumb?.id===e.pointerId){thumb=null;setStick(0,0)}});
-const holdBtn=(id,on,off)=>{const b=$(id);b.addEventListener('pointerdown',on);for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,off);b.oncontextmenu=e=>e.preventDefault()};
-holdBtn('boost',()=>dodge(),()=>{});holdBtn('guard',()=>{if(C.guards<1||C.guard>0||!me||me.dead)return;if(L.live)C.guards--;C.guard=3;noise(.4,4000,.2);gauges()},()=>{});
-$('tilt').onclick=async()=>{try{await window.DeviceOrientationEvent?.requestPermission?.()}catch{}C.tilt=!C.tilt;C.zero=null;setStick(0,0);$('tilt').textContent=C.tilt?'العصا':'ميلان';hint(C.tilt?'ميّل الموبايل حتى تقود':'قُد بالعصا',1.4)};
-addEventListener('deviceorientation',e=>{if(!C.tilt||!flying||inAR||thumb||e.beta===null)return;const s=window.screen.orientation?.angle??window.orientation??0,b=s===90?-e.gamma:s===270||s===-90?e.gamma:e.beta,g=s===90?e.beta:s===270||s===-90?-e.beta:e.gamma;C.zero??=[b,g];setStick(clamp((g-C.zero[1])/22,-1,1),clamp((b-C.zero[0])/20,-1,1))});
-
-/* ---------- Cannon view and instruments ---------- */
-const camP=V(),camQ=new THREE.Quaternion();
-function hold(pos,quat){
-  camP.copy(pos);camQ.copy(quat);gun.visible=S.on;if(side!=='gun')return;eye.copy(arena.worldToLocal(Q.copy(pos)));look.set(0,0,-1).applyQuaternion(quat).applyQuaternion(arena.quaternion.clone().invert()).normalize();
-  gun.position.copy(pos).add(V(0,-.118,-.3+recoil*.007).applyQuaternion(quat));gun.quaternion.copy(quat);gun.rotateX(.07+recoil*.012);gun.updateMatrixWorld();
-}
-const rad=$('radar').getContext('2d');let uiS='',radT=0;
-function instruments(dt){
-  const left=Math.max(0,Math.ceil(length()-S.t)),s=(net?L.down+'/'+LIVES:S.score)+'|'+left+'|'+L.got;if(s!==uiS){uiS=s;$('score').textContent=s.split('|')[0];$('time').textContent=left;$('starN').textContent=L.got+'/'+NEED}
-  const h=$('heat').querySelector('i');h.style.width=S.heat+'%';h.style.background=S.hot?'#ff3b1f':S.heat>65?'#e2492b':'#cdbb93';$('heatT').textContent=S.hot?'سخن. انتظر':'حرارة المدفع';
-  const live=planes.filter(p=>!p.dead&&p.g.position.z>0),inv=camQ.clone().invert(),rel=p=>arena.localToWorld(p.g.position.clone()).sub(camP).applyQuaternion(inv);let near=null,nd=9;for(const p of live){const d=p.g.position.distanceTo(eye);if(d<nd){nd=d;near=p}}
-  if(near)pointTo($('edge'),near.g.position,.42);else $('edge').hidden=true;
-  voices.forEach((v,i)=>{const p=planes.filter(p=>!p.dead)[i];if(!p){v.g.gain.setTargetAtTime(0,AC.currentTime,.08);return}const d=p.g.position.distanceTo(eye);hum(v,p.v*(p.kind==='bomber'?.6:1)*(1+.25*p.dir.dot(Q.copy(eye).sub(p.g.position).normalize())),d,rel(p).x/Math.max(.4,d),clamp(.24/(1+d*d*.7),0,.2))});
-  if((radT-=dt)>0)return;radT=.05;const g=rad,yaw=Math.atan2(look.x,look.z);g.clearRect(0,0,216,216);g.fillStyle='#0d1412d9';g.beginPath();g.arc(108,108,104,0,7);g.fill();g.strokeStyle='#b9c9b04d';g.lineWidth=1.5;for(const r of[35,70,104]){g.beginPath();g.arc(108,108,r,0,7);g.stroke()}g.beginPath();g.moveTo(108,4);g.lineTo(108,212);g.moveTo(4,108);g.lineTo(212,108);g.stroke();
-  const q=g.createConicGradient(clock*2.4,108,108);q.addColorStop(0,'#9fd08a00');q.addColorStop(.86,'#9fd08a00');q.addColorStop(1,'#9fd08a66');g.fillStyle=q;g.beginPath();g.arc(108,108,103,0,7);g.fill();g.strokeStyle='#eef2ee80';g.beginPath();g.moveTo(108,108);g.lineTo(108-40,108-94);g.moveTo(108,108);g.lineTo(108+40,108-94);g.stroke();
-  const dot=(x,z,c,r)=>{const dx=x-eye.x,dz=z-eye.z,a=Math.atan2(dx,dz)-yaw,d=Math.min(97,Math.hypot(dx,dz)*31),X=108-Math.sin(a)*d,Y=108-Math.cos(a)*d;g.fillStyle=c;g.fillRect(X-r,Y-r,r*2,r*2)};dot(0,0,'#8fa8b5',5);if(star.visible)dot(star.position.x,star.position.z,'#ffb53d',5);for(const p of live)dot(p.g.position.x,p.g.position.z,'#ff5a3c',p.kind==='bomber'?8:6);
-}
-
-/* ---------- Training hall, only for playing without the camera ---------- */
+/* ---------- Drawn hall, only for trying it without the camera ---------- */
 const room=new THREE.Group(),walls=new THREE.Group();arena.add(room);room.add(walls);let fitRoom;
 { const plasterB=wrap(tex(512,512,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);speck(g,w,h,26000,.16,3)},false),3,2),plaster=std('#b9b3a6',{roughness:.94,bumpMap:plasterB,bumpScale:.5}),trim=std('#4a3021',{roughness:.45}),add=(...m)=>room.add(...m),b=(w,h,d,m,x,y,z,r=.03)=>mesh(rb(w,h,d,r),m,x,y,z);
   const wood=wrap(tex(1024,1024,(g,w,h)=>{for(let c=0;c<8;c++)for(let i=-1;i<4;i++){const v=rr(-12,12),y=i*340+(c%2)*170;g.fillStyle=`rgb(${104+v},${70+v*.8},${44+v*.6})`;g.fillRect(c*128,y,128,340);for(let k=0;k<26;k++){g.strokeStyle=`rgba(${R()>.5?'40,22,10':'150,108,70'},${rr(.05,.2)})`;g.lineWidth=rr(.5,2);const x=c*128+R()*128;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+rr(-8,8),y+110,x+rr(-8,8),y+230,x+rr(-4,4),y+340);g.stroke()}g.fillStyle='#1a0f08';g.fillRect(c*128,y,2,340);g.fillRect(c*128,y,128,2)}}),3,3),woodM=std('#fff',{map:wood,roughness:.42});
@@ -380,151 +145,104 @@ const room=new THREE.Group(),walls=new THREE.Group();arena.add(room);room.add(wa
     const cw=1.3,s=cw-D.w/2;face(s,2.6,-D.w/2-s/2,1.3,-.05,Math.PI);face(s,2.6,D.w/2+s/2,1.3,-.05,Math.PI);face(D.w,2.6-D.h,0,D.h+(2.6-D.h)/2,-.05,Math.PI);face(4,2.6,-cw,1.3,-2,Math.PI/2);face(4,2.6,cw,1.3,-2,-Math.PI/2);face(2.6,2.6,0,1.3,-4,0);
     for(const q of[-1,1])walls.add(b(.09,D.h+.09,.16,trim,q*(D.w/2+.045),(D.h+.09)/2,0,.01),b(sw-.1,.1,.02,trim,q*(D.w/2+sw/2+.05),.05,.06,.004),b(.02,.1,l,trim,q*(W/2-.01),.05,l/2,.004));walls.add(b(D.w+.18,.09,.16,trim,0,D.h+.045,0,.01))};fitRoom();
 }
-const shade=new THREE.Mesh(new THREE.PlaneGeometry(10,10).rotateX(-Math.PI/2),new THREE.ShadowMaterial({opacity:.42}));shade.position.z=3;shade.receiveShadow=true;shade.visible=false;arena.add(shade);
-let yaw=0,pitch=.02,last=null;const cv=renderer.domElement,keys={};
-cv.addEventListener('pointerdown',e=>{if(inAR||side!=='gun'||!e.isPrimary)return;wake();last=[e.clientX,e.clientY];if(S.on)S.trigger=true});
-cv.addEventListener('pointermove',e=>{if(!last||!e.isPrimary||inAR)return;const k=2.3/innerHeight;yaw-=(e.clientX-last[0])*k;pitch=clamp(pitch-(e.clientY-last[1])*k,-1,1.1);last=[e.clientX,e.clientY]});
-for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{last=null;if(!inAR)S.trigger=false});
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&S.on&&!inAR){S.trigger=true;e.preventDefault()}});addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')S.trigger=false});
-function view(){if(renderer.xr.isPresenting)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=flying?(w<h?80:56):w<h?66:50;camera.updateProjectionMatrix()}addEventListener('resize',view);
+const shade=new THREE.Mesh(new THREE.PlaneGeometry(12,12).rotateX(-Math.PI/2),new THREE.ShadowMaterial({opacity:.4}));shade.receiveShadow=true;shade.visible=false;scene.add(shade);
 
-/* ---------- The real room: door, floor and depth ---------- */
-let floorY=0,floorOK=false,ys=[],hits=null,aimP=null,lost=0,anchors=[],pin=null,setup=null,rayW=null,placed=false,probe=null,useDepth=store.get('nusoor-depth')!=='off',hasDepth=false;
-const markM=new THREE.MeshBasicMaterial({color:'#ffb53d',toneMapped:false}),sheetM=new THREE.MeshBasicMaterial({color:'#ffb53d',transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
-const ring=new THREE.Mesh(new THREE.RingGeometry(.085,.1,48).rotateX(-Math.PI/2),markM),line=new THREE.Mesh(new THREE.BoxGeometry(1,.006,.014),markM),sheet=new THREE.Mesh(new THREE.PlaneGeometry(1,1),sheetM);scene.add(ring,line,sheet);ring.visible=line.visible=sheet.visible=false;
-// Measured depth of the real room, written before anything else, so a sofa in front of a plane hides it.
-const depthQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({colorWrite:false,depthFunc:THREE.AlwaysDepth,uniforms:{d:{value:null},M:{value:new THREE.Matrix4()},P:{value:new THREE.Matrix4()}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:'varying vec2 u;uniform sampler2D d;uniform mat4 M,P;void main(){float z=texture2D(d,(M*vec4(u.x,1.-u.y,0.,1.)).xy).r;if(z<.25||z>3.2)discard;z+=.12+z*.06;gl_FragDepth=clamp(((-P[2][2]*z+P[3][2])/z)*.5+.5,0.,1.);gl_FragColor=vec4(1.);}'}));depthQ.frustumCulled=false;depthQ.renderOrder=-100;depthQ.visible=false;scene.add(depthQ);
-function readDepth(frame,v){
-  depthQ.visible=false;if(!hasDepth||!useDepth||setup)return;let i;try{i=frame.getDepthInformation(v)}catch{hasDepth=false;return}if(!i)return;const U=depthQ.material.uniforms,n=i.width*i.height;
-  if(!U.d.value||U.d.value.image.width!==i.width){U.d.value?.dispose();U.d.value=new THREE.DataTexture(new Float32Array(n),i.width,i.height,THREE.RedFormat,THREE.FloatType)}
-  const s=new Uint16Array(i.data),o=U.d.value.image.data,k=i.rawValueToMeters;for(let j=0;j<n;j++)o[j]=s[j]*k;U.d.value.needsUpdate=true;U.M.value.fromArray(i.normDepthBufferFromNormView.matrix);U.P.value.fromArray(v.projectionMatrix);depthQ.visible=true}
+/* ---------- The aircraft ----------
+   mode: fly = heads for the aimed place and circles it · land / rise = slows to a hover and settles or lifts · ground = parked */
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let kind=KINDS[store.get('nusoor-kind')]?store.get('nusoor-kind'):'fighter',clock=0,flying=false,inAR=false,fast=false;
+const P={mode:'fly',o:V(),vel:V(),hd:0,pt:0,bank:0,w:0,v:.5,side:1,spot:V(),gear:0,thrust:.4,dust:0,stand:.05},T=V(),aim={o:V(0,1.5,4.4),d:V(0,0,-1),q:new THREE.Quaternion(),hit:null,flat:false,dist:1.9};
+let craft=null;const Q=V(),W=V();
+function build(){if(craft)arena.remove(craft.g);craft=model(kind);P.stand=.109*KINDS[kind].k;arena.add(craft.g);pose()}
+function pose(){const c=craft;c.g.position.copy(P.o);c.g.rotation.set(-P.pt,P.hd,0,'YXZ');c.B.rotation.z=P.bank;for(const f of c.flames)f.scale.set(1,1,P.thrust*(.92+R()*.16));c.beacon.visible=clock%1.4<.1;c.gear.visible=P.gear>.02;c.gear.scale.y=Math.max(.02,P.gear)}
+function appear(){                                    // glides into view from the side
+  const s=V(-aim.d.z,0,aim.d.x).normalize();P.o.copy(aim.o).addScaledVector(aim.d,2.1).addScaledVector(s,-1.5);P.o.y=aim.o.y+.15;P.hd=Math.atan2(s.x,s.z);Object.assign(P,{mode:'fly',pt:0,bank:0,w:0,v:.6,gear:0,thrust:.5});place(T);build();$('land').textContent='هبوط'}
+function place(t){                                    // the point the aircraft should be at: just in front of, or above, whatever the phone points at
+  if(aim.hit){t.copy(aim.hit);if(aim.flat)t.y+=.38;t.addScaledVector(aim.d,aim.flat?-.05:-.7)}else t.copy(aim.o).addScaledVector(aim.d,aim.dist);
+  Q.copy(t).sub(aim.o);const l=Q.length();if(l<1)t.copy(aim.o).addScaledVector(aim.d,1);return t}
+const soft=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-dt*k));
+function cruise(dt){
+  T.lerp(place(W),1-Math.exp(-dt*3));                 // hand shake never reaches the aircraft
+  const r=fast?.55:.4,dx=T.x-P.o.x,dz=T.z-P.o.z,d=Math.hypot(dx,dz),to=Math.atan2(dx,dz);if(d>1.1)P.side=turnTo(P.hd-to)>0?1:-1;
+  // far away the wanted heading is straight at the point; close by it bends into a level circle around it
+  const want=to+P.side*(Math.PI/2-Math.atan((d-r)*3.2)),wm=fast?2.6:1.7;P.w=soft(P.w,clamp(turnTo(want-P.hd)*2.4,-wm,wm),5,dt);P.hd+=P.w*dt;
+  P.v=soft(P.v,.42+((fast?1.6:.85)-.42)*clamp((d-r)/1.1,0,1),1.6,dt);P.pt=soft(P.pt,clamp(Math.atan2(T.y-P.o.y,Math.max(d,.6)),-.42,.42),2.2,dt);P.bank=soft(P.bank,clamp(-P.w*(.28+P.v*.32),-.85,.85),4,dt);
+  P.vel.set(Math.sin(P.hd)*Math.cos(P.pt),Math.sin(P.pt),Math.cos(P.hd)*Math.cos(P.pt)).multiplyScalar(P.v);P.o.addScaledVector(P.vel,dt);P.o.y=Math.max(P.o.y,floorY+.16);P.thrust=soft(P.thrust,.35+P.v*.42,3,dt)}
+function hover(dt){                                   // slow, upright flight used only to settle and lift off
+  const down=P.mode==='land',flat=Math.hypot(P.spot.x-P.o.x,P.spot.z-P.o.z),ground=P.spot.y+P.stand;W.copy(P.spot);W.y=down?(flat<.05?ground:P.spot.y+.42):P.spot.y+.55;
+  Q.copy(W).sub(P.o);const l=Q.length(),near=down&&flat<.05;Q.multiplyScalar(l>1e-4?Math.min(near?.16:.55,l*1.3+(near?.04:0))/l:0).sub(P.vel);const a=Q.length(),m=1.5*dt;P.vel.addScaledVector(Q,a>m?m/a:1);
+  P.o.addScaledVector(P.vel,dt);const s=Math.hypot(P.vel.x,P.vel.z);P.w=soft(P.w,s>.16&&flat>.25?clamp(turnTo(Math.atan2(P.vel.x,P.vel.z)-P.hd)*1.6,-1.5,1.5):0,4,dt);P.hd+=P.w*dt;P.bank=soft(P.bank,-P.w*.25,3,dt);P.pt=soft(P.pt,down?.05:.08,2.5,dt);P.v=s;P.thrust=soft(P.thrust,.55,3,dt);
+  const h=P.o.y-P.spot.y;if(h<.4&&(P.dust-=dt)<0){P.dust=.07;const q=R()*6.28;puff(V(P.o.x+Math.cos(q)*.1,P.spot.y+.02,P.o.z+Math.sin(q)*.1),.035,1,'dust',.35)}
+  if(down&&P.o.y<=ground+.004){P.o.set(P.o.x,ground,P.o.z);P.vel.set(0,0,0);P.mode='ground';$('land').textContent='إقلاع';hint('هبطت',1.4);noise(.12,500,.18);pin=P.o.clone()}
+  if(!down&&P.o.y>P.spot.y+.5){P.mode='fly';T.copy(P.o);P.v=Math.max(.3,s)}}
+function parked(dt){P.pt=soft(P.pt,0,6,dt);P.bank=soft(P.bank,0,6,dt);P.thrust=soft(P.thrust,.08,1.5,dt);P.v=0}
+function step(dt){if(P.mode==='fly')cruise(dt);else if(P.mode==='ground')parked(dt);else hover(dt);P.gear=soft(P.gear,P.mode==='fly'?0:1,3.5,dt);pose();
+  sun.target.position.copy(P.o).setY(floorY);sun.position.set(P.o.x+.7,floorY+5,P.o.z+.9);
+  if(AC){Q.copy(P.o).sub(aim.o);const d=Q.length(),x=Q.applyQuaternion(W4.copy(aim.q).invert()).x;hum(voices[0],.35+P.thrust*.9,d,x/Math.max(.5,d),P.mode==='ground'?.012:clamp(.13/(1+d*d*.45),0,.1))}}
+const W4=new THREE.Quaternion();
+$('land').onclick=()=>{if(P.mode==='fly'){if(!aim.hit||!aim.flat)return hint('أشر على الأرض أو على طاولة، ودوس هبوط',2.6);P.spot.copy(aim.hit);P.mode='land';$('land').textContent='كمّل طيران';if(inAR)shade.position.y=aim.hit.y+.002;hint('تنزل…',2)}
+  else if(P.mode==='ground'){pin=null;rest?.a.delete?.();rest=null;P.spot.copy(P.o).setY(P.o.y-P.stand);P.mode='rise';$('land').textContent='هبوط';hint('إقلاع',1.4);noise(.8,900,.25)}
+  else{P.mode='fly';T.copy(P.o);P.v=Math.max(.35,P.v);$('land').textContent='هبوط'}};
+$('fast').onclick=()=>{fast=!fast;$('fast').setAttribute('aria-pressed',fast)};
+for(const k in KINDS)$('k-'+k).onclick=()=>{kind=k;store.set('nusoor-kind',k);build();menu()};
+let hintT=0;function hint(t,s=2){$('hint').textContent=t;hintT=clock+s}
+function menu(){for(const k in KINDS)$('k-'+k).setAttribute('aria-pressed',k===kind);$('cam').hidden=!canAR;$('play').classList.toggle('go',!canAR)}
+function show(on){flying=on;$('game').hidden=!on;$('menu').hidden=on;if(!on&&AC)hush(0);if(on)navigator.wakeLock?.request('screen').catch(()=>{})}
+
+/* ---------- Without the camera: look around by dragging ---------- */
+let yaw=0,pitch=-.05,last=null,floorY=0,pin=null,rest=null;const cv=renderer.domElement,ray=new THREE.Raycaster();
+cv.addEventListener('pointerdown',e=>{if(!inAR&&flying&&e.isPrimary)last=[e.clientX,e.clientY]});cv.addEventListener('pointermove',e=>{if(!last||!e.isPrimary)return;const k=1.7/innerHeight;yaw+=(e.clientX-last[0])*k;pitch=clamp(pitch+(e.clientY-last[1])*k,-1.2,.9);last=[e.clientX,e.clientY]});for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{last=null});
+function look3D(){camera.position.set(0,1.5,flying?4.5:3.4);camera.rotation.set(flying?pitch:-.14,flying?yaw:0,0,'YXZ');camera.updateMatrixWorld();aim.o.copy(camera.position);aim.q.copy(camera.quaternion);aim.d.set(0,0,-1).applyQuaternion(aim.q);
+  if(!flying){aim.hit=null;aim.dist=1.75+Math.sin(clock*.23)*.35;aim.d.set(Math.sin(clock*.31)*.32,.08+Math.sin(clock*.4)*.07,-1).normalize();return}
+  ray.set(aim.o,aim.d);const h=ray.intersectObject(room,true)[0];aim.hit=h?h.point.clone():null;aim.flat=!!h&&W.copy(h.face.normal).transformDirection(h.object.matrixWorld).y>.9}
+function view(){if(renderer.xr.isPresenting)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?64:48;camera.updateProjectionMatrix()}addEventListener('resize',view);
+$('play').onclick=()=>{wake();yaw=0;pitch=-.05;show(true);look3D();appear();hint('اسحب الشاشة حتى توجّه، والطيارة تروح للمكان',4)};
+$('quit').onclick=()=>{if(inAR)renderer.xr.getSession()?.end();else{show(false);P.mode='fly';$('land').textContent='هبوط'}};
+
+/* ---------- The real room ---------- */
+let hits=null,depthOK=false,probe=null,lost=0,lum=1,ready=0,floors=[];
 const canAR=navigator.xr?await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false):false;
-let msg='',msgT=0;const tell=t=>{msg=t;msgT=clock+3;steps()};
-function steps(){if(!setup)return;const n=setup.p.length;$('step').textContent=clock<msgT?msg:!floorOK?'وجّه الموبايل على بلاط الأرض وحرّكه ببطء':n===0?'افتح باب الهول، وأشر على أسفله من جهة، ودوس':n===1?'هسه أسفل الباب من الجهة الثانية، ودوس':!setup.h?'ارفع النقطة لحافة الباب من فوق، ودوس':setup.need==='stand'?'امشِ لوسط الهول، ودوس الزر':'أشر على الأرض بالمكان اللي تريد بيه المدفع، ودوس';$('here').hidden=!setup.h||setup.need!=='stand';$('back').disabled=!n}
-function dots(){setupG.clear();for(const p of setup?.p||[])setupG.add(mesh(cyl(.006,.006,.5),markM,p.x,p.y+.25,p.z,false),mesh(cyl(.05,.05,.004,40),markM,p.x,p.y+.004,p.z,false))}
-function doorTop(){const[a,b]=setup.p,pl=new THREE.Plane().setFromNormalAndCoplanarPoint(V(b.z-a.z,0,a.x-b.x).normalize(),a),h=rayW.intersectPlane(pl,V());return h?h.y-floorY:0}
-function tapAR(){
-  if(!setup||!floorOK||!rayW)return;const P=setup.p;
-  if(P.length<2){if(!aimP)return;if(!P.length&&rayW.origin.y-floorY<.8)return tell('هذا سطح عالي مو الأرض. أشر على البلاط');
-    if(P.length){const w=P[0].distanceTo(aimP);if(w<.5)return tell('ضيق هواية. أشر على الجهة الثانية من الباب');if(w>2.5)return tell('عريض هواية. أشر على جهتي نفس الباب')}
-    P.push(aimP.clone());pin=aimP.clone();buzz(25);dots()}
-  else if(!setup.h){const h=doorTop();if(h<1.5||h>3.2)return tell('ارفع النقطة لحافة الباب من فوق');setup.h=h;buzz([30,40,30]);place();if(setup.need==='door')return done()}
-  else if(setup.need==='spot'&&aimP){const p=arena.worldToLocal(aimP.clone());if(p.z<1.2)return tell('ابعد المدفع عن الباب، متر وربع على الأقل');D.mid.set(p.x,0,Math.min(3.6,p.z));pin=aimP.clone();done();return}
-  steps();
-}
-function place(){                                     // puts the arena on the real door, facing the side the player is on
-  const[a,b]=setup.p,m=a.clone().add(b).multiplyScalar(.5),n=V(b.z-a.z,0,a.x-b.x).normalize();if(rayW.origin.clone().sub(m).dot(n)<0)n.negate();
-  D.w=a.distanceTo(b);D.h=setup.h;buildGate();arena.rotation.y=Math.atan2(n.x,n.z);arena.position.set(m.x,floorY,m.z);arena.updateMatrixWorld();arena.visible=true;for(const k of anchors)k.l=arena.worldToLocal(k.w.clone())}
-function done(){sun.target.position.z=D.mid.z;sun.position.z=D.mid.z+1.6;setup=null;setupG.clear();placed=true;start()}
-$('back').onclick=()=>{if(!setup)return;if(setup.h){setup.h=0;arena.visible=false}else{setup.p.pop();anchors.pop()?.a.delete?.()}dots();steps()};
-$('here').onclick=()=>{const p=arena.worldToLocal(rayW.origin.clone());if(p.z<1.2)return tell('ابعد شوية عن الباب، متر وربع على الأقل');D.mid.set(p.x,0,Math.min(3.4,p.z));pin=V(rayW.origin.x,floorY,rayW.origin.z);done()};
-$('ui').addEventListener('beforexrselect',e=>{if(e.target.closest('button,.sheet,#setup,#pilot'))e.preventDefault()});
-const needs=()=>side==='gun'?'stand':net?'door':'spot';
+const light=k=>{const a=inAR?1.7:1;sky.intensity=.7*k*a;sun.intensity=1.9*k;scene.environmentIntensity=.45*k*a};
+$('ui').addEventListener('beforexrselect',e=>{if(e.target.closest('button'))e.preventDefault()});
 $('cam').onclick=async()=>{
-  wake();if(inAR){if(!placed||(side==='fly'&&!net&&needs()!==AR.need)){AR.need=needs();if(placed){setup={p:[...AR.p],h:D.h,need:AR.need};screen('setup');steps();return}}return start()}
-  let s;try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors','depth-sensing','light-estimation'],domOverlay:{root:$('ui')},depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha']}})}
+  wake();let s;try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors','depth-sensing','light-estimation'],domOverlay:{root:$('ui')},depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha']}})}
   catch(e){$('say').textContent=e.name==='NotAllowedError'?'لازم توافق على إذن الكاميرا':'ما انفتحت الكاميرا: '+e.name;return}
-  const F=[...(s.enabledFeatures||[])];hasDepth=F.includes('depth-sensing');if(hasDepth)try{hasDepth=s.depthUsage==='cpu-optimized';Object.defineProperty(s,'enabledFeatures',{value:F.filter(f=>f!=='depth-sensing')})}catch{}   // three.js would ask for the GPU form and fail
-  probe=null;s.requestLightProbe?.().then(p=>probe=p).catch(()=>{});
-  wipe();inAR=true;placed=false;S.on=false;flying=false;floorOK=false;ys=[];anchors=[];pin=null;rayW=null;AR.need=needs();setup={p:[],h:0,need:AR.need};room.visible=false;shade.visible=mask.visible=true;arena.visible=false;turret.visible=false;$('ui').classList.add('ar');screen('setup');steps();
-  s.addEventListener('end',()=>{const again=side==='fly'&&net&&L.live;inAR=false;placed=false;hits=null;setup=null;probe=null;setupG.clear();anchors=[];S.on=false;S.trigger=false;flying=false;depthQ.visible=ring.visible=line.visible=sheet.visible=turret.visible=false;wipe();if(L.live&&side==='gun'&&net)send({t:'end',win:'none',why:'المدفع طلع من الكاميرا'});if(!again){L.live=false;setStar()}
-    Object.assign(D,{w:.95,h:2.05});D.mid.set(0,0,2.9);buildGate();fitRoom();arena.position.set(0,0,0);arena.rotation.set(0,0,0);arena.visible=room.visible=true;shade.visible=mask.visible=false;light(1);$('ui').classList.remove('ar');view();menu();screen('menu')});
-  s.addEventListener('selectstart',()=>{if(S.on)S.trigger=true});s.addEventListener('selectend',()=>{S.trigger=false});s.addEventListener('select',()=>{if(setup)tapAR()});
-  await renderer.xr.setSession(s);hits=await s.requestHitTestSource({space:await s.requestReferenceSpace('viewer')});menu();
+  const F=[...(s.enabledFeatures||[])];depthOK=F.includes('depth-sensing');if(depthOK)try{depthOK=s.depthUsage==='cpu-optimized';Object.defineProperty(s,'enabledFeatures',{value:F.filter(f=>f!=='depth-sensing')})}catch{}   // three.js would ask for the GPU form and fail
+  probe=null;s.requestLightProbe?.().then(p=>probe=p).catch(()=>{});inAR=true;ready=0;lost=0;floors=[];floorY=-1.4;pin=rest=null;room.visible=false;shade.visible=false;craft.g.visible=false;light(1);$('ui').classList.add('ar');show(true);hint('حرّك الموبايل ببطء على الغرفة…',9);
+  s.addEventListener('end',()=>{inAR=false;hits=null;probe=null;pin=rest=null;floorY=0;room.visible=true;shade.visible=false;craft.g.visible=true;P.mode='fly';$('land').textContent='هبوط';$('ui').classList.remove('ar');light(1);show(false);view();look3D();appear();menu()});
+  await renderer.xr.setSession(s);hits=await s.requestHitTestSource({space:await s.requestReferenceSpace('viewer')});
 };
-const AR={need:'',p:[]};$('exit').onclick=$('leave').onclick=()=>renderer.xr.getSession()?.end();
-const light=k=>{sky.intensity=.7*k*(inAR?1.7:1);sun.intensity=1.9*k;scene.environmentIntensity=.45*k*(inAR?1.7:1)};let lum=1;
 function arFrame(frame,dt){
-  const ref=renderer.xr.getReferenceSpace(),v=frame.getViewerPose(ref);if(!v||v.emulatedPosition){if(++lost===20){const t='الموبايل ضيّع المكان. لا يغطي إصبعك الكاميرا';setup?tell(t):hint(t,3)}return}lost=0;
-  const m=new THREE.Matrix4().fromArray(v.transform.matrix),pos=V().setFromMatrixPosition(m),q=new THREE.Quaternion().setFromRotationMatrix(m);rayW=new THREE.Ray(pos.clone(),V(0,0,-1).applyQuaternion(q));readDepth(frame,v.views[0]);
-  const e=probe&&frame.getLightEstimate?.(probe);if(e){const i=e.primaryLightIntensity,w=clamp(.45+Math.max(i.x,i.y,i.z)*.4,.5,1.5);lum+=(w-lum)*Math.min(1,dt*2);light(lum)}     // match the brightness of the real room
-  let now=null;if(hits)for(const h of frame.getHitTestResults(hits)){const k=new THREE.Matrix4().fromArray(h.getPose(ref).transform.matrix);if(k.elements[5]>.9){now={h,p:V().setFromMatrixPosition(k)};const d=pos.y-now.p.y;if(setup&&d>.3&&d<2.1){ys.push(now.p.y);if(ys.length>400)ys.shift()}break}}
-  if(setup&&!setup.h&&ys.length>=12){                 // the floor is the lowest wide surface seen, never a sofa
-    const s=[...ys].sort((a,b)=>a-b),b=s[Math.min(s.length-1,Math.max(4,s.length*.03|0))],c=s.filter(y=>Math.abs(y-b)<.05),y=c.reduce((a,b)=>a+b,0)/c.length;
-    if(!setup.p.length){floorY+=(y-floorY)*(floorOK&&Math.abs(y-floorY)<.1?.15:1);if(!floorOK){floorOK=true;steps()}}
-    else if(c.length>=10&&y<floorY-.07){floorY=y;setup.p=[];anchors.splice(0).forEach(k=>k.a.delete?.());pin=null;dots();tell('لقيت أرض أوطأ. أشر على الباب من جديد')}}
-  if(pin){const w=pin;pin=null;try{const near=now&&now.p.distanceTo(w)<.25&&now.h.createAnchor,at=near?now.p.clone():w;(near?now.h.createAnchor():frame.createAnchor(new XRRigidTransform({x:w.x,y:w.y,z:w.z}),ref))?.then(a=>{const k={a,w:at};if(!setup||setup.h)k.l=arena.worldToLocal(at.clone());anchors.push(k)}).catch(()=>{})}catch{}}
-  const A=[];for(const k of anchors)if(k.l){const p=frame.trackedAnchors?.has(k.a)&&frame.getPose(k.a.anchorSpace,ref);if(p)A.push([k.l,p.transform.position])}
-  if(A.length>1&&(!setup||setup.h)){const n=A.length,c=V(),d=V();for(const[l,t]of A){c.add(l);d.x+=t.x;d.y+=t.y;d.z+=t.z}c.divideScalar(n);d.divideScalar(n);let sn=0,cs=0;for(const[l,t]of A){const x=l.x-c.x,z=l.z-c.z,X=t.x-d.x,Z=t.z-d.z;cs+=x*X+z*Z;sn+=z*X-x*Z}
-    const y=Math.atan2(sn,cs),T=d.sub(c.applyAxisAngle(UP,y)),k=T.distanceTo(arena.position)>.4?1:.1;arena.position.lerp(T,k);arena.rotation.y+=turnTo(y-arena.rotation.y)*k;arena.updateMatrixWorld()}
-  hold(pos,q);C.eyeP.copy(arena.worldToLocal(pos.clone()));C.eyeD.set(0,0,-1).applyQuaternion(q).applyQuaternion(arena.quaternion.clone().invert()).normalize();
-  const P=setup?.p,on=setup&&floorOK,floorAim=on&&(P.length<2||(setup.h&&setup.need==='spot'));aimP=floorAim?rayW.intersectPlane(new THREE.Plane(UP,-floorY),V()):null;if(aimP&&aimP.distanceTo(pos)>8)aimP=null;ring.visible=!!aimP;if(aimP)ring.position.copy(aimP).setY(floorY+.006);if(P?.length===2)AR.p=[...P];
-  const ghost=!!(aimP&&setup?.h&&setup.need==='spot');if(setup){turret.visible=ghost;if(ghost){turret.position.copy(arena.worldToLocal(aimP.clone()));head.rotation.y=Math.PI}}
-  line.visible=!!(aimP&&P.length===1);if(line.visible){const a=P[0];line.position.set((a.x+aimP.x)/2,floorY+.008,(a.z+aimP.z)/2);line.scale.x=Math.max(.01,a.distanceTo(aimP));line.rotation.y=Math.atan2(-(aimP.z-a.z),aimP.x-a.x)}
-  sheet.visible=!!(on&&P.length===2&&!setup.h);if(sheet.visible){const[a,b]=P,h=clamp(doorTop(),.05,3.2);sheet.position.set((a.x+b.x)/2,floorY+h/2,(a.z+b.z)/2);sheet.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);sheet.scale.set(a.distanceTo(b),h,1)}
+  const ref=renderer.xr.getReferenceSpace(),v=frame.getViewerPose(ref);if(!v||v.emulatedPosition){if(++lost===20)hint('الموبايل ضيّع المكان. لا يغطي إصبعك الكاميرا',3);return false}lost=0;
+  const m=W5.fromArray(v.transform.matrix);aim.o.setFromMatrixPosition(m);aim.q.setFromRotationMatrix(m);aim.d.set(0,0,-1).applyQuaternion(aim.q);
+  // How far is the thing the phone points at? A detected surface first, then the depth camera, else about two metres.
+  let hit=null,flat=false;if(hits)for(const h of frame.getHitTestResults(hits)){W5.fromArray(h.getPose(ref).transform.matrix);const p=V().setFromMatrixPosition(W5),d=p.distanceTo(aim.o);if(d<.3||d>6)continue;hit=p;flat=W5.elements[5]>.9;break}
+  if(!hit&&depthOK)try{const i=frame.getDepthInformation(v.views[0]),d=i?.getDepthInMeters(.5,.5);if(d>.4&&d<5)hit=aim.o.clone().addScaledVector(aim.d,d)}catch{depthOK=false}
+  if(hit&&aim.hit&&hit.distanceTo(aim.o)>0){const a=aim.hit.distanceTo(aim.o),b=hit.distanceTo(aim.o);if(!flat)hit.copy(aim.o).addScaledVector(aim.d,soft(a,b,5,dt))}aim.hit=hit;aim.flat=flat;if(hit)aim.dist=clamp(hit.distanceTo(aim.o)-.7,1,4);else aim.dist=soft(aim.dist,1.9,.8,dt);
+  if(flat&&aim.o.y-hit.y>.25&&aim.o.y-hit.y<2.2){floors.push(hit.y);if(floors.length>300)floors.shift();const s=[...floors].sort((a,b)=>a-b);if(s.length>8){floorY=s[Math.min(s.length-1,4)];if(P.mode==='fly'){shade.visible=true;shade.position.set(P.o.x,floorY+.002,P.o.z)}}}
+  const e=probe&&frame.getLightEstimate?.(probe);if(e){const i=e.primaryLightIntensity;lum=soft(lum,clamp(.45+Math.max(i.x,i.y,i.z)*.4,.5,1.5),2,dt);light(lum)}
+  if(pin){const p=pin;pin=null;try{frame.createAnchor(new XRRigidTransform({x:p.x,y:p.y,z:p.z}),ref)?.then(a=>{if(P.mode==='ground')rest={a};else a.delete?.()}).catch(()=>{})}catch{}}
+  if(rest&&P.mode==='ground'){const p=frame.trackedAnchors?.has(rest.a)&&frame.getPose(rest.a.anchorSpace,ref);if(p){const t=p.transform.position;P.o.lerp(W.set(t.x,t.y,t.z),1-Math.exp(-dt*4))}}
+  if(ready>=0&&(ready+=dt)>.9){ready=-1;craft.g.visible=true;appear();hint('وجّه الموبايل على أي مكان، والطيارة تروحله',4.5)}
+  return ready<0;
 }
-
-/* ---------- Linking two phones: they talk to each other directly; a public service only introduces them by the 4-digit code ---------- */
-let peer=null,lib=null;const PRE='nusoor-baytna-',OPT=window.PEER_OPTIONS||{},linkOK=!!window.PEER_OPTIONS||/github\.io$/.test(location.hostname);
-async function awake(){try{await navigator.wakeLock?.request('screen')}catch{}}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(net||S.on||flying))awake()});
-const loadLib=()=>lib??=new Promise((y,n)=>{const c=document.createElement('script');c.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';c.onload=y;c.onerror=()=>{lib=null;n()};document.head.append(c)});
-function menu(){                                      // which buttons the menu shows right now
-  const fresh=$('title').textContent==='نسور بيتنا';if(fresh)$('say').textContent=side==='gun'?'الطيارات تدخل من باب الهول. صيدها قبل ما تهرب.':'مرّ بعشر حلقات، والمدفع يحاول يسقطك. بالكاميرا: الطيارة تروح وين ما توجّه الموبايل.';
-  $('side').hidden=!!net;$('s-gun').setAttribute('aria-pressed',side==='gun');$('s-fly').setAttribute('aria-pressed',side==='fly');$('cam').hidden=!canAR;$('cam').textContent=inAR&&placed?'جولة جديدة':'ابدأ بغرفتي الحقيقية';$('play').hidden=inAR;$('play').classList.toggle('go',!canAR);$('play').textContent=net&&side==='fly'?'قُد من داخل الطيارة':'تدريب بدون كاميرا';$('exit').hidden=!inAR;
-  $('two').hidden=!linkOK||!!net||inAR;$('swap').hidden=$('unlink').hidden=!net;$('easy').setAttribute('aria-pressed',S.easy);$('hard').setAttribute('aria-pressed',!S.easy);$('occ').hidden=!(inAR&&hasDepth);$('occ').setAttribute('aria-pressed',useDepth)}
-for(const k of['gun','fly'])$('s-'+k).onclick=()=>{side=k;store.set('nusoor-side',k);$('title').textContent='نسور بيتنا';if(!inAR)wipe();menu()};
-$('easy').onclick=()=>{S.easy=true;store.set('nusoor-level','easy');menu()};$('hard').onclick=()=>{S.easy=false;store.set('nusoor-level','hard');menu()};$('occ').onclick=()=>{useDepth=!useDepth;store.set('nusoor-depth',useDepth?'on':'off');menu()};
-$('play').onclick=()=>start();$('quit').onclick=()=>{if(S.on)finish()};$('pquit').onclick=()=>{if(!net&&L.live)return duelEnd('none','وقفت الجولة');flying=false;ready=false;send({t:'away'});wipe();$('title').textContent='انت الطيار';$('say').textContent='ارجع للطيران من تجهز.';menu();screen('menu')};
-function panel(t,p,o={}){$('dT').textContent=t;$('dP').textContent=p;$('code').hidden=!o.code;$('code').textContent=o.code||'';$('num').hidden=$('join').hidden=!o.num;$('r-gun').hidden=$('r-fly').hidden=!o.roles;screen('duo')}
-function drop(){const c=net;net=null;ready=waiting=false;try{c?.close()}catch{}try{peer?.destroy()}catch{}peer=null}
-function alone(t='نسور بيتنا',p=''){drop();L.live=false;setStar();S.on=false;S.trigger=false;flying=false;turret.visible=false;wipe();view();$('title').textContent=t;$('say').textContent=p;menu();screen('menu')}
-$('two').onclick=()=>{wake();drop();panel('منو أنت؟','كل واحد يفتح اللعبة بموبايله. واحد يختار المدفع، والثاني الطيار.',{roles:true})};$('dBack').onclick=()=>alone();$('unlink').onclick=()=>alone();
-const trouble=e=>e?.type==='peer-unavailable'?'ما لگيت هذا الرقم. تأكد منه، وخلي شاشة المدفع مفتوحة على الرقم':/network|server-error|socket/.test(e?.type)?'ما وصلت لخدمة الربط. تأكد من الإنترنت وجرّب مرة ثانية':'ما ضبط الربط. جرّب مرة ثانية، والموبايلين على نفس الواي فاي';
-$('r-gun').onclick=async()=>{
-  panel('لحظة…','أجهّز رقم الربط');try{await loadLib()}catch{return panel('ما ضبط الربط',trouble({type:'network'}),{roles:true})}
-  const code=String(1000+Math.floor(R()*9000));drop();const p=peer=new Peer(PRE+code,OPT);p.on('open',()=>panel('رقم الربط','بالموبايل الثاني: افتح نفس الرابط، دوس لاعبين اثنين، واختار أنا الطيار، واكتب هذا الرقم.',{code}));
-  p.on('connection',c=>{if(net){c.close();return}linked(c,'gun')});p.on('error',e=>{if(peer!==p)return;if(e.type==='unavailable-id')$('r-gun').click();else if(!net)panel('ما ضبط الربط',trouble(e),{roles:true})})};
-$('r-fly').onclick=()=>{panel('اكتب رقم الربط','الرقم يطلع على موبايل المدفع.',{num:true});$('num').value='';$('num').focus()};
-$('num').oninput=()=>{$('num').value=$('num').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'').slice(0,4)};$('num').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
-$('join').onclick=async()=>{
-  const code=$('num').value;if(code.length<4)return void($('dP').textContent='الرقم أربع خانات.');wake();$('dP').textContent='يربط…';try{await loadLib()}catch{return void($('dP').textContent=trouble({type:'network'}))}
-  drop();const p=peer=new Peer(OPT);let ok=false;const late=setTimeout(()=>{if(!ok&&peer===p){drop();$('dP').textContent=trouble()}},15000);
-  p.on('open',()=>{const c=p.connect(PRE+code,{reliable:true});c.on('open',()=>{ok=true;clearTimeout(late);linked(c,'fly')})});p.on('error',e=>{if(peer!==p||ok)return;clearTimeout(late);$('dP').textContent=trouble(e)})};
-function linked(c,role){
-  net=c;let heard=Date.now();c.on('data',m=>{heard=Date.now();if(net===c)hear(m)});const gone=()=>{if(net===c)alone('انقطع الاتصال','الموبايل الثاني طلع من اللعبة. دوس لاعبين اثنين حتى تربطون من جديد.')};c.on('close',gone);c.on('error',gone);
-  const beat=setInterval(()=>{if(net!==c)return clearInterval(beat);send({t:'hi'});if(Date.now()-heard>15000){clearInterval(beat);gone()}},1000),go=()=>{if(net===c)take(role)};c.open?go():c.on('open',go)}
-function take(role){L.live=false;L.got=L.down=0;setStar();S.on=false;S.trigger=false;flying=false;ready=waiting=false;turret.visible=false;wipe();side=role;$('num').blur();buzz(40);if(role==='fly'){$('title').textContent='أنت الطيار';$('say').textContent=canAR?'واگف بالهول؟ ابدأ بالكاميرا وتشوف طيارتك بالغرفة. وإذا بغرفة ثانية، قُد من داخل الطيارة.':'قُد من داخل الطيارة، والمدفع بالهول يحاول يصيدك.'}else{$('title').textContent='الربط تم';$('say').textContent='أنت المدفع. ابدأ، والجولة تنطلق من يجهز الطيار.'}menu();screen('menu')}
-$('swap').onclick=()=>{const r=side==='gun'?'fly':'gun';send({t:'swap'});take(r)};
-function remote(q){let p=planes.find(p=>p.remote);if(p&&p.n!==q.n&&!p.dead){arena.remove(p.g);planes.splice(planes.indexOf(p),1);p=null}
-  if(!p){const m=model('fighter');arena.add(m.g);p={...m,kind:'fighter',k:KINDS.fighter,remote:true,n:q.n,hp:q.h,v:1.3,dir:V(q.q[3],q.q[4],q.q[5]),bank:0,age:0,smoke:0,dead:0,r:S.easy?.25:.2};m.g.position.set(q.q[0],q.q[1],q.q[2]);planes.push(p)}
-  if(p.dead||p.n!==q.n)return;const was=p.net?.q[2];p.net=q;p.at=clock;p.hp=q.h;if(was<0&&q.q[2]>=0&&S.on)hint('هدف داخل من الباب',1)}
-function hear(m){
-  if(!m||typeof m!=='object')return;const num=a=>Array.isArray(a)&&a.every(Number.isFinite);
-  if(m.t==='swap')return take(side==='gun'?'fly':'gun');
-  if(side==='gun'){
-    if(m.t==='p'&&num(m.q)&&m.q.length===8){if(S.on)remote(m)}else if(m.t==='ready'){ready=true;if(waiting)start()}else if(m.t==='away'){ready=false;if(L.live)duelEnd('none','الطيار طلع من الجولة')}
-    else if(m.t==='down'&&L.live){const p=planes.find(p=>p.remote);S.down=++L.down;if(p&&!p.dead)kill(p);hint('سقطت الطيارة',1.6);if(L.down>=LIVES)duelEnd('gun','أسقط المدفع 3 طيارات')}
-    else if(m.t==='star'&&L.live){puff(star.position,.008,20,'spark',1.4);L.got=Math.min(NEED,m.i|0);setStar();beep(1100,.12,.06);hint(`خلّص هدف: ${L.got}/${NEED}`,1.1);if(L.got>=NEED)duelEnd('fly','خلّص الطيار 10 أهداف')}
-  }else{
-    if(m.t==='g'&&num(m.e)&&num(m.l)){eye.set(...m.e);look.set(...m.l);turret.visible=flying&&!inAR;if(L.live)$('pTime').textContent=m.s|0}
-    else if(m.t==='s'&&num(m.f)&&num(m.d)){if(flying){shell(V(...m.f),V(...m.d));noise(.12,1300,.2);if(turret.visible)kickBarrel(tBarrels[C.b=(C.b||0)^1])}}
-    else if(m.t==='hit')meHit();else if(m.t==='block')noise(.1,3200,.2);
-    else if(m.t==='start'&&num(m.D)&&Array.isArray(m.stars)&&m.stars.every(num)){if(!inAR){D.w=m.D[0];D.h=m.D[1];buildGate();fitRoom()}D.mid.set(m.D[2],0,m.D[3]);Object.assign(L,{stars:m.stars,got:0,down:0,live:true});C.guards=2;C.guard=0;setStar();flying=true;takeoff();screen('pilot');hint(inAR?'وجّه الموبايل على الحلقة، والطيارة تروحلها':'وجّه الطيارة للحلقة',4)}
-    else if(m.t==='end'&&L.live){L.live=false;setStar();$('pTime').textContent='-';gauges();hint((m.win==='fly'?'فزت. ':m.win==='gun'?'فاز المدفع. ':'')+String(m.why).slice(0,60),6)}
-  }
-}
-let repT=0;function report(dt){if(net&&side==='gun'&&(repT-=dt)<=0){repT=.06;if(S.on)send({t:'g',e:eye.toArray().map(v=>+v.toFixed(3)),l:look.toArray().map(v=>+v.toFixed(3)),s:Math.max(0,Math.ceil(DUEL-S.t))})}}
+const W5=new THREE.Matrix4();
 
 /* ---------- Loop ---------- */
-let prev=0,demo=0,slow=0,shed=0,ema=.016;
-function pace(raw){ema+=(Math.min(raw,.1)-ema)*.05;slow=ema>.029?slow+1:0;if(slow>80&&shed<2){slow=0;shed++;if(shed===1&&hasDepth){hasDepth=false;depthQ.visible=false}else{shed=2;sun.castShadow=false}}}
+let prev=0,ema=.016,slow=0;
 function tick(ms,frame){
-  const raw=(ms-prev)/1000||0,dt=Math.min(.05,raw);prev=ms;if(inAR&&(S.on||flying))pace(raw);clock+=dt;if(hintT&&clock>hintT){hintT=0;$('hint').textContent=''}
-  if(inAR){if(frame)arFrame(frame,dt);if(msgT&&clock>msgT){msgT=0;steps()}}
-  else if(!(side==='fly'&&(flying||(me&&planes.includes(me))))){const k=dt*1.5;yaw+=((keys.ArrowLeft|0)-(keys.ArrowRight|0))*k;pitch=clamp(pitch+((keys.ArrowUp|0)-(keys.ArrowDown|0))*k,-1,1.1);
-    camera.position.set(0,S.on?1.5:1.45,S.on?2.9:3.3);camera.rotation.set(S.on?pitch:-.12,S.on?yaw:Math.sin(clock*.3)*.05,0,'YXZ');camera.updateMatrixWorld();hold(camera.position,camera.quaternion);
-    if(!S.on&&!L.live&&(demo-=dt)<0){demo=3;const n=planes.filter(p=>!p.dead);if(n.length<2){launch(['fighter','bomber','scout'].find(k=>!n.some(p=>p.kind===k)));const p=planes.at(-1);p.stay=1e9;p.v*=.62}}}
-  if(side==='fly')pilotFrame(dt);
-  if(star.visible){star.lookAt(camP);star.children[1].scale.setScalar(1+Math.sin(clock*4)*.05)}report(dt);step(dt);if(S.on)instruments(dt);else if(AC)hush(side==='fly'?1:0);
+  const raw=(ms-prev)/1000||0,dt=Math.min(.05,raw);prev=ms;clock+=dt;if(hintT&&clock>hintT){hintT=0;$('hint').textContent=''}
+  let go=true;if(inAR){go=!!frame&&arFrame(frame,dt);ema+=(Math.min(raw,.1)-ema)*.05;slow=ema>.03?slow+1:0;if(slow===90)sun.castShadow=false}else look3D();
+  if(go)step(dt);drift(dt);flameM.uniforms.t.value=clock%100;
+  const e=$('edge');if(flying&&go){Q.copy(P.o).sub(aim.o).applyQuaternion(W4.copy(aim.q).invert());const a=Math.atan2(Math.hypot(Q.x,Q.y),-Q.z);e.hidden=a<.36;if(!e.hidden){const t=Math.atan2(Q.x,Q.y),r=Math.min(innerWidth,innerHeight)*.36;e.style.transform=`translate(${Math.sin(t)*r}px,${-Math.cos(t)*r}px) rotate(${t}rad)`}}
   renderer.render(scene,camera);
 }
-window.game={S,L,C,D,AI,planes,start,launch,model,arena,camera,renderer,scene,tick,shells,star,turret,puff,explode,get side(){return side},get me(){return me},get net(){return net},get flying(){return flying},get anchors(){return anchors},get setup(){return setup},set yaw(v){yaw=v},set pitch(v){pitch=v},get floorY(){return floorY},eye,look};
+window.game={P,T,aim,camera,renderer,scene,tick,get craft(){return craft},get flying(){return flying},get floorY(){return floorY},set yaw(v){yaw=v},set pitch(v){pitch=v},get rest(){return rest}};
 /* Hosted beside the home app: its worker (../sw.js) stores the last page opened under its address as its own offline
    page. So the first visit asks that worker for its real page again, which puts it back, then the game gets its own worker. */
 if('serviceWorker' in navigator&&location.pathname.includes('/nusoor/')){
   if(navigator.serviceWorker.controller&&!navigator.serviceWorker.controller.scriptURL.includes('/nusoor/'))await fetch('../index.html').catch(()=>{});
   navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 }
-buildGate();view();menu();screen('menu');$('wait').remove();renderer.setAnimationLoop(tick);
+light(1);view();look3D();appear();menu();$('wait').remove();renderer.setAnimationLoop(tick);
 </script></body></html>
