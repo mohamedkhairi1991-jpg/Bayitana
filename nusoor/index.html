@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>نسور بيتنا</title>
-<meta name="claude:search" content="Arabic 3D flying toy for the phone camera. A small realistic military aircraft appears in the real room and glides calmly to wherever the phone points, circles there, and lands on the floor or a table. Three aircraft to choose from. It can also be tried in a drawn living room without the camera, like a tabletop flight simulator or drone app.">
+<meta name="claude:search" content="Arabic 3D flying toy for the phone camera. A small realistic military aircraft appears in the real room and glides calmly to wherever the phone points, circles there, and lands on the floor or a table. The player can measure the room once, corner by corner; it is remembered and the aircraft stays inside its walls. Three aircraft to choose from. It can also be tried in a drawn living room without the camera, like a tabletop flight simulator or drone app.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -17,6 +17,7 @@ h1{font:800 34px/1.15 Alexandria,sans-serif;margin:0 0 6px}.sheet p{margin:0 0 1
 [aria-pressed=true]{background:var(--sand);color:#1a1712;border-color:var(--sand)}.go{background:var(--red);border-color:var(--red);color:#fff;width:100%;min-height:58px;font-size:18px;margin-top:8px}
 #top{position:absolute;top:10px;right:10px;left:10px;display:flex;gap:6px;justify-content:flex-end}#top button{min-height:46px;background:var(--glass);font-size:14px}
 #low{position:absolute;bottom:22px;left:16px;right:16px;display:flex;gap:10px;justify-content:center}#low button{width:140px;min-height:60px;background:var(--glass);font-size:18px}#low [aria-pressed=true]{background:var(--sand)}
+#setup{position:absolute;bottom:0;left:0;right:0;background:#1c2327e6;border-top:3px solid var(--red);padding:14px 14px 18px;text-align:center;font-size:18px}#setup span{display:block;min-height:56px}#ver{display:block;margin-top:12px;font-size:13px;color:#9aa6a5}
 #aim{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;opacity:.85;filter:drop-shadow(0 0 1px #000)}
 #hint{position:absolute;bottom:104px;left:16px;right:16px;text-align:center;font:600 19px/1.4 Alexandria,sans-serif;text-shadow:0 1px 3px #000,0 0 14px #000}
 #edge{position:absolute;left:50%;top:50%;width:0;height:0;border:9px solid transparent;border-bottom:18px solid #ffffffd0;margin:-20px -9px}
@@ -24,12 +25,12 @@ h1{font:800 34px/1.15 Alexandria,sans-serif;margin:0 0 6px}.sheet p{margin:0 0 1
 </style></head><body>
 <canvas id="view" aria-label="طيارة تطير بالغرفة، ثلاثي الأبعاد"></canvas>
 <div id="ui">
-  <div id="game" hidden><div id="top"><button id="mute" aria-pressed="false">الصوت</button><button id="quit">إنهاء</button></div>
+  <div id="game" hidden><div id="top"><button id="measure" hidden>الغرفة</button><button id="mute" aria-pressed="false">الصوت</button><button id="quit">إنهاء</button></div>
     <svg id="aim" viewBox="-23 -23 46 46" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><circle r="13" stroke-dasharray="14 6.4"/><circle r="1.8" fill="#fff" stroke="none"/></svg><div id="edge" hidden></div>
-    <div id="hint" role="status"></div><div id="low"><button id="land">هبوط</button><button id="fast" aria-pressed="false">أسرع</button></div></div>
+    <div id="hint" role="status"></div><section id="setup" hidden><span id="step"></span><div class="row"><button id="back">تراجع</button><button id="done" hidden>خلصت الزوايا</button><button id="redo" hidden>قِس من جديد</button></div><div class="row"><button id="skip">طيّر بدون قياس</button></div></section><div id="low"><button id="land">هبوط</button><button id="fast" aria-pressed="false">أسرع</button></div></div>
   <section id="menu" class="sheet"><h1>نسور بيتنا</h1><p id="say">طيارتك تطلع بالغرفة. وجّه الموبايل على أي مكان، وهي تروحله بهدوء.</p>
     <div class="row" role="group" aria-label="اختار الطيارة"><button id="k-fighter">مقاتلة</button><button id="k-scout">مسيّرة</button><button id="k-bomber">هجومية</button></div>
-    <button id="cam" class="go" hidden>طيّرها بغرفتي</button><div class="row"><button id="play">جرّبها بدون كاميرا</button></div></section>
+    <button id="cam" class="go" hidden>طيّرها بغرفتي</button><div class="row"><button id="play">جرّبها بدون كاميرا</button></div><small id="ver">نسخة 6: بدون باب، والغرفة تنحفظ</small></section>
 </div>
 <div id="wait">جاري التجهيز…</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -49,7 +50,6 @@ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(58,1,.04,40),ar
 {const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(new RoomEnvironment(),.03).texture;g.dispose()}
 const sky=new THREE.HemisphereLight('#fff6e6','#5d5146',.7),sun=new THREE.DirectionalLight('#ffe9c8',1.9);scene.add(sky);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0008;sun.shadow.normalBias=.01;sun.shadow.radius=6;
 Object.assign(sun.shadow.camera,{left:-1.6,right:1.6,top:1.6,bottom:-1.6,near:.3,far:8});scene.add(sun,sun.target);
-const D={w:.95,h:2.05};                                // the drawn hall's doorway
 function tex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 const wrap=(t,x,y)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(x,y);return t};
 function speck(g,w,h,n,a,s=2){for(let i=0;i<n;i++){const v=R()>.5?255:0;g.fillStyle=`rgba(${v},${v},${v},${R()*a})`;g.fillRect(R()*w,R()*h,R()*s+.5,R()*s+.5)}}
@@ -140,10 +140,10 @@ const room=new THREE.Group(),walls=new THREE.Group();arena.add(room);room.add(wa
   add(b(.9,.24,2.1,sofa,-2.6,.24,2.4,.06),b(.24,.6,2.1,sofa,-2.98,.55,2.4,.09),b(.86,.46,.2,sofa,-2.6,.38,1.36,.07),b(.86,.46,.2,sofa,-2.6,.38,3.44,.07));for(const z of[1.93,2.87])add(b(.68,.15,.9,sofa,-2.5,.42,z,.06));add(b(.14,.4,.44,cush,-2.78,.66,1.75,.07));
   add(b(.44,.46,1.6,trim,2.86,.25,2.3,.01),b(.03,.72,1.24,std('#08090a',{roughness:.12,metalness:.4}),3,.98,2.3,.006),b(.6,.035,1.05,trim,-1.35,.4,2.4,.008),b(.05,.4,.05,trim,-1.58,.2,1.96),b(.05,.4,.05,trim,-1.12,.2,1.96),b(.05,.4,.05,trim,-1.58,.2,2.84),b(.05,.4,.05,trim,-1.12,.2,2.84));
   const lamp=mesh(new THREE.CylinderGeometry(.2,.2,.05,40),new THREE.MeshBasicMaterial({color:'#fff1d6'}),0,2.77,2.8,false);add(lamp);const pl=new THREE.PointLight('#ffe2b8',7,9,1.8);pl.position.set(0,2.5,2.8);const p2=new THREE.PointLight('#ffd9a8',2.6,5,1.9);p2.position.set(0,2.3,-1.8);add(pl,p2);
-  fitRoom=()=>{walls.clear();const W=6.4,H=2.8,l=6,sw=(W-D.w)/2,face=(w,h,x,y,z,r,m=plaster)=>{const q=mesh(new THREE.PlaneGeometry(w,h),m,x,y,z,false);q.rotation.y=r;walls.add(q)};
-    face(sw,H,-D.w/2-sw/2,H/2,.05,0);face(sw,H,D.w/2+sw/2,H/2,.05,0);face(D.w,H-D.h,0,D.h+(H-D.h)/2,.05,0);face(l,H,-W/2,H/2,l/2,Math.PI/2);face(l,H,W/2,H/2,l/2,-Math.PI/2);face(W,H,0,H/2,l,Math.PI);
-    const cw=1.3,s=cw-D.w/2;face(s,2.6,-D.w/2-s/2,1.3,-.05,Math.PI);face(s,2.6,D.w/2+s/2,1.3,-.05,Math.PI);face(D.w,2.6-D.h,0,D.h+(2.6-D.h)/2,-.05,Math.PI);face(4,2.6,-cw,1.3,-2,Math.PI/2);face(4,2.6,cw,1.3,-2,-Math.PI/2);face(2.6,2.6,0,1.3,-4,0);
-    for(const q of[-1,1])walls.add(b(.09,D.h+.09,.16,trim,q*(D.w/2+.045),(D.h+.09)/2,0,.01),b(sw-.1,.1,.02,trim,q*(D.w/2+sw/2+.05),.05,.06,.004),b(.02,.1,l,trim,q*(W/2-.01),.05,l/2,.004));walls.add(b(D.w+.18,.09,.16,trim,0,D.h+.045,0,.01))};fitRoom();
+  const parts=[...room.children].filter(c=>c!==walls).map(c=>({c,x:c.position.x,z:c.position.z,side:c.position.x<-1?-1:c.position.x>2.4?1:0,big:c.geometry?.type==='PlaneGeometry'&&Math.abs(c.position.z-3)<.01}));for(const q of parts)if(q.z<0){q.c.visible=false;q.gone=true}
+  fitRoom=(W=6.4,l=6)=>{walls.clear();const H=2.8,face=(w,h,x,y,z,r)=>{const q=mesh(new THREE.PlaneGeometry(w,h),plaster,x,y,z,false);q.rotation.y=r;walls.add(q)};
+    face(W,H,0,H/2,0,0);face(l,H,-W/2,H/2,l/2,Math.PI/2);face(l,H,W/2,H/2,l/2,-Math.PI/2);face(W,H,0,H/2,l,Math.PI);for(const[w,d,x,z]of[[W,.02,0,.01],[W,.02,0,l-.01],[.02,l,-W/2+.01,l/2],[.02,l,W/2-.01,l/2]])walls.add(b(w,.1,d,trim,x,.05,z,.004));
+    for(const q of parts){if(q.gone)continue;if(q.big){q.c.scale.set(W/6.4,1,l/6);q.c.position.z=l/2}else{q.c.position.x=q.x+q.side*(W/2-3.2);q.c.position.z=q.z+l/2-2.6;q.c.visible=!(q.side&&W<3.3)&&!(l<3)}}room.userData={W,l}};fitRoom();
 }
 const shade=new THREE.Mesh(new THREE.PlaneGeometry(12,12).rotateX(-Math.PI/2),new THREE.ShadowMaterial({opacity:.4}));shade.receiveShadow=true;shade.visible=false;scene.add(shade);
 
@@ -159,7 +159,7 @@ function appear(){                                    // glides into view from t
   const s=V(-aim.d.z,0,aim.d.x).normalize();P.o.copy(aim.o).addScaledVector(aim.d,2.1).addScaledVector(s,-1.5);P.o.y=aim.o.y+.15;P.hd=Math.atan2(s.x,s.z);Object.assign(P,{mode:'fly',pt:0,bank:0,w:0,v:.6,gear:0,thrust:.5});place(T);build();$('land').textContent='هبوط'}
 function place(t){                                    // the point the aircraft should be at: just in front of, or above, whatever the phone points at
   if(aim.hit){t.copy(aim.hit);if(aim.flat)t.y+=.38;t.addScaledVector(aim.d,aim.flat?-.05:-.7)}else t.copy(aim.o).addScaledVector(aim.d,aim.dist);
-  Q.copy(t).sub(aim.o);const l=Q.length();if(l<1)t.copy(aim.o).addScaledVector(aim.d,1);return t}
+  Q.copy(t).sub(aim.o);const l=Q.length();if(l<1)t.copy(aim.o).addScaledVector(aim.d,1);return confine(t,.68)}
 const soft=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-dt*k));
 function cruise(dt){
   T.lerp(place(W),1-Math.exp(-dt*3));                 // hand shake never reaches the aircraft
@@ -167,7 +167,7 @@ function cruise(dt){
   // far away the wanted heading is straight at the point; close by it bends into a level circle around it
   const want=to+P.side*(Math.PI/2-Math.atan((d-r)*3.2)),wm=fast?2.6:1.7;P.w=soft(P.w,clamp(turnTo(want-P.hd)*2.4,-wm,wm),5,dt);P.hd+=P.w*dt;
   P.v=soft(P.v,.42+((fast?1.6:.85)-.42)*clamp((d-r)/1.1,0,1),1.6,dt);P.pt=soft(P.pt,clamp(Math.atan2(T.y-P.o.y,Math.max(d,.6)),-.42,.42),2.2,dt);P.bank=soft(P.bank,clamp(-P.w*(.28+P.v*.32),-.85,.85),4,dt);
-  P.vel.set(Math.sin(P.hd)*Math.cos(P.pt),Math.sin(P.pt),Math.cos(P.hd)*Math.cos(P.pt)).multiplyScalar(P.v);P.o.addScaledVector(P.vel,dt);P.o.y=Math.max(P.o.y,floorY+.16);P.thrust=soft(P.thrust,.35+P.v*.42,3,dt)}
+  P.vel.set(Math.sin(P.hd)*Math.cos(P.pt),Math.sin(P.pt),Math.cos(P.hd)*Math.cos(P.pt)).multiplyScalar(P.v);P.o.addScaledVector(P.vel,dt);P.o.y=Math.max(P.o.y,floorY+.16);confine(P.o,.24);P.thrust=soft(P.thrust,.35+P.v*.42,3,dt)}
 function hover(dt){                                   // slow, upright flight used only to settle and lift off
   const down=P.mode==='land',flat=Math.hypot(P.spot.x-P.o.x,P.spot.z-P.o.z),ground=P.spot.y+P.stand;W.copy(P.spot);W.y=down?(flat<.05?ground:P.spot.y+.42):P.spot.y+.55;
   Q.copy(W).sub(P.o);const l=Q.length(),near=down&&flat<.05;Q.multiplyScalar(l>1e-4?Math.min(near?.16:.55,l*1.3+(near?.04:0))/l:0).sub(P.vel);const a=Q.length(),m=1.5*dt;P.vel.addScaledVector(Q,a>m?m/a:1);
@@ -189,10 +189,51 @@ let hintT=0;function hint(t,s=2){$('hint').textContent=t;hintT=clock+s}
 function menu(){for(const k in KINDS)$('k-'+k).setAttribute('aria-pressed',k===kind);$('cam').hidden=!canAR;$('play').classList.toggle('go',!canAR)}
 function show(on){flying=on;$('game').hidden=!on;$('menu').hidden=on;if(!on&&AC)hush(0);if(on)navigator.wakeLock?.request('screen').catch(()=>{})}
 
+/* ---------- The saved room: floor corners, kept on this phone ---------- */
+const KEY='nusoor-room',TALL=2.7;let saved=null,area=null,setup=null,anchors=[],pins=[];try{saved=JSON.parse(store.get(KEY))}catch{}if(!Array.isArray(saved)||saved.length<3)saved=null;
+const Rt={yaw:0,p:V()},toWorld=l=>V(l.x*Math.cos(Rt.yaw)+l.z*Math.sin(Rt.yaw)+Rt.p.x,0,-l.x*Math.sin(Rt.yaw)+l.z*Math.cos(Rt.yaw)+Rt.p.z);
+// Four nearly square corners become a true rectangle, which evens out small aiming errors.
+function tidy(P){if(P.length!==4)return P.map(p=>p.clone());const e=P.map((p,i)=>{const q=P[(i+1)%4];return{a:Math.atan2(q.z-p.z,q.x-p.x),l:Math.hypot(q.x-p.x,q.z-p.z)}});for(let i=0;i<4;i++)if(Math.abs(Math.sin(e[i].a-e[(i+1)%4].a))<Math.cos(.3))return P.map(p=>p.clone());
+  let x=0,y=0;for(const q of e){x+=Math.cos(4*q.a)*q.l;y+=Math.sin(4*q.a)*q.l}const t=Math.atan2(y,x)/4,c=Math.cos(t),n=Math.sin(t),m=V();P.forEach(p=>m.addScaledVector(p,.25));let w=0,h=0;const Z=P.map(p=>{const X=(p.x-m.x)*c+(p.z-m.z)*n,Y=-(p.x-m.x)*n+(p.z-m.z)*c;w+=Math.abs(X)/4;h+=Math.abs(Y)/4;return[Math.sign(X),Math.sign(Y)]});return Z.map(([a,b])=>V(m.x+a*w*c-b*h*n,0,m.z+a*w*n+b*h*c))}
+const len=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),size=P=>P.length===4?[(len(P[0],P[1])+len(P[2],P[3]))/2,(len(P[1],P[2])+len(P[3],P[0]))/2]:null;
+function walled(P){                                   // world corners -> edges with inward normals
+  let A=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];A+=p.x*q.z-q.x*p.z});const k=A>0?1:-1;return P.map((a,i)=>{const b=P[(i+1)%P.length],l=len(a,b),u=V((b.x-a.x)/l,0,(b.z-a.z)/l);return{a,b,l,u,n:V(-u.z*k,0,u.x*k)}})}
+function confine(p,gap){if(!area)return p;for(let t=0;t<2;t++)for(const e of area.w){const x=p.x-e.a.x,z=p.z-e.a.z,s=x*e.u.x+z*e.u.z,d=x*e.n.x+z*e.n.z;if(d<gap&&d>-3&&s>-gap&&s<e.l+gap){p.x+=e.n.x*(gap-d);p.z+=e.n.z*(gap-d)}}p.y=clamp(p.y,floorY+.16,floorY+TALL-.3);return p}
+function seen(o,d){                                   // what the aim meets first in the saved room: a wall, the floor or the ceiling
+  let t=1e9,flat=false;for(const e of area.w){const c=d.x*e.n.x+d.z*e.n.z;if(c>-1e-3)continue;const q=((e.a.x-o.x)*e.n.x+(e.a.z-o.z)*e.n.z)/c,s=(o.x+d.x*q-e.a.x)*e.u.x+(o.z+d.z*q-e.a.z)*e.u.z;if(q>.2&&q<t&&s>-.05&&s<e.l+.05)t=q}
+  if(d.y<-.01){const q=(floorY-o.y)/d.y;if(q<t){t=q;flat=true}}else if(d.y>.01){const q=(floorY+TALL-o.y)/d.y;if(q<t)t=q}return t<12?{t,flat}:null}
+const goldM=new THREE.MeshBasicMaterial({color:'#ffb53d',transparent:true,toneMapped:false}),lines=new THREE.Group();let glow=0;scene.add(lines);
+function outline(P,closed){lines.clear();P.forEach((p,i)=>{const m=mesh(cyl(.005,.005,closed?TALL:.5),goldM,p.x,floorY+(closed?TALL:.5)/2,p.z,false),c=mesh(cyl(.05,.05,.004,36),goldM,p.x,floorY+.004,p.z,false),q=P[i+1]||(closed?P[0]:null);lines.add(m,c);if(q){const l=len(p,q);for(const y of closed?[.004,TALL]:[.004]){const b=mesh(new THREE.BoxGeometry(l,.006,.012),goldM,(p.x+q.x)/2,floorY+y,(p.z+q.z)/2,false);b.rotation.y=Math.atan2(-(q.z-p.z),q.x-p.x);lines.add(b)}}});goldM.opacity=1;glow=closed?4:1e9}
+const ring=mesh(new THREE.RingGeometry(.085,.1,48).rotateX(-Math.PI/2),goldM,0,0,0,false),guide=mesh(new THREE.BoxGeometry(1,.006,.012),goldM,0,0,0,false);ring.visible=guide.visible=false;scene.add(ring,guide);
+let msg='',msgT=0;const tell=t=>{msg=t;msgT=clock+3;steps()};
+function beginSetup(mode){area=null;setup={mode,p:[]};anchors.splice(0).forEach(k=>k.a.delete?.());pins=[];lines.clear();if(P.mode!=='fly'){P.mode='fly';$('land').textContent='هبوط'}rest=pin=null;craft.g.visible=false;$('hint').textContent='';steps()}
+let sideLen=0;
+function steps(){const on=!!setup;$('setup').hidden=!on;$('low').hidden=on;$('measure').hidden=on||!inAR;if(!on)return;const n=setup.p.length,al=setup.mode==='align',m=n&&sideLen?` ${sideLen.toFixed(1)} متر.`:'';
+  $('step').textContent=clock<msgT?msg:floors.length<12?'وجّه الموبايل على بلاط الأرض وحرّكه ببطء':al?(n?`هسه الزاوية اللي يمها على نفس الحايط.${m}`:'غرفتك محفوظة. أشر على أي زاوية من زواياها، ودوس الشاشة'):n===0?'أشر على زاوية الغرفة من الأرض، ودوس الشاشة':n<3?`انحفظت زاوية ${n}. لف للي بعدها.${m}`:`${n} زوايا.${m} كمّل، أو دوس خلصت الزوايا`;
+  $('back').disabled=!n;$('done').hidden=al||n<3;$('redo').hidden=!al}
+const onFloor=()=>{if(aim.d.y>-.03)return null;const t=(floorY-aim.o.y)/aim.d.y;return t>0&&t<10?aim.o.clone().addScaledVector(aim.d,t):null};
+function corner(){
+  if(!setup||floors.length<12)return;const p=onFloor(),P=setup.p;if(!p)return tell('نزّل الموبايل على الأرض');if(!P.length&&aim.o.y-floorY<.8)return tell('هذا سطح عالي مو الأرض. أشر على البلاط');
+  if(setup.mode==='scan'&&P.length>2&&len(p,P[0])<.4)return closeRoom();if(P.some(q=>len(q,p)<.5))return tell('هاي نفس الزاوية. لف للي بعدها');if(P.length>9)return tell('كافي. دوس خلصت الزوايا');
+  p.y=0;P.push(p);buzz(25);pins.push(p.clone());outline(P,false);if(setup.mode==='align'&&P.length===2)return recall();steps()}
+function closeRoom(){const T0=tidy(setup.p);if(T0.some((p,i)=>len(p,T0[(i+1)%T0.length])<1.2))return tell('أكو حايط أقصر من متر وربع. تراجع وعيد الزاوية');
+  saved=T0.map(p=>[+p.x.toFixed(3),+p.z.toFixed(3)]);store.set(KEY,JSON.stringify(saved));const z=size(T0);enter(T0,z?`انحفظت غرفتك: ${z[0].toFixed(1)} × ${z[1].toFixed(1)} متر`:'انحفظت غرفتك')}
+function recall(){                                    // any two neighbouring corners are enough: their distance tells which wall it is
+  const[a,b]=setup.p,S=saved.map(p=>V(p[0],0,p[1])),d=len(a,b);let best=null;S.forEach((p,i)=>{const q=S[(i+1)%S.length];for(const[u,v]of[[p,q],[q,p]]){const t=Math.atan2(b.z-a.z,b.x-a.x)-Math.atan2(v.z-u.z,v.x-u.x),c=Math.cos(t),n=Math.sin(t),k=d/len(u,v),mx=(u.x+v.x)/2,mz=(u.z+v.z)/2,X=(a.x+b.x)/2,Z=(a.z+b.z)/2,W=S.map(w=>V(X+(w.x-mx)*c-(w.z-mz)*n,0,Z+(w.x-mx)*n+(w.z-mz)*c)),me=W.reduce((s,w)=>s.add(w),V()).divideScalar(W.length),err=Math.abs(1-k)+(walled(W).every(e=>(aim.o.x-e.a.x)*e.n.x+(aim.o.z-e.a.z)*e.n.z>-.3)?0:5);if(!best||err<best.err)best={err,W}}});
+  if(best.err>.12){setup.p=[];pins=[];lines.clear();return tell('ما تطابق غرفتك المحفوظة. عيد الزاويتين، أو دوس قِس من جديد')}enter(best.W,'رجعت غرفتك')}
+function enter(P0,t){setup=null;sideLen=0;Rt.yaw=0;Rt.p.set(0,0,0);area={l:P0.map(p=>p.clone()),w:walled(P0)};outline(P0,true);buzz([30,40,30]);steps();ready=-1;craft.g.visible=true;appear();confine(window.game.P.o,.5);hint(t,4)}
+$('back').onclick=()=>{setup.p.pop();pins=[];anchors.pop()?.a.delete?.();outline(setup.p,false);steps()};$('done').onclick=closeRoom;$('redo').onclick=()=>beginSetup('scan');$('measure').onclick=()=>beginSetup(saved?'align':'scan');
+$('skip').onclick=()=>{setup=null;area=null;lines.clear();steps();ready=.8};
+function holdRoom(frame,ref,dt){                      // keeps the saved walls on the real ones as the phone corrects itself
+  for(const w of pins.splice(0))try{frame.createAnchor(new XRRigidTransform({x:w.x,y:floorY,z:w.z}),ref)?.then(a=>anchors.push({a,l:w})).catch(()=>{})}catch{}
+  if(!area)return;const A=[];for(const k of anchors){const q=frame.trackedAnchors?.has(k.a)&&frame.getPose(k.a.anchorSpace,ref);if(q)A.push([k.l,q.transform.position])}if(A.length<2)return;
+  const n=A.length,c=V(),d=V();for(const[l,t]of A){c.add(l);d.x+=t.x;d.z+=t.z}c.divideScalar(n);d.divideScalar(n);let sn=0,cs=0;for(const[l,t]of A){const x=l.x-c.x,z=l.z-c.z,X=t.x-d.x,Z=t.z-d.z;cs+=x*X+z*Z;sn+=z*X-x*Z}const y=Math.atan2(sn,cs),k=1-Math.exp(-dt*4);
+  Rt.yaw+=turnTo(y-Rt.yaw)*k;W.copy(c).applyAxisAngle(UP,y);Rt.p.x+=(d.x-W.x-Rt.p.x)*k;Rt.p.z+=(d.z-W.z-Rt.p.z)*k;area.w=walled(area.l.map(toWorld));lines.rotation.y=Rt.yaw;lines.position.set(Rt.p.x,0,Rt.p.z)}
+
 /* ---------- Without the camera: look around by dragging ---------- */
 let yaw=0,pitch=-.05,last=null,floorY=0,pin=null,rest=null;const cv=renderer.domElement,ray=new THREE.Raycaster();
 cv.addEventListener('pointerdown',e=>{if(!inAR&&flying&&e.isPrimary)last=[e.clientX,e.clientY]});cv.addEventListener('pointermove',e=>{if(!last||!e.isPrimary)return;const k=1.7/innerHeight;yaw+=(e.clientX-last[0])*k;pitch=clamp(pitch+(e.clientY-last[1])*k,-1.2,.9);last=[e.clientX,e.clientY]});for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{last=null});
-function look3D(){camera.position.set(0,1.5,flying?4.5:3.4);camera.rotation.set(flying?pitch:-.14,flying?yaw:0,0,'YXZ');camera.updateMatrixWorld();aim.o.copy(camera.position);aim.q.copy(camera.quaternion);aim.d.set(0,0,-1).applyQuaternion(aim.q);
+function look3D(){const L=room.userData.l;camera.position.set(0,1.5,flying?L*.78:L*.62);camera.rotation.set(flying?pitch:-.14,flying?yaw:0,0,'YXZ');camera.updateMatrixWorld();aim.o.copy(camera.position);aim.q.copy(camera.quaternion);aim.d.set(0,0,-1).applyQuaternion(aim.q);
   if(!flying){aim.hit=null;aim.dist=1.75+Math.sin(clock*.23)*.35;aim.d.set(Math.sin(clock*.31)*.32,.08+Math.sin(clock*.4)*.07,-1).normalize();return}
   ray.set(aim.o,aim.d);const h=ray.intersectObject(room,true)[0];aim.hit=h?h.point.clone():null;aim.flat=!!h&&W.copy(h.face.normal).transformDirection(h.object.matrixWorld).y>.9}
 function view(){if(renderer.xr.isPresenting)return;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?64:48;camera.updateProjectionMatrix()}addEventListener('resize',view);
@@ -208,8 +249,8 @@ $('cam').onclick=async()=>{
   wake();let s;try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors','depth-sensing','light-estimation'],domOverlay:{root:$('ui')},depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha']}})}
   catch(e){$('say').textContent=e.name==='NotAllowedError'?'لازم توافق على إذن الكاميرا':'ما انفتحت الكاميرا: '+e.name;return}
   const F=[...(s.enabledFeatures||[])];depthOK=F.includes('depth-sensing');if(depthOK)try{depthOK=s.depthUsage==='cpu-optimized';Object.defineProperty(s,'enabledFeatures',{value:F.filter(f=>f!=='depth-sensing')})}catch{}   // three.js would ask for the GPU form and fail
-  probe=null;s.requestLightProbe?.().then(p=>probe=p).catch(()=>{});inAR=true;ready=0;lost=0;floors=[];floorY=-1.4;pin=rest=null;room.visible=false;shade.visible=false;craft.g.visible=false;light(1);$('ui').classList.add('ar');show(true);hint('حرّك الموبايل ببطء على الغرفة…',9);
-  s.addEventListener('end',()=>{inAR=false;hits=null;probe=null;pin=rest=null;floorY=0;room.visible=true;shade.visible=false;craft.g.visible=true;P.mode='fly';$('land').textContent='هبوط';$('ui').classList.remove('ar');light(1);show(false);view();look3D();appear();menu()});
+  probe=null;s.requestLightProbe?.().then(p=>probe=p).catch(()=>{});inAR=true;ready=0;lost=0;floors=[];floorY=-1.4;pin=rest=null;lines.rotation.y=0;lines.position.set(0,0,0);room.visible=false;shade.visible=false;craft.g.visible=false;light(1);$('ui').classList.add('ar');show(true);beginSetup(saved?'align':'scan');s.addEventListener('select',()=>corner());
+  s.addEventListener('end',()=>{inAR=false;hits=null;probe=null;pin=rest=null;setup=area=null;anchors=[];pins=[];lines.clear();ring.visible=guide.visible=false;steps();floorY=0;room.visible=true;refit();shade.visible=false;craft.g.visible=true;P.mode='fly';$('land').textContent='هبوط';$('ui').classList.remove('ar');light(1);show(false);view();look3D();appear();menu()});
   await renderer.xr.setSession(s);hits=await s.requestHitTestSource({space:await s.requestReferenceSpace('viewer')});
 };
 function arFrame(frame,dt){
@@ -218,11 +259,14 @@ function arFrame(frame,dt){
   // How far is the thing the phone points at? A detected surface first, then the depth camera, else about two metres.
   let hit=null,flat=false;if(hits)for(const h of frame.getHitTestResults(hits)){W5.fromArray(h.getPose(ref).transform.matrix);const p=V().setFromMatrixPosition(W5),d=p.distanceTo(aim.o);if(d<.3||d>6)continue;hit=p;flat=W5.elements[5]>.9;break}
   if(!hit&&depthOK)try{const i=frame.getDepthInformation(v.views[0]),d=i?.getDepthInMeters(.5,.5);if(d>.4&&d<5)hit=aim.o.clone().addScaledVector(aim.d,d)}catch{depthOK=false}
+  if(area){const q=seen(aim.o,aim.d);if(q&&(!hit||hit.distanceTo(aim.o)>q.t-.15)){hit=aim.o.clone().addScaledVector(aim.d,q.t);flat=q.flat}}
   if(hit&&aim.hit&&hit.distanceTo(aim.o)>0){const a=aim.hit.distanceTo(aim.o),b=hit.distanceTo(aim.o);if(!flat)hit.copy(aim.o).addScaledVector(aim.d,soft(a,b,5,dt))}aim.hit=hit;aim.flat=flat;if(hit)aim.dist=clamp(hit.distanceTo(aim.o)-.7,1,4);else aim.dist=soft(aim.dist,1.9,.8,dt);
-  if(flat&&aim.o.y-hit.y>.25&&aim.o.y-hit.y<2.2){floors.push(hit.y);if(floors.length>300)floors.shift();const s=[...floors].sort((a,b)=>a-b);if(s.length>8){floorY=s[Math.min(s.length-1,4)];if(P.mode==='fly'){shade.visible=true;shade.position.set(P.o.x,floorY+.002,P.o.z)}}}
+  if(flat&&aim.o.y-hit.y>.25&&aim.o.y-hit.y<2.2){floors.push(hit.y);if(floors.length>300)floors.shift();const s=[...floors].sort((a,b)=>a-b);if(s.length>8){const y=s[Math.min(s.length-1,4)];if(setup&&setup.p.length&&y<floorY-.07){floorY=y;setup.p=[];pins=[];lines.clear();tell('لقيت أرض أوطأ. عيد الزوايا')}else if(!area||y<floorY-.05)floorY=y;if(setup&&floors.length<14)steps();if(P.mode==='fly'){shade.visible=true;shade.position.set(P.o.x,floorY+.002,P.o.z)}}}
   const e=probe&&frame.getLightEstimate?.(probe);if(e){const i=e.primaryLightIntensity;lum=soft(lum,clamp(.45+Math.max(i.x,i.y,i.z)*.4,.5,1.5),2,dt);light(lum)}
   if(pin){const p=pin;pin=null;try{frame.createAnchor(new XRRigidTransform({x:p.x,y:p.y,z:p.z}),ref)?.then(a=>{if(P.mode==='ground')rest={a};else a.delete?.()}).catch(()=>{})}catch{}}
   if(rest&&P.mode==='ground'){const p=frame.trackedAnchors?.has(rest.a)&&frame.getPose(rest.a.anchorSpace,ref);if(p){const t=p.transform.position;P.o.lerp(W.set(t.x,t.y,t.z),1-Math.exp(-dt*4))}}
+  holdRoom(frame,ref,dt);ring.visible=guide.visible=false;
+  if(setup){const p=floors.length>=12?onFloor():null,a=setup.p.at(-1);if(p){ring.visible=true;ring.position.set(p.x,floorY+.006,p.z);if(a){const l=len(a,p);guide.visible=true;guide.position.set((a.x+p.x)/2,floorY+.006,(a.z+p.z)/2);guide.scale.x=Math.max(.01,l);guide.rotation.y=Math.atan2(-(p.z-a.z),p.x-a.x);const q=Math.round(l*10)/10;if(q!==sideLen){sideLen=q;steps()}}}return false}
   if(ready>=0&&(ready+=dt)>.9){ready=-1;craft.g.visible=true;appear();hint('وجّه الموبايل على أي مكان، والطيارة تروحله',4.5)}
   return ready<0;
 }
@@ -235,9 +279,11 @@ function tick(ms,frame){
   let go=true;if(inAR){go=!!frame&&arFrame(frame,dt);ema+=(Math.min(raw,.1)-ema)*.05;slow=ema>.03?slow+1:0;if(slow===90)sun.castShadow=false}else look3D();
   if(go)step(dt);drift(dt);flameM.uniforms.t.value=clock%100;
   const e=$('edge');if(flying&&go){Q.copy(P.o).sub(aim.o).applyQuaternion(W4.copy(aim.q).invert());const a=Math.atan2(Math.hypot(Q.x,Q.y),-Q.z);e.hidden=a<.36;if(!e.hidden){const t=Math.atan2(Q.x,Q.y),r=Math.min(innerWidth,innerHeight)*.36;e.style.transform=`translate(${Math.sin(t)*r}px,${-Math.cos(t)*r}px) rotate(${t}rad)`}}
+  if(msgT&&clock>msgT){msgT=0;steps()}if(glow>0&&glow<1e8){glow-=dt;goldM.opacity=clamp(glow,0,1);if(glow<=0)lines.clear()}
   renderer.render(scene,camera);
 }
-window.game={P,T,aim,camera,renderer,scene,tick,get craft(){return craft},get flying(){return flying},get floorY(){return floorY},set yaw(v){yaw=v},set pitch(v){pitch=v},get rest(){return rest}};
+const refit=()=>{const z=saved&&size(saved.map(p=>V(p[0],0,p[1])));z?fitRoom(Math.max(2.4,z[0]),Math.max(2.4,z[1])):fitRoom()};refit();
+window.game={get area(){return area},get setup(){return setup},get anchors(){return anchors},P,T,aim,camera,renderer,scene,tick,get craft(){return craft},get flying(){return flying},get floorY(){return floorY},set yaw(v){yaw=v},set pitch(v){pitch=v},get rest(){return rest}};
 /* Hosted beside the home app: its worker (../sw.js) stores the last page opened under its address as its own offline
    page. So the first visit asks that worker for its real page again, which puts it back, then the game gets its own worker. */
 if('serviceWorker' in navigator&&location.pathname.includes('/nusoor/')){
