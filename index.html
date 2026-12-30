@@ -290,17 +290,13 @@ nav button.on{color:var(--brand);font-weight:700}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 .gz{position:relative;display:block;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
 .gz>i{display:block;height:100%;border-radius:6px;background:var(--brand)}.gz.warn>i{background:#c98a2b}.gz.over>i{background:var(--red)}
-.gz.dual{display:flex}.gz.dual>i{border-radius:0;flex:none}.gz.dual>.fx,.gleg .fx{opacity:.5}.gz.dual>.sv,.gleg .sv{background:#9aa277}
-.gleg{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}
-.gleg>*{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;background:none;border:0;padding:0;font-size:15px;text-align:start;color:var(--ink)}
-.gleg>button:active{background:var(--chip)}
-.gleg i,.g3 i{width:11px;height:11px;border-radius:4px;background:var(--brand);flex:none}.gleg i.lf,.g3 i.lf{background:var(--line)}
-.gleg span{flex:1;color:var(--mute)}.gleg b{font-weight:600}.gleg em{font-style:normal;color:var(--mute);width:8px}
-.gleg .gleft{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;min-height:50px;padding-inline-end:17px}.gleg .gleft span{color:var(--ink);font-weight:700}.gleg .gleft b{font-weight:700;font-size:19px}
-.gbig>.gleg:first-child{border-top:0;margin-top:0}
-.g3{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:4px;padding-top:9px}
-.g3 small{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mute)}.g3 i{width:9px;height:9px;border-radius:3px}.g3 strong{display:block;font-size:15px;margin-top:1px}
-.g3 .fx{opacity:.5}.g3 .sv{background:#9aa277}
+.gz.dual{display:flex}.gz.dual>i{border-radius:0;flex:none;background:var(--brand)}.gz.dual>.fx{opacity:.5}.gz.dual>.sv{background:#9aa277}
+.glb{display:flex;margin-top:9px}.glb>*{flex:0 1 calc(var(--w)*1%);min-width:max-content;background:none;border:0;padding:0;padding-inline-end:9px;text-align:start;color:var(--ink)}.glb>:last-child{padding-inline-end:0;flex:1 1 0}
+.glb small{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mute)}.glb i{width:9px;height:9px;border-radius:3px;background:var(--brand);flex:none}.glb strong{display:block;font-size:15px;margin-top:1px}
+.glb .fx i{opacity:.5}.glb .sv i{background:#9aa277}.glb .lf i{background:#ddd3c1}.glb .neg i{background:var(--red)}
+.glb.big{margin-top:6px}.glb.big>*{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:56px;padding-top:6px;border-radius:10px}.glb.big>button:active{background:var(--chip)}.glb.big small{font-size:13.5px}.glb.big strong{font-size:16px}
+.gbig .gz{height:18px;border-radius:9px;margin-top:12px}.gbig .gz>i{border-radius:0}
+.glinks{display:flex;justify-content:center;gap:22px}
 .gz u{position:absolute;top:0;bottom:0;width:2px;background:var(--card);right:25%;margin-right:-1px}.gz u:nth-of-type(2){right:50%}.gz u:nth-of-type(3){right:75%}
 .gline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14.5px;margin:7px 0}
 .tile .gline b,.gline b{font-size:16px;font-weight:700;display:inline;direction:ltr}.tile .gline b.neg{color:var(--red)}
@@ -308,9 +304,6 @@ nav button.on{color:var(--brand);font-weight:700}
 .neg{color:var(--red)!important}
 .gbig{background:var(--card);border-radius:18px;padding:18px 16px 14px;margin-bottom:6px}
 .gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.gtop span{color:var(--mute);font-size:15px}.gtop b{font-size:24px;line-height:1.3;direction:ltr}
-.gpin{position:relative;height:34px;margin-top:8px}.gpin span{position:absolute;bottom:7px;transform:translateX(50%);background:var(--ink);color:var(--card);border-radius:8px;padding:2px 9px;font-size:13px;font-weight:600;white-space:nowrap}
-.gpin span:after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink);border-bottom:0}
-.gsc{position:relative;height:18px;font-size:12px;color:var(--mute);margin:6px 0 14px}.gsc span{position:absolute;transform:translateX(50%);white-space:nowrap}.gsc span:first-child{transform:none}.gsc span:last-child{transform:translateX(100%)}
 .foodb{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:2px 4px 12px;min-height:40px;font-size:14.5px;color:var(--mute)}.foodb b{color:var(--ink)}
 button.gend{width:100%;background:none;border:0;padding:4px 0;min-height:44px}.gch{font-style:normal;font-weight:400;color:var(--mute);margin-inline-start:8px}
 .gline.gtl{align-items:center;margin:0}.tile .gline .gtap{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;margin-left:-10px;border-radius:10px}.gtap:active,button.gend:active{background:var(--chip)}
@@ -324,7 +317,7 @@ button.gend{width:100%;background:none;border:0;padding:4px 0;min-height:44px}.g
 .sgr .dchip{color:var(--ink)}.sgr .x{margin-inline-start:auto}
 .bought{margin-bottom:12px}.bx{padding:9px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 </style>
-<link rel="stylesheet" href="theme.css?v=29">
+<link rel="stylesheet" href="theme.css?v=30">
 </head>
 <body>
 <div id="gate" hidden></div>
@@ -361,11 +354,11 @@ button.gend{width:100%;background:none;border:0;padding:4px 0;min-height:44px}.g
 
 <div id="sheet"></div>
 
-<script src="config.js?v=29"></script>
-<script src="vendor/supabase.js?v=29"></script>
-<script src="store.js?v=29"></script>
-<script src="art.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="config.js?v=30"></script>
+<script src="vendor/supabase.js?v=30"></script>
+<script src="store.js?v=30"></script>
+<script src="art.js?v=30"></script>
+<script src="app.js?v=30"></script>
 <script>
 const NATIVE_APP=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 if('serviceWorker' in navigator&&!NATIVE_APP){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}

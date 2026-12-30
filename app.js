@@ -304,30 +304,21 @@ function shopRemSheet(){
 /* خط القياس: الخط كله = الدخل الكلي، والملوّن = اللي انصرف */
 const comma=n=>Math.round(+n||0).toLocaleString('en-US');
 const pctOf=b=>b.income?b.out/b.income:0;
-// ثلاث ألوان: الثابتة المقطوعة، بعدها الادخار، وبعدها اللي انصرف فوقهن
-const varOut=b=>Math.max(0,b.out-b.fixedM-b.sv);
-const track=b=>{const p=pctOf(b),w=v=>b.income?Math.max(0,Math.min(100,v/b.income*100)):0,f=w(b.fixedM),s=Math.min(100-f,w(b.sv)),x=varOut(b),v=x?Math.max(1.5,Math.min(100-f-s,w(x))):0;return`<i class="gz dual${p>1?' over':p>=.8?' warn':''}" role="img" aria-label="${Math.round(p*100)}٪ من الدخل"><i class="fx" style="width:${f.toFixed(1)}%"></i><i class="sv" style="width:${s.toFixed(1)}%"></i><i class="vr" style="width:${v.toFixed(1)}%"></i><u></u><u></u><u></u></i>`};
-const leftOf=b=>b.income-b.out;
-// تحت المؤشر مباشرة: الثابتة، الادخار، مصاريف ثانية (إذا أكو)، والمتبقي. كل سطر يفتح تفاصيله
-function finRows(b){
-  const v=varOut(b),l=leftOf(b),r=(c,n,x,a)=>`<button type="button" ${a}><i class="${c}"></i><span>${n}</span><b>${esc(comma(x))}</b><em aria-hidden="true">‹</em></button>`;
-  return`<div class="gleg">${r('fx','المصاريف الثابتة',b.fixedM,'data-act="scr" data-v="fixed"')}${r('sv','الادخار',b.saveM,'data-act="savesheet"')}${v?r('vr','مصاريف ثانية',v,'data-act="boughtlist"'):''}${b.income?`<div class="gleft${l<0?' neg':''}"><i class="lf"></i><span>${l<0?'زاد عن الدخل':'المتبقي'}</span><b>${esc(comma(Math.abs(l)))}</b></div>`:''}</div>`;
+// الخط كله = الدخل. كل لون جواه اسمه ومبلغه: الثابتة، الادخار، المصروف (من يصير)، والمتبقي
+const varOut=b=>Math.max(0,b.out-b.fixedM-b.sv),leftOf=b=>b.income-b.out;
+function segs(b){
+  const w=v=>b.income?Math.max(0,Math.min(100,v/b.income*100)):0,x=varOut(b),l=leftOf(b),f=w(b.fixedM),s=Math.min(100-f,w(b.sv)),v=x?Math.max(1.5,Math.min(100-f-s,w(x))):0;
+  return[{c:'fx',n:'الثابتة',x:b.fixedM,w:f,a:'data-act="scr" data-v="fixed"'},{c:'sv',n:'الادخار',x:b.sv||b.saveM,w:s,a:'data-act="savesheet"'},...(x?[{c:'vr',n:'المصروف',x,w:v,a:'data-act="boughtlist"'}]:[]),...(b.income?[{c:'lf'+(l<0?' neg':''),n:l<0?'زاد':'المتبقي',x:Math.abs(l),w:Math.max(0,100-f-s-v),a:''}]:[])];
 }
-const fin3=b=>{const l=leftOf(b);return`<div class="g3">${[['fx','الثابتة',b.fixedM],['sv','الادخار',b.sv],['lf',l<0?'زاد':'المتبقي',Math.abs(l)]].map(([c,n,x])=>`<div><small><i class="${c}"></i>${n}</small><strong${c==='lf'&&l<0?' class="neg"':''}>${esc(short(x))}</strong></div>`).join('')}</div>`};
+const track=b=>{const p=pctOf(b);return`<i class="gz dual${p>1?' over':p>=.8?' warn':''}" role="img" aria-label="${Math.round(p*100)}٪ من الدخل">${segs(b).filter(g=>!g.c.startsWith('lf')).map(g=>`<i class="${g.c}" style="width:${g.w.toFixed(1)}%"></i>`).join('')}</i>`};
+// بالميزانية كل اسم زر يفتح تفاصيله. بالرئيسية بس "المصروف" يفتح المشتريات، والباقي يفتح الميزانية
+const under=(b,big)=>`<div class="glb${big?' big':''}">${segs(b).filter(g=>big||g.x).map(g=>{const t=big&&g.a?'button':'div',a=big?(g.a?'type="button" '+g.a:''):g.c==='vr'?g.a:'';return`<${t} class="${g.c}" style="--w:${Math.max(g.w,.1).toFixed(1)}" ${a}><small><i></i>${g.n}</small><strong>${esc(big?comma(g.x):short(g.x))}</strong></${t}>`}).join('')}</div>`;
 function savingSheet(){
   const b=budgetCalc(),sv=savedYear();sheetKind='save';sheetId='s';
   showSheet(`<h3>الادخار</h3><div class="how">${kv('هذا الشهر',esc(fmt(b.saveM)))}${b.goal?kv('هدف السنة',esc(fmt(b.goal))):''}${sv?kv('ادخرتوا لحد هسه',esc(fmt(sv))):''}</div>${b.goal&&sv>0?bar(sv/b.goal,false,true):''}
   <div class="acts" style="margin-top:14px"><button type="button" class="btn" data-act="goal">${b.goal?'عدّل الهدف':'حدد هدف السنة'}</button></div>`);
 }
-function gaugeBig(b){
-  const p=pctOf(b),x=Math.max(9,Math.min(91,p*100));
-  return`<div class="gbig"><div class="gtop"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>
-  <div class="gpin"><span style="right:${x.toFixed(1)}%">${esc(short(b.out))}</span></div>${track(b)}
-  <div class="gsc">${[0,.5,1].map(q=>`<span style="right:${q*100}%">${q?esc(short(b.income*q)):'0'}</span>`).join('')}</div>
-  <button type="button" class="gtop gend" data-act="boughtlist"><span>صرفت لحد الآن</span><b class="${p>1?'neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></button>
-  <div class="gnote${p>1?' neg':''}">${p>1?`أكثر من الدخل بـ ${esc(short(b.out-b.income))}`:`${Math.round(p*100)}٪ من الدخل`}</div>
-  ${finRows(b)}</div>`;
-}
+const gaugeBig=b=>`<div class="gbig"><div class="gtop"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>${track(b)}${under(b,true)}</div>`;
 function vMoney(){
   const k=S.month,all=txOf(k).filter(t=>t.type!=='income'),tx=all.filter(isVar).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0)),fx=all.filter(isFix);
   let h=`<div class="mnav2"><button data-act="mprev" aria-label="الشهر السابق">›</button><span>${esc(monthLabel(k))}<small>${esc(cycRange(k))}</small></span><button data-act="mnext" aria-label="الشهر التالي">‹</button></div>`;
@@ -1185,7 +1176,7 @@ function scrHome(){
   const kOpen=S.items.filter(i=>i.sec==='kid'&&!i.done).length,role=myRole();
   const all=homeAlerts(),fold=WARM&&!S.alOpen&&all.length>1,al=fold?[all.find(x=>x[0]==='red')||all[0]]:all.slice(0,WARM?9:3);
   let h=al.length?`<div class="card alerts${fold?' alr':''}">${al.map(([c,ic,t,act])=>`<button class="arow ${c}" ${act}><span aria-hidden="true">${ic}</span><span class="tx">${esc(t)}</span>${fold?'':'<span class="go">‹</span>'}</button>`).join('')}${fold?`<button class="more" data-act="almore">${all.length===2?'وواحد غيره':`و${all.length-1} غيرها`}</button>`:''}</div>`:'';
-  const bx=b.income?`<div class="gline"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>${track(b)}<div class="gline gtl"><span>صرفت لحد الآن</span><b data-act="boughtlist" class="gtap${pctOf(b)>1?' neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></div>${fin3(b)}`:'';
+  const bx=b.income?`<div class="gline"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>${track(b)}${under(b)}`:'';
   const bl=b.income?'':b.out?`صرفت <em>${short(b.out)}</em> لحد الآن`:'حدد دخلك';
   h+=`<div class="tiles">
   ${tile('budget',bl,0,{wide:true,extra:bx})}
@@ -1278,8 +1269,8 @@ function toast(t,undo){let el=$('#toast');if(!el){el=document.createElement('div
 const kv=(l,v,act='')=>`<div class="kv" ${act}><span>${l}</span><b>${v}</b></div>`;
 function scrBudget(){
   const b=budgetCalc(),al=budgetAlert();
-  const why=b.out?'<button class="linkbtn" data-act="how">وين راحت؟</button>':'';
-  let h=b.income?gaugeBig(b)+`<div style="text-align:center">${why}</div>`:`<div class="bigsum"><small>صرفت لحد الآن</small><b data-act="boughtlist">${esc(comma(b.out))}</b>${why}</div><div class="gbig">${finRows(b)}</div>`;
+  const why='<div class="glinks"><button class="linkbtn" data-act="how">وين راحت؟</button><button class="linkbtn" data-act="boughtlist">شنو اشترينا؟</button></div>';
+  let h=b.income?gaugeBig(b)+why:`<div class="bigsum"><small>صرفت لحد الآن</small><b>${esc(comma(b.out))}</b></div><div class="gbig">${under(b,true)}</div>${why}`;
   if(al)h+=`<button class="alert1 ${al.lvl===2?'red':''}" data-act="tips"><span>⚠️ ${esc(al.text)}</span><span>الحل ‹</span></button>`;
   const ns=myRole()!=='wife'&&needStart();if(ns)h+=`<button class="btn wideb" data-act="startmonth">ابدأ الشهر الجديد</button>`;
   const acc=(id,n,body)=>{const on=S.bOpen===id;return`<div class="acc${on?' on':''}"><button class="acch" data-act="bopen" data-v="${id}" aria-expanded="${on}"><span>${n}</span><span class="go">‹</span></button>${on?`<div class="accb">${body()}</div>`:''}</div>`};
