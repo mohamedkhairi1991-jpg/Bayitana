@@ -304,10 +304,21 @@ function shopRemSheet(){
 /* خط القياس: الخط كله = الدخل الكلي، والملوّن = اللي انصرف */
 const comma=n=>Math.round(+n||0).toLocaleString('en-US');
 const pctOf=b=>b.income?b.out/b.income:0;
-// ثلاث ألوان: الثابتة المقطوعة، بعدها التوفير، وبعدها اللي انصرف فوقهن
+// ثلاث ألوان: الثابتة المقطوعة، بعدها الادخار، وبعدها اللي انصرف فوقهن
 const varOut=b=>Math.max(0,b.out-b.fixedM-b.sv);
 const track=b=>{const p=pctOf(b),w=v=>b.income?Math.max(0,Math.min(100,v/b.income*100)):0,f=w(b.fixedM),s=Math.min(100-f,w(b.sv)),x=varOut(b),v=x?Math.max(1.5,Math.min(100-f-s,w(x))):0;return`<i class="gz dual${p>1?' over':p>=.8?' warn':''}" role="img" aria-label="${Math.round(p*100)}٪ من الدخل"><i class="fx" style="width:${f.toFixed(1)}%"></i><i class="sv" style="width:${s.toFixed(1)}%"></i><i class="vr" style="width:${v.toFixed(1)}%"></i><u></u><u></u><u></u></i>`};
-const pctNote=b=>{const x=[b.fixedM?`${short(b.fixedM)} ثابتة`:'',b.sv?`${short(b.sv)} توفير`:''].filter(Boolean);return`${Math.round(pctOf(b)*100)}٪ من الدخل${x.length?`، منها ${x.join(' و')}`:''}`};
+const leftOf=b=>b.income-b.out;
+// تحت المؤشر مباشرة: الثابتة، الادخار، مصاريف ثانية (إذا أكو)، والمتبقي. كل سطر يفتح تفاصيله
+function finRows(b){
+  const v=varOut(b),l=leftOf(b),r=(c,n,x,a)=>`<button type="button" ${a}><i class="${c}"></i><span>${n}</span><b>${esc(comma(x))}</b><em aria-hidden="true">‹</em></button>`;
+  return`<div class="gleg">${r('fx','المصاريف الثابتة',b.fixedM,'data-act="scr" data-v="fixed"')}${r('sv','الادخار',b.saveM,'data-act="savesheet"')}${v?r('vr','مصاريف ثانية',v,'data-act="boughtlist"'):''}${b.income?`<div class="gleft${l<0?' neg':''}"><i class="lf"></i><span>${l<0?'زاد عن الدخل':'المتبقي'}</span><b>${esc(comma(Math.abs(l)))}</b></div>`:''}</div>`;
+}
+const fin3=b=>{const l=leftOf(b);return`<div class="g3">${[['fx','الثابتة',b.fixedM],['sv','الادخار',b.sv],['lf',l<0?'زاد':'المتبقي',Math.abs(l)]].map(([c,n,x])=>`<div><small><i class="${c}"></i>${n}</small><strong${c==='lf'&&l<0?' class="neg"':''}>${esc(short(x))}</strong></div>`).join('')}</div>`};
+function savingSheet(){
+  const b=budgetCalc(),sv=savedYear();sheetKind='save';sheetId='s';
+  showSheet(`<h3>الادخار</h3><div class="how">${kv('هذا الشهر',esc(fmt(b.saveM)))}${b.goal?kv('هدف السنة',esc(fmt(b.goal))):''}${sv?kv('ادخرتوا لحد هسه',esc(fmt(sv))):''}</div>${b.goal&&sv>0?bar(sv/b.goal,false,true):''}
+  <div class="acts" style="margin-top:14px"><button type="button" class="btn" data-act="goal">${b.goal?'عدّل الهدف':'حدد هدف السنة'}</button></div>`);
+}
 function gaugeBig(b){
   const p=pctOf(b),x=Math.max(9,Math.min(91,p*100));
   return`<div class="gbig"><div class="gtop"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>
@@ -315,7 +326,7 @@ function gaugeBig(b){
   <div class="gsc">${[0,.5,1].map(q=>`<span style="right:${q*100}%">${q?esc(short(b.income*q)):'0'}</span>`).join('')}</div>
   <button type="button" class="gtop gend" data-act="boughtlist"><span>صرفت لحد الآن</span><b class="${p>1?'neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></button>
   <div class="gnote${p>1?' neg':''}">${p>1?`أكثر من الدخل بـ ${esc(short(b.out-b.income))}`:`${Math.round(p*100)}٪ من الدخل`}</div>
-  <div class="gleg">${[['fx','المصاريف الثابتة',b.fixedM],['sv','التوفير',b.sv],['vr','مصاريف ثانية',varOut(b)]].map(([c,n,v])=>`<div><i class="${c}"></i><span>${n}</span><b>${esc(comma(v))}</b></div>`).join('')}</div></div>`;
+  ${finRows(b)}</div>`;
 }
 function vMoney(){
   const k=S.month,all=txOf(k).filter(t=>t.type!=='income'),tx=all.filter(isVar).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0)),fx=all.filter(isFix);
@@ -818,6 +829,7 @@ document.addEventListener('click',async e=>{
   if(a==='bopen'){S.bOpen=S.bOpen===el.dataset.v?null:el.dataset.v;render();return}
   if(a==='tips'){tipsSheet();return}
   if(a==='how'){howSheet();return}
+  if(a==='savesheet'){savingSheet();return}
   if(a==='boughtlist'){boughtSheet();return}
   if(a==='spendlist'){closeSheet();go('spend');return}
   if(a==='startmonth'){startSheet();return}
@@ -1109,7 +1121,7 @@ function howSheet(){
   const add=(n,v)=>{if(+v)by[n]=(by[n]||0)+ +v},tx=txOf(b.k).filter(t=>t.type!=='income');
   const F=food(b.k),fid=new Set(F?foodTx(b.k).map(t=>t.id):[]);if(F)add(F.e.name,Math.max(F.cap,F.used));
   for(const t of tx)if(!t.ob&&!fid.has(t.id))add(isShopTx(t)?'المسواق':QNAME[t.cat]||t.cat||'أخرى',t.amount);
-  add('المصاريف الثابتة',b.fixedM-(F?F.cap:0));add('الأقساط السنوية',b.paidY);add('التوفير',b.sv);
+  add('المصاريف الثابتة',b.fixedM-(F?F.cap:0));add('الأقساط السنوية',b.paidY);add('الادخار',b.sv);
   const L=Object.entries(by).sort((x,y)=>y[1]-x[1]);
   showSheet(`<h3>وين راحت؟</h3><div class="note" style="text-align:start;margin:-10px 0 8px">${esc(cycRange(b.k))}</div><div class="how">${L.map(([n,v])=>kv(esc(n),esc(fmt(v)))).join('')}<div class="kv tot"><span>صرفت</span><b>${esc(fmt(b.out))}</b></div></div>
   <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" data-act="spendlist">كل المصاريف بالتفصيل</button></div>`);
@@ -1173,7 +1185,7 @@ function scrHome(){
   const kOpen=S.items.filter(i=>i.sec==='kid'&&!i.done).length,role=myRole();
   const all=homeAlerts(),fold=WARM&&!S.alOpen&&all.length>1,al=fold?[all.find(x=>x[0]==='red')||all[0]]:all.slice(0,WARM?9:3);
   let h=al.length?`<div class="card alerts${fold?' alr':''}">${al.map(([c,ic,t,act])=>`<button class="arow ${c}" ${act}><span aria-hidden="true">${ic}</span><span class="tx">${esc(t)}</span>${fold?'':'<span class="go">‹</span>'}</button>`).join('')}${fold?`<button class="more" data-act="almore">${all.length===2?'وواحد غيره':`و${all.length-1} غيرها`}</button>`:''}</div>`:'';
-  const bx=b.income?`<div class="gline"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>${track(b)}<div class="gline gtap" data-act="boughtlist"><span>صرفت لحد الآن</span><b class="${pctOf(b)>1?'neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></div><div class="gnote">${pctNote(b)}</div>`:'';
+  const bx=b.income?`<div class="gline"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>${track(b)}<div class="gline gtl"><span>صرفت لحد الآن</span><b data-act="boughtlist" class="gtap${pctOf(b)>1?' neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></div>${fin3(b)}`:'';
   const bl=b.income?'':b.out?`صرفت <em>${short(b.out)}</em> لحد الآن`:'حدد دخلك';
   h+=`<div class="tiles">
   ${tile('budget',bl,0,{wide:true,extra:bx})}
@@ -1267,7 +1279,7 @@ const kv=(l,v,act='')=>`<div class="kv" ${act}><span>${l}</span><b>${v}</b></div
 function scrBudget(){
   const b=budgetCalc(),al=budgetAlert();
   const why=b.out?'<button class="linkbtn" data-act="how">وين راحت؟</button>':'';
-  let h=b.income?gaugeBig(b)+`<div style="text-align:center">${why}</div>`:`<div class="bigsum"><small>صرفت لحد الآن</small><b data-act="boughtlist">${esc(comma(b.out))}</b>${why}</div>`;
+  let h=b.income?gaugeBig(b)+`<div style="text-align:center">${why}</div>`:`<div class="bigsum"><small>صرفت لحد الآن</small><b data-act="boughtlist">${esc(comma(b.out))}</b>${why}</div><div class="gbig">${finRows(b)}</div>`;
   if(al)h+=`<button class="alert1 ${al.lvl===2?'red':''}" data-act="tips"><span>⚠️ ${esc(al.text)}</span><span>الحل ‹</span></button>`;
   const ns=myRole()!=='wife'&&needStart();if(ns)h+=`<button class="btn wideb" data-act="startmonth">ابدأ الشهر الجديد</button>`;
   const acc=(id,n,body)=>{const on=S.bOpen===id;return`<div class="acc${on?' on':''}"><button class="acch" data-act="bopen" data-v="${id}" aria-expanded="${on}"><span>${n}</span><span class="go">‹</span></button>${on?`<div class="accb">${body()}</div>`:''}</div>`};
@@ -1275,9 +1287,7 @@ function scrBudget(){
   h+=`<div class="card">`
   +acc('inc','الدخل الشهري',()=>b.incomes.map(x=>kv(esc(x.name||'دخل'),esc(fmt(x.amount)))).join('')+act(b.incomes.length?'تعديل':'+ أضف دخلك','data-act="incomes"'))
   +acc('day','بداية الشهر',()=>kv('يبدي يوم',payday())+kv('هذا الشهر',esc(cycRange(b.k)))+act('غيّر اليوم','data-act="payday"'))
-  +acc('fix','المصاريف الثابتة',()=>kv('المجموع',esc(fmt(b.fixedM)))+kv('حسب الفائض',esc(fmt(sum(flexList(),n=>flexSum(n,b.k)))))+act('افتح القائمة','data-act="scr" data-v="fixed"'))
   +acc('inst','الأقساط السنوية',()=>S.ob.filter(o=>o.kind==='yearly').sort((x,y)=>(+x.month-+y.month)||(+x.day-+y.day)).map(o=>kv(esc(o.name)+` <small>${esc(dlabel(ymd(dueIn(nextYearKey(o),+o.day||1))))}</small>`,esc(fmt(o.amount)),`data-act="edit" data-kind="ob" data-id="${esc(o.id)}"`)).join('')+(b.inst?kv('تنحط على جنب كل شهر',esc(fmt(b.instM))):'')+act('+ قسط سنوي','data-act="newyearly"'))
-  +acc('save','الادخار',()=>{const sv=savedYear();return kv('هذا الشهر',esc(fmt(b.saveM)))+(b.goal?kv('هدف السنة',esc(fmt(b.goal))):'')+(sv?kv('ادخرتوا لحد هسه',esc(fmt(sv))):'')+(b.goal&&sv>0?bar(sv/b.goal,false,true):'')+act(b.goal?'تعديل الهدف':'+ حدد هدف','data-act="goal"')})
   +`</div>`;
   const past=S.cycles.filter(c=>c.closed).sort((x,y)=>y.id.localeCompare(x.id));
   if(past.length)h+=`<div class="card" style="margin-top:12px">`+acc('past','الأشهر السابقة',()=>past.map(c=>kv(esc(monthLabel(c.id)),`${esc(short(c.spent))} <small>من ${esc(short(c.income))}</small>`,`data-act="pastmonth" data-v="${esc(c.id)}"`)).join(''))+`</div>`;
