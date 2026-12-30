@@ -304,14 +304,16 @@ function shopRemSheet(){
 /* خط القياس: الخط كله = الدخل الكلي، والملوّن = اللي انصرف */
 const comma=n=>Math.round(+n||0).toLocaleString('en-US');
 const pctOf=b=>b.income?b.out/b.income:0;
-const track=b=>{const p=pctOf(b);return`<i class="gz${p>1?' over':p>=.8?' warn':''}" role="img" aria-label="صرفت ${Math.round(p*100)}٪ من الدخل"><i style="width:${b.out?Math.max(1.5,Math.min(100,p*100)).toFixed(1):0}%"></i><u></u><u></u><u></u></i>`};
+// لونين: الفاتح = الثابتة المقطوعة، والغامق = اللي انصرف فوقها
+const track=b=>{const p=pctOf(b),w=v=>b.income?Math.max(0,Math.min(100,v/b.income*100)):0,f=w(b.fixedM),v=Math.min(100-f,w(b.out-b.fixedM));return`<i class="gz dual${p>1?' over':p>=.8?' warn':''}" role="img" aria-label="صرفت ${Math.round(p*100)}٪ من الدخل"><i class="fx" style="width:${f.toFixed(1)}%"></i><i style="width:${b.out>b.fixedM?Math.max(1.5,v).toFixed(1):0}%"></i><u></u><u></u><u></u></i>`};
+const pctNote=b=>`${Math.round(pctOf(b)*100)}٪ من الدخل${b.fixedM?`، منها ${comma(b.fixedM)} ثابتة`:''}`;
 function gaugeBig(b){
   const p=pctOf(b),x=Math.max(9,Math.min(91,p*100));
   return`<div class="gbig"><div class="gtop"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>
   <div class="gpin"><span style="right:${x.toFixed(1)}%">${esc(short(b.out))}</span></div>${track(b)}
   <div class="gsc">${[0,.5,1].map(q=>`<span style="right:${q*100}%">${q?esc(short(b.income*q)):'0'}</span>`).join('')}</div>
   <button type="button" class="gtop gend" data-act="boughtlist"><span>صرفت لحد الآن</span><b class="${p>1?'neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></button>
-  <div class="gnote${p>1?' neg':''}">${p>1?`أكثر من الدخل بـ ${esc(short(b.out-b.income))}`:`${Math.round(p*100)}٪ من الدخل`}</div></div>`;
+  <div class="gnote${p>1?' neg':''}">${p>1?`أكثر من الدخل بـ ${esc(short(b.out-b.income))}`:pctNote(b)}</div></div>`;
 }
 function vMoney(){
   const k=S.month,all=txOf(k).filter(t=>t.type!=='income'),tx=all.filter(isVar).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0)),fx=all.filter(isFix);
@@ -1072,7 +1074,7 @@ function budgetCalc(k=curCyc()){
   // المسواق ينقص من السقف: الزايد عليه بس هو اللي ينحسب فوق المصاريف الثابتة
   const F=food(k),fover=F?Math.max(0,-F.left):shop,fsave=F&&!c.closed?Math.max(0,F.left):0;
   const cap=income-instM-saveM; // المتاح للصرف بعد الادخار والأقساط
-  return{k,incomes,income,fixedM,plan,inst,goal,instM,saveM,spent,paidY,out:spent+paidY,shop,other,cap,remaining:cap-fixedM-fover-other,surplus:income-fixedM+(c.closed?0:unpaid)+fsave-instM-fover-other,pct:cap>0?spent/cap:0};
+  return{k,incomes,income,fixedM,plan,inst,goal,instM,saveM,spent,paidY,out:fixedM+fover+other+paidY,shop,other,cap,remaining:cap-fixedM-fover-other,surplus:income-fixedM+(c.closed?0:unpaid)+fsave-instM-fover-other,pct:cap>0?spent/cap:0};
 }
 /* تنبيه تجاوز الميزانية: سطر واحد، والحلول تنفتح من تدوس عليه */
 function budgetTips(){
@@ -1103,16 +1105,16 @@ function budgetAlert(){
 function howSheet(){
   const b=budgetCalc(),by={};sheetKind='how';sheetId='h';
   const add=(n,v)=>{if(+v)by[n]=(by[n]||0)+ +v},tx=txOf(b.k).filter(t=>t.type!=='income');
-  const F=food(b.k),fid=new Set(F?foodTx(b.k).map(t=>t.id):[]);if(F)add(F.e.name,F.used);
+  const F=food(b.k),fid=new Set(F?foodTx(b.k).map(t=>t.id):[]);if(F)add(F.e.name,Math.max(F.cap,F.used));
   for(const t of tx)if(!t.ob&&!fid.has(t.id))add(isShopTx(t)?'المسواق':QNAME[t.cat]||t.cat||'أخرى',t.amount);
-  add('المصاريف الثابتة',b.spent-b.shop-b.other-(F?F.used-b.shop:0));add('الأقساط السنوية',b.paidY);
+  add('المصاريف الثابتة',b.fixedM-(F?F.cap:0));add('الأقساط السنوية',b.paidY);
   const L=Object.entries(by).sort((x,y)=>y[1]-x[1]);
   showSheet(`<h3>وين راحت؟</h3><div class="note" style="text-align:start;margin:-10px 0 8px">${esc(cycRange(b.k))}</div><div class="how">${L.map(([n,v])=>kv(esc(n),esc(fmt(v)))).join('')}<div class="kv tot"><span>صرفت</span><b>${esc(fmt(b.out))}</b></div></div>
   <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" data-act="spendlist">كل المصاريف بالتفصيل</button></div>`);
 }
 // شنو اشترينا هذا الشهر: كل شي عدا المصاريف الثابتة والأقساط، والمسواق بأسماء أغراضه
 function boughtSheet(){
-  const k=curCyc(),a=cycStart(k),z=cycEnd(k),tx=txOf(k).filter(t=>t.type!=='income'&&!t.ob),tot=sum(tx,t=>t.amount),fixed=budgetCalc(k).out-tot;sheetKind='bought';sheetId='b';
+  const k=curCyc(),a=cycStart(k),z=cycEnd(k),tx=txOf(k).filter(t=>t.type!=='income'&&!t.ob),tot=sum(tx,t=>t.amount),fixed=budgetCalc(k).fixedM;sheetKind='bought';sheetId='b';
   const rows=tx.map(t=>{const l=S.shoplog.find(x=>x.tx===t.id),shop=isShopTx(t),names=l?(l.items||[]).map(i=>i.title||i):Array.isArray(t.items)?t.items:[];
     return{d:t.date||'',ts:t.ts||0,v:fmt(t.amount),t:shop&&names.length?'مسواق':t.note||(shop?'مسواق':fnm(t.cat||'أخرى')),s:names.length?names.join('، '):t.note&&!shop?fnm(t.cat||''):'',act:l?`data-act="logview" data-id="${esc(l.id)}"`:`data-act="edit" data-kind="tx" data-id="${esc(t.id)}"`}});
   // مسواق اكتمل بدون ما تنكتب كلفته: يظهر بالقائمة وما يدخل بالمجموع
@@ -1169,7 +1171,7 @@ function scrHome(){
   const kOpen=S.items.filter(i=>i.sec==='kid'&&!i.done).length,role=myRole();
   const all=homeAlerts(),fold=WARM&&!S.alOpen&&all.length>1,al=fold?[all.find(x=>x[0]==='red')||all[0]]:all.slice(0,WARM?9:3);
   let h=al.length?`<div class="card alerts${fold?' alr':''}">${al.map(([c,ic,t,act])=>`<button class="arow ${c}" ${act}><span aria-hidden="true">${ic}</span><span class="tx">${esc(t)}</span>${fold?'':'<span class="go">‹</span>'}</button>`).join('')}${fold?`<button class="more" data-act="almore">${all.length===2?'وواحد غيره':`و${all.length-1} غيرها`}</button>`:''}</div>`:'';
-  const bx=b.income?`<div class="gline"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>${track(b)}<div class="gline gtap" data-act="boughtlist"><span>صرفت لحد الآن</span><b class="${pctOf(b)>1?'neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></div><div class="gnote">${Math.round(pctOf(b)*100)}٪ من الدخل</div>`:'';
+  const bx=b.income?`<div class="gline"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>${track(b)}<div class="gline gtap" data-act="boughtlist"><span>صرفت لحد الآن</span><b class="${pctOf(b)>1?'neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></div><div class="gnote">${pctNote(b)}</div>`:'';
   const bl=b.income?'':b.out?`صرفت <em>${short(b.out)}</em> لحد الآن`:'حدد دخلك';
   h+=`<div class="tiles">
   ${tile('budget',bl,0,{wide:true,extra:bx})}
