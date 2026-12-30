@@ -238,7 +238,8 @@ function vOb(){
   const yr=S.ob.filter(o=>o.kind==='yearly').map(o=>{const nk=nextYearKey(o);return{o,x:{k:nk,d:dueIn(nk,+o.day||1)}}}).sort((a,b)=>a.x.d-b.x.d);
   const row=({o,x})=>{const A=isMonthly(o)&&k===curCyc()?arrears(o):[];if(!A.length)return row1({o,x});const W=owed(o);return`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}</div><div class="s neg">${esc(fmt(o.amount*W.length))} · ${W.length>1?dbl(W.length)+'، ':''}ما اندفع ${esc(mNames(A))}</div></div><button class="chip late" data-act="paylate" data-id="${esc(o.id)}">ادفع</button></div>`};
   const row1=({o,x})=>`<div class="row"><div class="main" data-act="edit" data-kind="ob" data-id="${esc(o.id)}"><div class="t">${esc(o.name)}</div><div class="s">${esc(fmt(o.amount))} · ${esc(dlabel(ymd(x.d)))}</div></div>${obChip(o,x.k,x.d)}</div>`;
-  let h=`<h2>${esc(monthLabel(k))}</h2><div class="card">${foodRow(k)}${list.map(row).join('')}${add}</div>`;
+  const nl=k===curCyc()?S.ob.filter(o=>arrears(o).length).length:0;
+  let h=`<h2>${esc(monthLabel(k))}</h2>${nl>1?'<button class="alert1" data-act="clearlate"><span>الشهر السابق اندفع كله؟</span><span class="linkbtn">شيل المتأخر</span></button>':''}<div class="card">${foodRow(k)}${list.map(row).join('')}${add}</div>`;
   const b=budgetCalc(k);
   h+=`<h2>حسب الفائض ${b.income&&k===curCyc()?`<small${b.remaining<0?' class="neg"':''}>${b.remaining>0?`الفائض هسه ${esc(short(b.remaining))}`:'ماكو فائض'}</small>`:''}</h2><div class="card">${flexList().map(n=>{const v=flexSum(n,k);return`<div class="row" data-act="flex" data-v="${esc(n)}"><div class="main"><div class="t">${esc(fnm(n))}</div></div>${v?`<span class="amt">${esc(fmt(v))}</span>`:'<span class="linkbtn">سجّل</span>'}</div>`}).join('')}<div class="row" style="min-height:48px"><button class="linkbtn" data-act="flexnew">+ خانة</button></div></div>`;
   if(yr.length)h+=`<h2>السنوية</h2><div class="card">${yr.map(row).join('')}</div>`;
@@ -566,7 +567,7 @@ function paySheet(id){
   showSheet(`<h3>${esc(o.name)}</h3><p style="margin:-6px 0 14px">ما اندفع ${esc(mNames(A))}${W.length>1?`، فصار ${dbl(W.length)}: <b>${esc(fmt(o.amount*W.length))}</b>`:''}</p>
   <div style="display:grid;gap:8px">${W.length>1?`<button type="button" class="btn" data-act="paykeys" data-k="${ks(W)}">دفعت الكل ${esc(fmt(o.amount*W.length))}</button>`:''}
   ${W.map(x=>`<button type="button" class="btn ${W.length>1?'ghost':''}" data-act="paykeys" data-k="${ks([x])}">دفعت ${esc(mNames([x]))}${W.length>1?' بس':''} ${esc(fmt(o.amount))}</button>`).join('')}
-  <button type="button" class="linkbtn" data-act="payskip" data-k="${ks(A)}">${esc(mNames(A))} ما كان بيه دفع</button></div>`);
+  <button type="button" class="linkbtn" data-act="payskip" data-k="${ks(A)}">${esc(mNames(A))} مدفوع من قبل، شيله</button></div>`);
 }
 async function pay(id,k,quiet){
   const o=S.ob.find(x=>x.id===id);if(!o)return;let ref=null;
@@ -644,6 +645,7 @@ function resetPlan(kind){
     for(const o of S.ob){const p=o.paid||{},ks=Object.keys(p).filter(k=>ids.has(p[k]));if(ks.length)upd.push(['ob',o.id,strip(o),{paid:Object.fromEntries(ks.map(k=>[k,null]))}])}
     for(const i of S.items)if(i.tx&&ids.has(i.tx))upd.push(['items',i.id,strip(i),{tx:null}]);
     for(const l of S.shoplog)if(l.tx&&ids.has(l.tx))upd.push(['shoplog',l.id,strip(l),{tx:null}]);
+    upd.push(['settings','main',S.settings||{},{lateFrom:ymd(new Date())}]);
     W(tx.length,'مصاريف مسجّلة');what.push('المجموع: '+fmt(sum(tx,t=>t.amount)));
     return{del,upd,what,keep:'الدخل والمصاريف الثابتة يبقون، والثابتة ترجع "غير مدفوعة".'};
   }
@@ -840,6 +842,7 @@ document.addEventListener('click',async e=>{
   if(a==='flex'){flexSheet(el.dataset.v);return}
   if(a==='payday'){paydaySheet();return}
   if(a==='shoprem'){shopRemSheet();return}
+  if(a==='clearlate'){el.disabled=true;await clearLate();const b=$('#lateB');if(b)b.remove();toast('انشال المتأخر ✓');return}
   if(a==='paylate'){paySheet(el.dataset.id);return}
   if(a==='paykeys'){const id=sheetId,ks=el.dataset.k.split(',');closeSheet();for(const k of ks)await pay(id,k,ks.length>1);if(ks.length>1){const o=S.ob.find(x=>x.id===id);if(o)tell(`دُفع ${o.name} · ${fmt(o.amount*ks.length)} — ${me()}`)}toast('اندفع ✓');return}
   if(a==='payskip'){const id=sheetId,ks=el.dataset.k.split(',');closeSheet();await write(()=>db.collection('ob').doc(id).update({paid:Object.fromEntries(ks.map(k=>[k,'skip']))}));toast('انشال المتأخر ✓');return}
@@ -1043,9 +1046,11 @@ function needStart(){
 }
 /* ----- المصاريف الشهرية اللي ما اندفعت: تندمج ويا الشهر الجديد ----- */
 const isMonthly=o=>o.kind!=='yearly'&&o.kind!=='once';
-const oldOcc=(o,k)=>{if(!isMonthly(o))return[];const a=cycStart(k),e=shiftMonth(k,1),out=[];let m=(o.start||(o.ts?ymd(new Date(o.ts)):a)).slice(0,7);for(let i=0;i<24&&m<=e;i++,m=shiftMonth(m,1))for(const x of occ(o,m))if(ymd(x.d)<a)out.push(x);return out};
+const oldOcc=(o,k)=>{if(!isMonthly(o))return[];const a=cycStart(k),e=shiftMonth(k,1),out=[];let m=(o.start||(o.ts?ymd(new Date(o.ts)):a)).slice(0,7);for(let i=0;i<24&&m<=e;i++,m=shiftMonth(m,1))for(const x of occ(o,m))if(ymd(x.d)<a&&ymd(x.d)>=(S.settings.lateFrom||''))out.push(x);return out};
 const arrears=(o,k=curCyc())=>oldOcc(o,k).filter(x=>!isPaid(o,x.k));
 const owed=(o,k=curCyc())=>[...arrears(o,k),...occC(o,k).filter(x=>!isPaid(o,x.k))]; // المتأخر + دفعة هذا الشهر
+// ما مسجّل دفعها بالأشهر السابقة، بس هي مدفوعة: تنشال من هذا الشهر كلها مرة وحدة
+async function clearLate(){const k=needStart()||curCyc(),L=S.ob.map(o=>[o,arrears(o,k)]).filter(x=>x[1].length);for(const[o,A]of L)await write(()=>db.collection('ob').doc(o.id).update({paid:Object.fromEntries(A.map(x=>[x.k,'skip']))}));lnSig='';return L.length}
 const dbl=n=>n===2?'دبل':n<=10?`${n} أشهر`:`${n} شهر`;
 const mNames=xs=>xs.map(x=>MONTHS[+x.k.slice(5)-1]).join(' و');
 const short=n=>{n=Math.round(+n||0);const a=Math.abs(n),s=n<0?'−':'';return s+(a>=1e6?String(+(a/1e6).toFixed(2))+' مليون':a>=1000?Math.round(a/1000)+' ألف':String(a))};
@@ -1280,7 +1285,7 @@ function startSheet(){
   sheetKind='start';sheetId=k;
   const inc=pb.incomes.length?pb.incomes:[{name:'الراتب',amount:''}],ob=S.ob.filter(o=>o.kind!=='yearly'&&o.kind!=='once'),late=S.ob.filter(o=>arrears(o,k).length);
   const r=(attr,n,v,sm='')=>`<label class="srow"><span>${esc(n)}${sm?` <small>${sm}</small>`:''}</span><input ${attr} inputmode="numeric" value="${v?esc(Math.round(v).toLocaleString('en-US')):''}"></label>`;
-  const lateH=late.length?`<div class="alert1 red" style="display:block;margin-top:10px">${late.map(o=>{const x=owed(o,k);return`<div>${esc(o.name)} صار ${dbl(x.length)}: ${esc(fmt(o.amount*x.length))}، ما اندفع ${esc(mNames(arrears(o,k)))}</div>`}).join('')}</div>`:'';
+  const lateH=late.length?`<div class="alert1 red" id="lateB" style="display:block;margin-top:10px">${late.map(o=>{const x=owed(o,k);return`<div>${esc(o.name)} صار ${dbl(x.length)}: ${esc(fmt(o.amount*x.length))}، ما مسجّل دفع ${esc(mNames(arrears(o,k)))}</div>`}).join('')}<button type="button" class="linkbtn" data-act="clearlate" style="margin-top:4px;min-height:44px">${late.length>1?'اندفعن كلهن، لا تضيفهن':'اندفع، لا تضيفه'}</button></div>`:'';
   showSheet(`<h3>${esc(monthLabel(k))}</h3><div class="note" style="text-align:start;margin:-8px 0 12px">عدّل اللي تغيّر بس.</div>
   <h2>الدخل</h2><div class="card">${inc.map((x,i)=>r(`data-inc2="${i}"`,x.name||'دخل',+x.amount)).join('')}</div>
   ${ob.length?`<h2>المصاريف الثابتة</h2><div class="card">${ob.map(o=>r(`data-ob2="${esc(o.id)}"`,o.name,+o.amount)).join('')}</div>${lateH}`:''}

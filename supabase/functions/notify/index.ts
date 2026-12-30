@@ -46,7 +46,7 @@ async function daily(force = false) {
     const obs = (rows || []).filter((r) => r.col === "ob");
     const car = (rows || []).find((r) => r.col === "settings" && r.id === "car")?.data || {};
     const roleOf = (uid: string) => (rows || []).find((r) => r.col === "profiles" && r.id === uid)?.data?.role || "";
-    const bills = dueReminders(obs, car, t);
+    const bills = dueReminders(obs, car, t, (rows || []).find((r) => r.col === "settings" && r.id === "main")?.data?.lateFrom || "");
     // المسواق بالانتظار: للزوج بس (أو لمن ما حدد دوره)
     const { data: reqs } = await sb.from("records").select("data").eq("household_id", h.id).eq("col", "req").eq("deleted", false);
     const open = (reqs || []).map((r) => r.data || {}).filter((d) => !d.done && !d.archived);

@@ -24,7 +24,8 @@ function dueIn(y, m, day) { return { y, m, d: Math.min(+day || 1, lastDay(y, m))
 
 /* ---------- التذكيرات اليومية ---------- */
 // obs: [{id, data}] ، car: كائن السيارة ، today: {y,m,d}
-export function dueReminders(obs, car, today) {
+// lateFrom: يوم آخر تصفير، وأي موعد قبله ما ينحسب متأخر
+export function dueReminders(obs, car, today, lateFrom = '') {
   const T = dayNum(today.y, today.m, today.d), out = [];
   const say = (n, name, amt, kindTxt) => {
     const when = n === 0 ? 'اليوم' : n === 1 ? 'باچر' : n > 1 ? `بعد ${n} أيام` : `متأخر ${-n} يوم`;
@@ -47,7 +48,7 @@ export function dueReminders(obs, car, today) {
       // أشهر سابقة ما اندفعت: تندمج ويا هذا الشهر
       if (start) {
         const miss = []; let y = start.y, m = start.m;
-        for (let i = 0; i < 24 && key(y, m) < key(today.y, today.m); i++) { if (!isPaid(o, key(y, m))) miss.push(m); if (++m > 12) { m = 1; y++; } }
+        for (let i = 0; i < 24 && key(y, m) < key(today.y, today.m); i++) { const dd = Math.min(+o.day || 1, lastDay(y, m)); if (!isPaid(o, key(y, m)) && `${key(y, m)}-${String(dd).padStart(2, '0')}` >= lateFrom) miss.push(m); if (++m > 12) { m = 1; y++; } }
         if (miss.length) {
           const n = miss.length + (isPaid(o, key(today.y, today.m)) ? 0 : 1);
           out.push({ n: -40, late: true, text: `${o.name} ${n > 1 ? `صار ${n === 2 ? 'دبل' : n + ' أشهر'}: ` : ''}${fmtIQD(o.amount * n)}، ما اندفع ${miss.map(x => MONTHS[x - 1]).join(' و')}` });
