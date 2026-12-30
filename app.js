@@ -304,16 +304,18 @@ function shopRemSheet(){
 /* خط القياس: الخط كله = الدخل الكلي، والملوّن = اللي انصرف */
 const comma=n=>Math.round(+n||0).toLocaleString('en-US');
 const pctOf=b=>b.income?b.out/b.income:0;
-// لونين: الفاتح = الثابتة المقطوعة، والغامق = اللي انصرف فوقها
-const track=b=>{const p=pctOf(b),w=v=>b.income?Math.max(0,Math.min(100,v/b.income*100)):0,f=w(b.fixedM),v=Math.min(100-f,w(b.out-b.fixedM));return`<i class="gz dual${p>1?' over':p>=.8?' warn':''}" role="img" aria-label="صرفت ${Math.round(p*100)}٪ من الدخل"><i class="fx" style="width:${f.toFixed(1)}%"></i><i style="width:${b.out>b.fixedM?Math.max(1.5,v).toFixed(1):0}%"></i><u></u><u></u><u></u></i>`};
-const pctNote=b=>`${Math.round(pctOf(b)*100)}٪ من الدخل${b.fixedM?`، منها ${comma(b.fixedM)} ثابتة`:''}`;
+// ثلاث ألوان: الثابتة المقطوعة، بعدها التوفير، وبعدها اللي انصرف فوقهن
+const varOut=b=>Math.max(0,b.out-b.fixedM-b.sv);
+const track=b=>{const p=pctOf(b),w=v=>b.income?Math.max(0,Math.min(100,v/b.income*100)):0,f=w(b.fixedM),s=Math.min(100-f,w(b.sv)),x=varOut(b),v=x?Math.max(1.5,Math.min(100-f-s,w(x))):0;return`<i class="gz dual${p>1?' over':p>=.8?' warn':''}" role="img" aria-label="${Math.round(p*100)}٪ من الدخل"><i class="fx" style="width:${f.toFixed(1)}%"></i><i class="sv" style="width:${s.toFixed(1)}%"></i><i class="vr" style="width:${v.toFixed(1)}%"></i><u></u><u></u><u></u></i>`};
+const pctNote=b=>{const x=[b.fixedM?`${short(b.fixedM)} ثابتة`:'',b.sv?`${short(b.sv)} توفير`:''].filter(Boolean);return`${Math.round(pctOf(b)*100)}٪ من الدخل${x.length?`، منها ${x.join(' و')}`:''}`};
 function gaugeBig(b){
   const p=pctOf(b),x=Math.max(9,Math.min(91,p*100));
   return`<div class="gbig"><div class="gtop"><span>الدخل الكلي</span><b>${esc(comma(b.income))}</b></div>
   <div class="gpin"><span style="right:${x.toFixed(1)}%">${esc(short(b.out))}</span></div>${track(b)}
   <div class="gsc">${[0,.5,1].map(q=>`<span style="right:${q*100}%">${q?esc(short(b.income*q)):'0'}</span>`).join('')}</div>
   <button type="button" class="gtop gend" data-act="boughtlist"><span>صرفت لحد الآن</span><b class="${p>1?'neg':''}">${esc(comma(b.out))}<i class="gch" aria-hidden="true">‹</i></b></button>
-  <div class="gnote${p>1?' neg':''}">${p>1?`أكثر من الدخل بـ ${esc(short(b.out-b.income))}`:pctNote(b)}</div></div>`;
+  <div class="gnote${p>1?' neg':''}">${p>1?`أكثر من الدخل بـ ${esc(short(b.out-b.income))}`:`${Math.round(p*100)}٪ من الدخل`}</div>
+  <div class="gleg">${[['fx','المصاريف الثابتة',b.fixedM],['sv','التوفير',b.sv],['vr','مصاريف ثانية',varOut(b)]].map(([c,n,v])=>`<div><i class="${c}"></i><span>${n}</span><b>${esc(comma(v))}</b></div>`).join('')}</div></div>`;
 }
 function vMoney(){
   const k=S.month,all=txOf(k).filter(t=>t.type!=='income'),tx=all.filter(isVar).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0)),fx=all.filter(isFix);
@@ -1074,7 +1076,7 @@ function budgetCalc(k=curCyc()){
   // المسواق ينقص من السقف: الزايد عليه بس هو اللي ينحسب فوق المصاريف الثابتة
   const F=food(k),fover=F?Math.max(0,-F.left):shop,fsave=F&&!c.closed?Math.max(0,F.left):0;
   const cap=income-instM-saveM; // المتاح للصرف بعد الادخار والأقساط
-  return{k,incomes,income,fixedM,plan,inst,goal,instM,saveM,spent,paidY,out:fixedM+fover+other+paidY,shop,other,cap,remaining:cap-fixedM-fover-other,surplus:income-fixedM+(c.closed?0:unpaid)+fsave-instM-fover-other,pct:cap>0?spent/cap:0};
+  return{k,incomes,income,fixedM,plan,inst,goal,instM,saveM,spent,paidY,sv:income?Math.max(0,saveM):0,out:fixedM+fover+other+paidY+(income?Math.max(0,saveM):0),shop,other,cap,remaining:cap-fixedM-fover-other,surplus:income-fixedM+(c.closed?0:unpaid)+fsave-instM-fover-other,pct:cap>0?spent/cap:0};
 }
 /* تنبيه تجاوز الميزانية: سطر واحد، والحلول تنفتح من تدوس عليه */
 function budgetTips(){
@@ -1107,7 +1109,7 @@ function howSheet(){
   const add=(n,v)=>{if(+v)by[n]=(by[n]||0)+ +v},tx=txOf(b.k).filter(t=>t.type!=='income');
   const F=food(b.k),fid=new Set(F?foodTx(b.k).map(t=>t.id):[]);if(F)add(F.e.name,Math.max(F.cap,F.used));
   for(const t of tx)if(!t.ob&&!fid.has(t.id))add(isShopTx(t)?'المسواق':QNAME[t.cat]||t.cat||'أخرى',t.amount);
-  add('المصاريف الثابتة',b.fixedM-(F?F.cap:0));add('الأقساط السنوية',b.paidY);
+  add('المصاريف الثابتة',b.fixedM-(F?F.cap:0));add('الأقساط السنوية',b.paidY);add('التوفير',b.sv);
   const L=Object.entries(by).sort((x,y)=>y[1]-x[1]);
   showSheet(`<h3>وين راحت؟</h3><div class="note" style="text-align:start;margin:-10px 0 8px">${esc(cycRange(b.k))}</div><div class="how">${L.map(([n,v])=>kv(esc(n),esc(fmt(v)))).join('')}<div class="kv tot"><span>صرفت</span><b>${esc(fmt(b.out))}</b></div></div>
   <div class="acts" style="margin-top:14px"><button class="btn ghost" type="button" data-act="spendlist">كل المصاريف بالتفصيل</button></div>`);
