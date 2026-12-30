@@ -304,15 +304,33 @@ function shopRemSheet(){
 /* خط القياس: الخط كله = الدخل الكلي، والملوّن = اللي انصرف */
 const comma=n=>Math.round(+n||0).toLocaleString('en-US');
 const pctOf=b=>b.income?b.out/b.income:0;
-// الخط كله = الدخل. كل لون جواه اسمه ومبلغه: الثابتة، الادخار، المصروف (من يصير)، والمتبقي
+// الخط كله = الدخل. كل لون جواه اسمه ومبلغه: الثابتة، الادخار، كل مصروف باسمه (قسط مدرسة، مطاعم…)، والمتبقي
 const varOut=b=>Math.max(0,b.out-b.fixedM-b.sv),leftOf=b=>b.income-b.out;
+// أسماء اللي انصرف فوق الثابتة، الأكبر أول. مصروف واحد بالتصنيف يطلع بملاحظته، وأكثر من واحد باسم التصنيف
+function varItems(b){
+  const T=varOut(b);if(!T)return[];
+  const by=new Map(),add=(key,n,x)=>{const o=by.get(key)||{n,x:0};o.x+=+x||0;by.set(key,o)},G={};
+  for(const t of txOf(b.k)){if(t.type==='income')continue;
+    if(t.ob){const o=S.ob.find(y=>y.id===t.ob);if(o&&o.kind==='yearly')add('y'+o.id,o.name,t.amount)}
+    else if(!isShopTx(t)){const c=t.cat||'أخرى';if(c==='أخرى')add('n'+(t.note||''),t.note||'أخرى',t.amount);else(G[c]=G[c]||[]).push(t)}}
+  for(const[c,xs]of Object.entries(G))add('c'+c,xs.length===1&&xs[0].note?xs[0].note:fnm(c),sum(xs,t=>t.amount));
+  const L=[...by.values()].filter(o=>o.x>0),shop=T-sum(L,o=>o.x),F=food(b.k);if(shop>=1)L.push({n:F?`زيادة ${F.e.name}`:'مسواق',x:shop});
+  L.sort((x,y)=>y.x-x.x);return L.length>4?[...L.slice(0,3),{n:'غيرها',x:sum(L.slice(3),o=>o.x)}]:L;
+}
 function segs(b){
-  const w=v=>b.income?Math.max(0,Math.min(100,v/b.income*100)):0,x=varOut(b),l=leftOf(b),f=w(b.fixedM),s=Math.min(100-f,w(b.sv)),v=x?Math.max(1.5,Math.min(100-f-s,w(x))):0;
-  return[{c:'fx',n:'الثابتة',x:b.fixedM,w:f,a:'data-act="scr" data-v="fixed"'},{c:'sv',n:'الادخار',x:b.sv||b.saveM,w:s,a:'data-act="savesheet"'},...(x?[{c:'vr',n:'المصروف',x,w:v,a:'data-act="boughtlist"'}]:[]),...(b.income?[{c:'lf'+(l<0?' neg':''),n:l<0?'زاد':'المتبقي',x:Math.abs(l),w:Math.max(0,100-f-s-v),a:''}]:[])];
+  const w=v=>b.income?Math.max(0,Math.min(100,v/b.income*100)):0,l=leftOf(b),f=w(b.fixedM),s=Math.min(100-f,w(b.sv)),room=100-f-s,V=varItems(b).map((o,i)=>({c:'vr v'+i,n:o.n,x:o.x,w:Math.max(1.5,w(o.x)),a:'data-act="boughtlist"'})),tw=sum(V,o=>o.w);
+  if(tw>room)for(const o of V)o.w*=room/tw;
+  return[{c:'fx',n:'الثابتة',x:b.fixedM,w:f,a:'data-act="scr" data-v="fixed"'},{c:'sv',n:'الادخار',x:b.sv||b.saveM,w:s,a:'data-act="savesheet"'},...V,...(b.income?[{c:'lf'+(l<0?' neg':''),n:l<0?'زاد':'المتبقي',x:Math.abs(l),w:Math.max(0,room-tw),a:''}]:[])];
 }
 const track=b=>{const p=pctOf(b);return`<i class="gz dual${p>1?' over':p>=.8?' warn':''}" role="img" aria-label="${Math.round(p*100)}٪ من الدخل">${segs(b).filter(g=>!g.c.startsWith('lf')).map(g=>`<i class="${g.c}" style="width:${g.w.toFixed(1)}%"></i>`).join('')}</i>`};
-// بالميزانية كل اسم زر يفتح تفاصيله. بالرئيسية بس "المصروف" يفتح المشتريات، والباقي يفتح الميزانية
-const under=(b,big)=>`<div class="glb${big?' big':''}">${segs(b).filter(g=>big||g.x).map(g=>{const t=big&&g.a?'button':'div',a=big?(g.a?'type="button" '+g.a:''):g.c==='vr'?g.a:'';return`<${t} class="${g.c}" style="--w:${Math.max(g.w,.1).toFixed(1)}" ${a}><small><i></i>${g.n}</small><strong>${esc(big?comma(g.x):short(g.x))}</strong></${t}>`}).join('')}</div>`;
+// مصروف واحد: اسمه جوه لونه. أكثر: سطر ثاني بأسمائهم وألوانهم
+// بالميزانية كل اسم زر يفتح تفاصيله. بالرئيسية المصاريف بس تفتح المشتريات، والباقي يفتح الميزانية
+function under(b,big){
+  const S1=segs(b).filter(g=>big||g.x),V=S1.filter(g=>g.c.startsWith('vr')),many=V.length>1,m=x=>esc(big?comma(x):short(x));
+  const one=g=>{const t=big&&g.a?'button':'div',a=big?(g.a?'type="button" '+g.a:''):g.c.startsWith('vr')?g.a:'';return`<${t} class="${g.c}" style="--w:${Math.max(g.w,.1).toFixed(1)}" ${a}><small><i></i><span>${esc(g.n)}</span></small><strong>${m(g.x)}</strong></${t}>`};
+  const row=many?S1.filter(g=>g===V[0]||!V.includes(g)).map(g=>g===V[0]?`<div class="sp" style="--w:${sum(V,o=>o.w).toFixed(1)}"></div>`:one(g)):S1.map(one);
+  return`<div class="glb${big?' big':''}">${row.join('')}</div>${many?`<div class="glv${big?' big':''}">${V.map(g=>{const t=big?'button type="button"':'div';return`<${t} class="${g.c}" ${g.a}><i></i><span>${esc(g.n)}</span><b>${m(g.x)}</b></${big?'button':'div'}>`}).join('')}</div>`:''}`;
+}
 function savingSheet(){
   const b=budgetCalc(),sv=savedYear();sheetKind='save';sheetId='s';
   showSheet(`<h3>الادخار</h3><div class="how">${kv('هذا الشهر',esc(fmt(b.saveM)))}${b.goal?kv('هدف السنة',esc(fmt(b.goal))):''}${sv?kv('ادخرتوا لحد هسه',esc(fmt(sv))):''}</div>${b.goal&&sv>0?bar(sv/b.goal,false,true):''}
