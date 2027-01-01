@@ -1,0 +1,40 @@
+name: Push test
+on:
+  push:
+    branches: [push-test]
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          npm ci && npm run build:www && npx cap sync android
+          mkdir -p /tmp/wp && (cd /tmp/wp && npm init -y >/dev/null && npm i web-push@3.6.7 && npx web-push generate-vapid-keys --json > vapid.json)
+      - name: build
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          for n in 1 2 3; do ./gradlew :app:assembleDebug --no-daemon 2>&1 | tee ../gradle.log | tail -60; grep -q "BUILD SUCCESSFUL" ../gradle.log && break; sleep 20; done
+          ./gradlew :app:dependencies --configuration debugRuntimeClasspath --no-daemon | grep -i "unifiedpush\|tink\|kotlin-stdlib " | sort -u | head
+          grep -q "BUILD SUCCESSFUL" ../gradle.log
+      - run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/wp/app.apk; cp push-test.sh send.js /tmp/wp/
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          working-directory: /tmp/wp
+          script: bash push-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shot, path: /tmp/wp/shot.png }
