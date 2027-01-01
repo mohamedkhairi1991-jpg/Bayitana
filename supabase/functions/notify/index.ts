@@ -1,7 +1,9 @@
 // بيتنا — الإشعارات
 // ١) التذكير اليومي: يستدعيه pg_cron كل يوم الساعة ٩ صباحاً بتوقيت بغداد مع الترويسة x-cron-secret
 // ٢) إشعار الطرف الآخر: يستدعيه التطبيق بجلسة المستخدم {events:["زينب دفعت ..."]}
-// ٣) تجربة: {test:true} يرسل إشعاراً تجريبياً لأجهزة المستخدم نفسه
+// ٣) تجربة: {test:true, delay:20} يرسل إشعاراً تجريبياً لأجهزة المستخدم نفسه
+// ٤) {members:true} منو من أهل البيت جهازه يستلم الإشعارات
+// push_subs.kind: web = متصفح، native = تطبيق الأندرويد (عنده تذكيرات على الجهاز، فاليومي إله احتياط بس)
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { dueReminders, dueTasks, baghdadToday, cycleStarting } from "./logic.js";
@@ -60,13 +62,15 @@ async function daily(force = false) {
     const byUser = new Map<string, any[]>();
     for (const sub of subs) { const k = sub.user_id || ""; if (!byUser.has(k)) byUser.set(k, []); byUser.get(k)!.push(sub); }
     let sent = 0, count = 0;
-    for (const [uid, us] of byUser) {
-      const items = roleOf(uid) !== "wife" ? [...(shopLine ? [shopLine] : []), ...hus, ...bills] : bills;
+    for (const [uid, us] of byUser) for (const kind of ["web", "native"]) {
+      const to = us.filter((x) => (x.kind || "web") === kind);
+      if (!to.length) continue;
+      const items = roleOf(uid) !== "wife" ? [...(shopLine && kind === "web" ? [shopLine] : []), ...hus, ...bills] : bills;
       if (!items.length) continue;
       count = Math.max(count, items.length);
       const late = items.filter((i) => i.late).length;
       const title = late ? `بيتنا · ${items.length} تذكير (${late} متأخر)` : `بيتنا · ${items.length === 1 ? "تذكير" : items.length + " تذكيرات"}`;
-      sent += await sendTo(us, { title, body: items.map((i) => "• " + i.text).join("\n"), tag: "daily-" + day, url: "./" });
+      sent += await sendTo(to, { title, body: items.map((i) => "• " + i.text).join("\n"), tag: "daily-" + day, url: "./", daily: true });
     }
     if (!count) { report.push({ h: h.id, items: 0 }); continue; }
     if (sent) await sb.from("notif_log").upsert({ household_id: h.id, day });
@@ -92,12 +96,22 @@ Deno.serve(async (req) => {
     if (!m) return json({ error: "no household" }, 403);
     if (body.test) {
       const { data: subs } = await sb.from("push_subs").select("*").eq("user_id", u.user.id);
-      return json({ ok: true, sent: await sendTo(subs || [], { title: "بيتنا", body: "الإشعارات تعمل ✓", tag: "test", url: "./" }) });
+      const send = () => sendTo(subs || [], { title: "بيتنا", body: "الإشعارات تشتغل ✓", tag: "test", url: "./" });
+      const delay = Math.min(60, Math.max(0, Number(body.delay) || 0));
+      if (!delay || !subs?.length) return json({ ok: true, sent: await send() });
+      // @ts-ignore متوفر على خوادم Supabase
+      EdgeRuntime.waitUntil(new Promise((r) => setTimeout(r, delay * 1000)).then(send));
+      return json({ ok: true, sent: subs.length });
+    }
+    if (body.members) {
+      const { data: mem } = await sb.from("members").select("user_id,name").eq("household_id", m.household_id);
+      const { data: subs } = await sb.from("push_subs").select("user_id").eq("household_id", m.household_id);
+      return json({ ok: true, members: (mem || []).map((x) => ({ id: x.user_id, name: x.name, on: (subs || []).some((s) => s.user_id === x.user_id) })) });
     }
     const events = (Array.isArray(body.events) ? body.events : []).map((e: unknown) => String(e).slice(0, 160)).slice(0, 20);
     if (!events.length) return json({ ok: true, sent: 0 });
     const { data: subs } = await sb.from("push_subs").select("*").eq("household_id", m.household_id).neq("user_id", u.user.id);
-    const sent = await sendTo(subs || [], { title: "بيتنا", body: events.join("\n"), tag: "partner-" + Date.now(), url: events.some((e: string) => /^(🛒|👋)/u.test(e)) ? "./#shop" : events.some((e: string) => /^🛍️/u.test(e)) ? "./#bought" : "./" });
+    const sent = await sendTo(subs || [], { title: "بيتنا", body: events.join("\n"), tag: "partner-" + Date.now(), url: events.some((e: string) => /^(🛒|👋)/u.test(e)) ? "./#shop" : events.some((e: string) => /^🛍️/u.test(e)) ? "./#bought" : events.some((e: string) => /^⚠️/u.test(e)) ? "./#budget" : "./" });
     return json({ ok: true, sent });
   } catch (e: any) {
     console.error(e);

@@ -306,6 +306,7 @@
     },
 
     async signOut() {
+      try { if (meta.nativeEp) await sb.from('push_subs').delete().eq('endpoint', meta.nativeEp); } catch (e) { }
       try { await sb.auth.signOut(); } catch (e) { }
       await wipeLocal();
     },
@@ -350,8 +351,24 @@
       meta.push = false; await persistNow();
     },
 
-    async testPush() {
-      const { data, error } = await sb.functions.invoke('notify', { body: { test: true } });
+    // موبايل الأندرويد: عنوان الإشعارات الفورية ينحفظ عند الخادم
+    async saveNativePush(j) {
+      if (!meta.household) return;
+      if (meta.nativeEp && meta.nativeEp !== j.endpoint) await sb.from('push_subs').delete().eq('endpoint', meta.nativeEp);
+      const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, household_id: meta.household.id, user_id: meta.uid, p256dh: j.p256dh, auth: j.auth, kind: 'native' }, { onConflict: 'endpoint' });
+      if (error) throw new Error(errMsg(error));
+      meta.nativeEp = j.endpoint; await persistNow();
+    },
+
+    // منو من أهل البيت جهازه يستلم الإشعارات
+    async pushMembers() {
+      const { data, error } = await sb.functions.invoke('notify', { body: { members: true } });
+      if (error) throw new Error(errMsg(error));
+      return (data && data.members) || [];
+    },
+
+    async testPush(delay = 0) {
+      const { data, error } = await sb.functions.invoke('notify', { body: { test: true, delay } });
       if (error) throw new Error(errMsg(error));
       return data && data.sent;
     },

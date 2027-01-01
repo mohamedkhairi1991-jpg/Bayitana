@@ -13,6 +13,9 @@ Deno.serve(async (req) => {
   const { data: h } = await sb.from("households").select("id").eq("cal_token", t).maybeSingle();
   if (!h) return json({ error: "not found" }, 404);
   const now = new Date();
+  // إذا الموبايل مسجّل بالإشعارات الفورية فالخادم يدزها مباشرة، وما نكررها هنا
+  const { count: inst } = await sb.from("push_subs").select("endpoint", { count: "exact", head: true }).eq("household_id", h.id).eq("user_id", uid).eq("kind", "native");
+  if (inst) return json({ now: now.toISOString(), events: [], open: "" });
   let since = new Date(u.searchParams.get("since") || now.getTime() - 15 * 60000);
   if (isNaN(+since) || now.getTime() - +since > 24 * 3600e3) since = new Date(now.getTime() - 24 * 3600e3);
   const { data: rows } = await sb.from("records").select("col,id,data,updated_by,updated_at")
