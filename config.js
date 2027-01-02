@@ -1,5 +1,5 @@
 // إعدادات الاتصال بـ Supabase. المفتاح هنا عام (publishable) ومحمي بقواعد الصلاحيات (RLS) في قاعدة البيانات.
-window.BAYITANA_VERSION = '32'; // رقم نسخة التطبيق، يطابق version.json
+window.BAYITANA_VERSION = '33'; // رقم نسخة التطبيق، يطابق version.json
 window.BAYITANA_CONFIG = {
   theme: 'calm', // الثيم الدافئ الهادئ؛ فارغ = الشكل القديم
   supabaseUrl: 'https://thnfewbzqrahzvehwnrv.supabase.co',

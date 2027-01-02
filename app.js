@@ -27,7 +27,7 @@ const SEC={
 const SUBS={house:[['req','الطلبات'],['tasks','المهام'],['wife','الزوجة'],['husb','الزوج']]};
 const HIDDEN_SUBS={staples:'req'};
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
-const S={ob:[],tx:[],tasks:[],shop:[],req:[],staples:[],plan:[],routine:[],shoplog:[],kids:[],nudge:[],note:[],cycles:[],savings:[],undo:[],bOpen:null,calM:null,calD:null,screen:'home',bView:'month',items:[],profiles:[],reqList:'week',settings:{},car:{},tab:'home',sub:{house:'req'},expP:'month',month:ymOf(new Date()),loaded:0,canWrite:true,uid:null,names:{},asked:new Set()};
+const S={ob:[],tx:[],tasks:[],shop:[],req:[],staples:[],plan:[],routine:[],shoplog:[],kids:[],nudge:[],notif:[],note:[],cycles:[],savings:[],undo:[],bOpen:null,calM:null,calD:null,screen:'home',bView:'month',items:[],profiles:[],reqList:'week',settings:{},car:{},tab:'home',sub:{house:'req'},expP:'month',month:ymOf(new Date()),loaded:0,canWrite:true,uid:null,names:{},asked:new Set()};
 let db=null,user=null;
 const dlabel=s=>{const d=pd(s);return d.getDate()+' '+MONTHS[d.getMonth()]};
 // التاريخ كامل: الخميس 31 كانون الأول (والسنة إذا مو هذه السنة)
@@ -45,7 +45,25 @@ const myRole=()=>(S.profiles.find(p=>p.id===S.uid)||{}).role||'';
 const isVar=t=>t.type!=='income'&&!t.ob;   // مصروف متغير
 const isFix=t=>t.type!=='income'&&!!t.ob;  // مصروف ثابت مدفوع
 const me=()=>(window.Store&&Store.meta.myName)||'';
-const tell=t=>{try{Store.notifyPartner(t)}catch(e){}};
+const tell=t=>{try{Store.notifyPartner(t)}catch(e){}saveNotif(t)};
+/* ----- الإشعارات المحفوظة: كل إشعار ينحفظ ويتزامن، حتى لو ما وصل للموبايل أو انمسح ----- */
+const NDAYS=60;
+function saveNotif(t){if(!t||!db||!S.uid)return;write(async()=>{await db.collection('notif').add({text:String(t).slice(0,160),ts:Date.now(),by:S.uid});for(const x of S.notif.filter(x=>Date.now()-(x.ts||0)>NDAYS*864e5).slice(0,10))await db.collection('notif').doc(x.id).delete()})}
+// اللي وصلني من الطرف الثاني، وتنبيه حد الأسبوع للاثنين. nudge: قوائم انبعثت من نسخة قديمة
+function myNotifs(){
+  const mine=S.notif.filter(x=>x.by!==S.uid||/^⚠️/u.test(x.text||'')),old=S.nudge.filter(x=>x.by!==S.uid&&!S.notif.some(y=>y.text===x.text&&Math.abs((y.ts||0)-(x.ts||0))<6e4));
+  return[...mine,...old].filter(x=>x.text).sort((a,b)=>(b.ts||0)-(a.ts||0));
+}
+const nSeen=()=>+LS.get('nseen')||0;
+const newNotifs=()=>myNotifs().filter(x=>(x.ts||0)>nSeen());
+function scrNotif(){
+  const xs=myNotifs(),by={};for(const x of xs)(by[ymd(new Date(x.ts))]=by[ymd(new Date(x.ts))]||[]).push(x);
+  const from=S.nFrom===undefined?(S.nFrom=nSeen()):S.nFrom;if(xs.length&&xs[0].ts>nSeen())LS.set('nseen',String(xs[0].ts));
+  if(!xs.length)return'<div class="allgood">ماكو إشعارات بعد</div>';
+  const to=t=>/^(🛒|👋)/u.test(t)?'shop':/^🛍️/u.test(t)?'bought':/^⚠️|^دُفع/u.test(t)?'budget':'';
+  const tm=ts=>{const d=new Date(ts),h=d.getHours();return`${h%12||12}:${String(d.getMinutes()).padStart(2,'0')} ${h<12?'ص':'م'}`};
+  return Object.entries(by).map(([d,a])=>`<div class="day">${esc(dfull(d))}</div><div class="card">${a.map(x=>{const v=to(x.text);return`<button type="button" class="nrow${x.ts>from?' new':''}" ${v?`data-act="nopen" data-v="${v}"`:'disabled'}><span class="tx">${esc(x.text)}</span><small>${tm(x.ts)}</small></button>`}).join('')}</div>`).join('');
+}
 
 /* سقف المواد الغذائية: مصروف شهري ما يندفع مرة وحدة، المسواق ينقص منه (env يتحدد من شاشة التعديل، وإذا ما تحدد نعرفه من الاسم) */
 const isEnv=o=>o.kind!=='yearly'&&o.kind!=='once'&&(o.env===undefined?/غذائي|مسواق|بقالة/.test(o.name||''):!!o.env);
@@ -432,7 +450,8 @@ function render(){
   const subs=SUBS[S.tab],sk=S.tab+':'+c;
   if(sk!==lastSub){lastSub=sk;const cc=HIDDEN_SUBS[c]||c;$('#subBar').innerHTML=subs?`<div class="seg sub">${subs.map(([v,l])=>`<button data-act="sub" data-v="${v}" class="${v===cc?'on':''}">${l}</button>`).join('')}</div>`:''}
   paintTheme();
-  $('#backBtn').hidden=S.screen==='home';$('#fab').hidden=S.screen==='shop';$('#hTitle').textContent=SCR[S.screen]||(S.screen==='staples'?'الأغراض الدائمية':'بيتنا');
+  $('#backBtn').hidden=S.screen==='home';if(S.screen!=='notif')S.nFrom=undefined;
+  {const n=newNotifs().length,B=$('#bellBtn');B.hidden=S.screen!=='home';B.dataset.n=n>9?'9+':n||'';B.setAttribute('aria-label',n?`الإشعارات، ${n} جديد`:'الإشعارات')}$('#fab').hidden=S.screen==='shop';$('#hTitle').textContent=SCR[S.screen]||(S.screen==='staples'?'الأغراض الدائمية':'بيتنا');
   if(!S.loaded)return;
   const v=screenView();
   if(!(entering&&v===lastView))$('#view').innerHTML=v;lastView=v;
@@ -662,7 +681,7 @@ function paintSettings(){
 }
 /* ----- التصفير: نسخة كاملة تنحفظ ٢٤ ساعة قبل المسح. المذكرة الخاصة تنحفظ على هذا الجهاز بس ----- */
 const RKIND={month:'مصروف هذا الشهر',budget:'الميزانية كلها',app:'التطبيق كله'};
-const APPCOLS=['ob','tx','tasks','shop','req','staples','plan','routine','shoplog','kids','items','nudge','cycles','savings','note'];
+const APPCOLS=['ob','tx','tasks','shop','req','staples','plan','routine','shoplog','kids','items','nudge','notif','cycles','savings','note'];
 function resetPlan(kind){
   const del=[],upd=[],what=[],strip=({id,...d})=>d,D=(c,xs)=>{for(const x of xs)del.push([c,x.id,strip(x)])},W=(n,t)=>{if(n)what.push(`${t}: ${n}`)};
   if(kind==='month'){
@@ -844,6 +863,7 @@ document.addEventListener('click',async e=>{
   if(a==='savesheet'){savingSheet();return}
   if(a==='gopen'){const v=el.dataset.v;S.gOpen=S.gOpen===v?null:v;render();return}
   if(a==='instsheet'){instSheet();return}
+  if(a==='nopen'){openFrom(el.dataset.v);return}
   if(a==='weeksheet'){weekSheet();return}
   if(a==='weektog'){const c=weekCfg();await write(()=>db.doc('settings/main').update({week:{amt:+c.amt||100000,off:!c.off}}));toast(c.off?'التنبيه اشتغل ✓':'التنبيه توقّف');if(c.off)checkWeek();return}
   if(a==='boughtlist'){boughtSheet();return}
@@ -1020,7 +1040,7 @@ function showHousehold(msg){
 
 
 /* ================= الواجهة الجديدة: أربع مربعات ================= */
-const SCR={needs:'احتياجات المنزل الكمالية',home:'بيتنا',budget:'الميزانية',shop:'المسواق',husb:'الزوج',wife:'الزوجة',kids:'الأطفال',archive:'المسواق السابق',spend:'اللي انصرف',fixed:'المصاريف الثابتة',plan:'المسواق المعتاد بالشهر',prices:'الأسعار',cal:'الرزنامة',notes:'مذكرتي'};
+const SCR={notif:'الإشعارات',needs:'احتياجات المنزل الكمالية',home:'بيتنا',budget:'الميزانية',shop:'المسواق',husb:'الزوج',wife:'الزوجة',kids:'الأطفال',archive:'المسواق السابق',spend:'اللي انصرف',fixed:'المصاريف الثابتة',plan:'المسواق المعتاد بالشهر',prices:'الأسعار',cal:'الرزنامة',notes:'مذكرتي'};
 const SCR_BACK={archive:'shop',plan:'shop',prices:'shop',spend:'budget',fixed:'budget'};
 const pendingReq=()=>S.req.filter(r=>!r.archived);
 const sum=(a,f)=>a.reduce((x,y)=>x+(+f(y)||0),0);
@@ -1222,15 +1242,15 @@ function scrHome(){
   const rt=routineToday(),rtLeft=rt.filter(r=>!r.isDone).length,laund=S.items.filter(i=>i.sec==='w-laundry'&&(+i.stage||0)<3).length;
   const wOpen=S.items.filter(i=>['w-home','w-clothes'].includes(i.sec)&&!i.done).length;
   const kOpen=S.items.filter(i=>i.sec==='kid'&&!i.done).length,role=myRole();
-  const all=homeAlerts(),fold=WARM&&!S.alOpen&&all.length>1,al=fold?[all.find(x=>x[0]==='red')||all[0]]:all.slice(0,WARM?9:3);
-  let h=al.length?`<div class="card alerts${fold?' alr':''}">${al.map(([c,ic,t,act])=>`<button class="arow ${c}" ${act}><span aria-hidden="true">${ic}</span><span class="tx">${esc(t)}</span>${fold?'':'<span class="go">‹</span>'}</button>`).join('')}${fold?`<button class="more" data-act="almore">${all.length===2?'وواحد غيره':`و${all.length-1} غيرها`}</button>`:''}</div>`:'';
+  const all=homeAlerts(),fold=WARM&&!S.alOpen&&all.length>(open.length?2:1),shopA=all.find(x=>x[3].includes('data-v="shop"')),al=fold?[...new Set([shopA,all.find(x=>x[0]==='red')||all.find(x=>x!==shopA)])].filter(Boolean):all.slice(0,WARM?9:3);
+  let h=al.length?`<div class="card alerts${fold?' alr':''}">${al.map(([c,ic,t,act])=>`<button class="arow ${c}" ${act}><span aria-hidden="true">${ic}</span><span class="tx">${esc(t)}</span>${fold?'':'<span class="go">‹</span>'}</button>`).join('')}${fold?`<button class="more" data-act="almore">${all.length-al.length===1?'وواحد غيره':`و${all.length-al.length} غيرها`}</button>`:''}</div>`:'';
   const bx=b.income?gauge(b)+gaugeRun(b):'';
   const bl=b.income?'':b.out?`صرفت <em>${short(b.out)}</em> لحد الآن`:'حدد دخلك';
   h+=`<div class="tiles">
   ${tile('budget',bl,0,{wide:true,extra:bx})}
   ${tile('shop','',open.length)}
   ${tile('kids','',kOpen)}
-  ${tile('husb','',hOpen,{late:hLate})}
+  ${tile('husb','',hOpen+open.length,{late:hLate})}
   ${tile('wife','',rtLeft+laund+wOpen+(role==='wife'?newLogs().length:0))}
   ${tile('needs','',S.items.filter(i=>i.sec==='need'&&!i.done).length,{wide:true})}
   </div>`;
@@ -1599,9 +1619,14 @@ function scrNotes(){
   return h;
 }
 document.addEventListener('input',e=>{if(e.target.id!=='noteQ')return;const q=e.target.value.trim();document.querySelectorAll('#noteL .row').forEach(r=>r.hidden=!!q&&!r.textContent.includes(q))});
+// المسواق المطلوب داخل صفحة الزوج: نفس القائمة، يأشر عليها ويكمّلها من هنا
+function wantedBlock(){
+  const pend=pendingReq(),open=pend.filter(r=>!r.done).sort((a,b)=>(a.ts||0)-(b.ts||0)),bought=pend.filter(r=>r.done);if(!pend.length)return'';
+  return`<h2>المسواق المطلوب <small>${open.length} · من ${esc(dlabel(ymd(new Date(Math.min(...pend.map(r=>+r.ts||Date.now()))))))}</small></h2><div class="card">${[...open,...bought].map(shopRow).join('')}</div>${bought.length?`<button type="button" class="btn wideb" data-act="shopdone">اكتملت</button>`:''}`;
+}
 function scrHusb(){
   const c=S.car,ca=carAlerts();
-  let h=addShopBox();
+  let h=addShopBox()+wantedBlock();
   if(myRole()!=='wife')h+=noteLink();
   h+=secBlock('h-repairs','إصلاحات المنزل');
   h+=secBlock('h-home');
@@ -1703,6 +1728,7 @@ function screenView(){
   if(s==='wife')return scrWife();
   if(s==='kids')return scrKids();
   if(s==='needs')return scrNeeds();
+  if(s==='notif')return scrNotif();
   if(s==='archive')return scrArchive();
   if(s==='plan')return scrPlan();
   if(s==='prices'||s==='staples')return scrPrices();
@@ -1850,7 +1876,7 @@ function startApp(){
   if(started){render();return}started=true;
   db=Store.db;user=Store.user;S.uid=Store.meta.uid;
   Store.onStatus(paintSync);
-  const cols=['ob','tx','tasks','shop','req','staples','plan','routine','shoplog','items','profiles','kids','nudge','note','cycles','savings','undo'];
+  const cols=['ob','tx','tasks','shop','req','staples','plan','routine','shoplog','items','profiles','kids','nudge','notif','note','cycles','savings','undo'];
   for(const k of cols)db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));S.loaded=1;render();if(k==='shop'&&S.shop.length)migrateShop();if(k==='undo'&&S.undo.length)purgeUndo();if(k==='tx')checkWeek()});
   setInterval(autoReset,60*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoReset()});
   db.doc('settings/main').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};render()});
