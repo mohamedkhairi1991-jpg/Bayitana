@@ -52,12 +52,14 @@ function saveNotif(t){if(!t||!db||!S.uid)return;write(async()=>{await db.collect
 // اللي وصلني من الطرف الثاني، وتنبيه حد الأسبوع للاثنين. nudge: قوائم انبعثت من نسخة قديمة
 function myNotifs(){
   const mine=S.notif.filter(x=>x.by!==S.uid||/^⚠️/u.test(x.text||'')),old=S.nudge.filter(x=>x.by!==S.uid&&!S.notif.some(y=>y.text===x.text&&Math.abs((y.ts||0)-(x.ts||0))<6e4));
+  // القوائم اللي كمّلها الطرف الثاني قبل ما يصير حفظ للإشعارات
+  for(const l of S.shoplog)if(l.by&&l.by!==S.uid&&Date.now()-(l.ts||0)<NDAYS*864e5&&!S.notif.some(y=>/^🛍️/u.test(y.text||'')&&Math.abs((y.ts||0)-(l.ts||0))<12e4)){const t=(l.items||[]).map(i=>i.title||i);old.push({id:l.id,ts:l.ts,by:l.by,text:`🛍️ ${l.who||who(l.by)||'البيت'} كمّل المسواق: ${t.slice(0,3).join('، ')}${t.length>3?` و${t.length-3} غيرها`:''}`})}
   // نفس القائمة تنبعث أكثر من مرة باليوم (كل ما انضاف غرض): يبقى آخر إشعار بس، وبدون السعر
   const day=new Set();
   return[...mine,...old].filter(x=>x.text).sort((a,b)=>(b.ts||0)-(a.ts||0)).filter(x=>{if(!/^(🛒|👋)/u.test(x.text))return true;const d=ymd(new Date(x.ts));return!day.has(d)&&!!day.add(d)}).map(x=>({...x,text:x.text.replace(/، ~[\d,]+ د\.ع$/,'')}));
 }
 const nSeen=()=>+LS.get('nseen')||0;
-const newNotifs=()=>myNotifs().filter(x=>(x.ts||0)>nSeen());
+const newNotifs=()=>myNotifs().filter(x=>(x.ts||0)>nSeen()&&Date.now()-x.ts<3*864e5);
 function scrNotif(){
   const xs=myNotifs(),by={};for(const x of xs)(by[ymd(new Date(x.ts))]=by[ymd(new Date(x.ts))]||[]).push(x);
   const from=S.nFrom===undefined?(S.nFrom=nSeen()):S.nFrom;if(xs.length&&xs[0].ts>nSeen())LS.set('nseen',String(xs[0].ts));
@@ -114,7 +116,8 @@ const RLK=['week','month','year'];
 function periodStart(l){const d=today();if(l==='week'){d.setDate(d.getDate()-((d.getDay()+1)%7))}else if(l==='month')d.setDate(1);else{d.setMonth(0,1)}return d.getTime()}
 const reqOf=l=>S.req.filter(r=>(r.list||'week')===l&&!r.archived);
 const stapleOf=r=>r.staple?S.staples.find(x=>x.id===r.staple):S.staples.find(x=>x.title===r.title);
-const priceOf=r=>(+r.price||unitPrice(r.title))*qtyMul(r.qty);
+const qAmt=q=>{const n=num(q);return n>=500?n:0};
+const priceOf=r=>qAmt(r.qty)||(+r.price||unitPrice(r.title))*qtyMul(r.qty);
 const qtyMul=q=>{q=String(q||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));if(/نص|نصف/.test(q))return .5;if(/ربع/.test(q))return .25;const m=q.match(/\d+(\.\d+)?/);const n=m?+m[0]:1;return n>0&&n<=30?n:1};
 const safeUrl=u=>/^https?:\/\//i.test(String(u||''))?u:'';
 // تصفير تلقائي: المشترى من دورة سابقة يختفي، وغير المشترى يبقى للدورة الجاية
@@ -550,10 +553,10 @@ function openSheet(kind,id){
 function showSheet(h,onSave,cls=''){
   hideToast();
   $('#sheet').innerHTML=`<div class="sheetbg" data-act="bg"><form class="sheet ${cls}" id="sForm" novalidate>${cls?'':'<button type="button" class="xbtn stick" data-act="close" aria-label="إغلاق">✕</button>'}${h}</form></div>`;
-  const f=$('#sForm');f.addEventListener('submit',e=>{e.preventDefault();onSave&&onSave()});
+  const f=$('#sForm');f.addEventListener('submit',e=>{e.preventDefault();onSave&&onSave()});syncHist();
   if(!sheetId)setTimeout(()=>{const i=f.querySelector('#fAmt,#fName,#fModel');if(i&&!f.contains(document.activeElement))i.focus()},60);
 }
-function closeSheet(){$('#sheet').innerHTML='';sheetKind=null}
+function closeSheet(){$('#sheet').innerHTML='';sheetKind=null;syncHist()}
 const num=v=>+String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g,'')||0;
 const g=s=>($(s)?.value||'').trim();
 function mark(s){const el=$(s);if(el){el.style.borderColor='var(--red)';el.focus()}}
@@ -865,7 +868,8 @@ document.addEventListener('click',async e=>{
   if(a==='savesheet'){savingSheet();return}
   if(a==='gopen'){const v=el.dataset.v;S.gOpen=S.gOpen===v?null:v;render();return}
   if(a==='instsheet'){instSheet();return}
-  if(a==='nopen'){openFrom(el.dataset.v);return}
+  if(a==='logcost'){costSheet(el.dataset.id);return}
+  if(a==='nopen'){const v=el.dataset.v;if(v==='bought')go('archive');else openFrom(v);return}
   if(a==='weeksheet'){weekSheet();return}
   if(a==='weektog'){const c=weekCfg();await write(()=>db.doc('settings/main').update({week:{amt:+c.amt||100000,off:!c.off}}));toast(c.off?'التنبيه اشتغل ✓':'التنبيه توقّف');if(c.off)checkWeek();return}
   if(a==='boughtlist'){boughtSheet();return}
@@ -1192,7 +1196,7 @@ function boughtSheet(){
   const rows=tx.map(t=>{const l=S.shoplog.find(x=>x.tx===t.id),shop=isShopTx(t),names=l?(l.items||[]).map(i=>i.title||i):Array.isArray(t.items)?t.items:[];
     return{d:t.date||'',ts:t.ts||0,v:fmt(t.amount),t:shop&&names.length?'مسواق':t.note||(shop?'مسواق':fnm(t.cat||'أخرى')),s:names.length?names.join('، '):t.note&&!shop?fnm(t.cat||''):'',act:l?`data-act="logview" data-id="${esc(l.id)}"`:`data-act="edit" data-kind="tx" data-id="${esc(t.id)}"`}});
   // مسواق اكتمل بدون ما تنكتب كلفته: يظهر بالقائمة وما يدخل بالمجموع
-  for(const l of S.shoplog)if(!l.tx&&!+l.cost&&l.date>=a&&l.date<=z)rows.push({d:l.date,ts:l.ts||0,v:'بدون كلفة',nc:1,t:'مسواق',s:(l.items||[]).map(i=>i.title||i).join('، '),act:`data-act="logview" data-id="${esc(l.id)}"`});
+  for(const l of S.shoplog)if(!l.tx&&!+l.cost&&l.date>=a&&l.date<=z)rows.push({d:l.date,ts:l.ts||0,v:'أضف الكلفة',nc:1,t:'مسواق',s:(l.items||[]).map(i=>i.title||i).join('، '),act:`data-act="logcost" data-id="${esc(l.id)}"`});
   rows.sort((x,y)=>y.d.localeCompare(x.d)||y.ts-x.ts);const G={};for(const r of rows)(G[r.d]=G[r.d]||[]).push(r);
   showSheet(`<h3>المصاريف الجارية</h3><div class="note" style="text-align:start;margin:-10px 0 8px">${esc(cycRange(k))}</div>
   ${rows.length?`<div class="how"><div class="kv tot" style="border-top:0!important"><span>المجموع</span><b>${esc(fmt(tot))}</b></div></div>${Object.entries(G).map(([d,xs])=>`<div class="day">${esc(dfull(d))}</div><div class="card">${xs.map(r=>`<div class="row" ${r.act}><div class="main"><div class="t">${esc(r.t)}</div>${r.s?`<div class="s">${esc(r.s)}</div>`:''}</div><span class="${r.nc?'nc':'amt'}">${esc(r.v)}</span></div>`).join('')}</div>`).join('')}`:'<p>ماكو مشتريات هذا الشهر.</p>'}
@@ -1512,24 +1516,38 @@ function priceSheet(t){
 }
 function shopDoneSheet(){
   const bought=pendingReq().filter(r=>r.done);if(!bought.length)return;
-  sheetKind='shopdone';sheetId='d';const E=bought.map(r=>Math.round(priceOf(r)||0)),N=v=>v?Math.round(v).toLocaleString('en-US'):'';
+  let skip=false;sheetKind='shopdone';sheetId='d';const E=bought.map(r=>Math.round(priceOf(r)||0)),N=v=>v?Math.round(v).toLocaleString('en-US'):'';
   showSheet(`<h3>اكتمل المسواق 🎉</h3>
-  ${fld('fAmt','شكد كلفت؟ (اختياري)','','inputmode="numeric"')}
-  <button type="button" class="linkbtn" id="useSum" style="margin:-8px 0 8px" hidden></button>
+  ${fld('fAmt','المبلغ الكلي (دينار)',N(sum(E,x=>x)),'inputmode="numeric"')}
+  <button type="button" class="linkbtn" id="noCost" style="margin:-8px 0 8px" hidden>ما أعرف المبلغ هسه، كمّلها بدونه</button>
   ${fld('fDate','تاريخ الشراء',ymd(new Date()),'type="date"')}
   <h2>${bought.length===1?'غرض واحد':bought.length===2?'غرضين':bought.length+(bought.length<=10?' أغراض':' غرض')} <small>عدّل السعر اللي تعرفه</small></h2>
   <div class="card">${bought.map((r,i)=>`<label class="srow"><span>${esc(r.title)}${r.qty?` <small>${esc(r.qty)}</small>`:''}</span><input data-pr="${i}" inputmode="numeric" value="${N(E[i])}"></label>`).join('')}</div>
   <div class="acts sticky"><button class="btn">اكتملت</button></div>`,async()=>{
-    const a=num(g('#fAmt')),pr=[...document.querySelectorAll('#sForm [data-pr]')].map(i=>num(i.value)),date=g('#fDate')||ymd(new Date());closeSheet();let txId=null;
+    const a=num(g('#fAmt'));if(!a&&!skip){$('#noCost').hidden=false;return mark('#fAmt')}
+    const pr=[...document.querySelectorAll('#sForm [data-pr]')].map(i=>num(i.value)),date=g('#fDate')||ymd(new Date());closeSheet();let txId=null;
     if(a){const ref=await db.collection('tx').add({type:'expense',amount:a,cat:'أكل وبقالة',date,note:`مسواق · ${bought.length} غرض`,req:'week',items:bought.map(r=>r.title),ts:Date.now(),by:S.uid||''});txId=ref.id}
     const log=await db.collection('shoplog').add({date,items:bought.map((r,i)=>({title:r.title,qty:r.qty||'',price:pr[i]||'',est:pr[i]===E[i],cat:catOf(r)})),cost:a||'',tx:txId,who:me(),ts:Date.now(),by:S.uid||''});
     for(const r of bought)await write(()=>db.collection('req').doc(r.id).update({archived:true,log:log.id}));
     tell(`🛍️ ${me()||'البيت'} كمّل المسواق: ${bought.slice(0,3).map(r=>r.title).join('، ')}${bought.length>3?` و${bought.length-3} غيرها`:''}`);
     setTimeout(()=>{const f=a&&food();toast(f?`اكتمل ✓ ${f.e.name}: ${foodLine(f)}`:'اكتمل المسواق ✓')},60);
   });
-  const up=()=>{const t=[...document.querySelectorAll('#sForm [data-pr]')].reduce((x,i)=>x+num(i.value),0),b=$('#useSum');b.hidden=!t;b.dataset.t=t;b.textContent=`مجموع الأسعار ~${fmt(t)}، اكتبه`};
-  $('#sForm').addEventListener('input',e=>{if(e.target.dataset.pr)up()});
-  $('#useSum').onclick=()=>{$('#fAmt').value=(+$('#useSum').dataset.t).toLocaleString('en-US')};up();
+  // المبلغ الكلي يتبع مجموع الأسعار، لحد ما تكتبه إنت
+  let own=false;
+  $('#sForm').addEventListener('input',e=>{if(e.target.id==='fAmt')own=true;else if(e.target.dataset.pr&&!own)$('#fAmt').value=N([...document.querySelectorAll('#sForm [data-pr]')].reduce((x,i)=>x+num(i.value),0))});
+  $('#noCost').onclick=()=>{skip=true;$('#sForm').requestSubmit()};
+}
+// كلفة قائمة قديمة انحفظت بدون مبلغ
+const logSum=l=>sum(l.items||[],i=>+i.price||qAmt(i.qty));
+function costSheet(id){
+  const x=S.shoplog.find(y=>y.id===id);if(!x||x.tx)return;const t=logSum(x);sheetKind='cost';sheetId=id;
+  showSheet(`<h3>كلفة مسواق ${esc(dfull(x.date))}</h3><div class="note" style="text-align:start;margin:-8px 0 12px">${esc((x.items||[]).map(i=>i.title||i).join('، '))}</div>
+  ${fld('fAmt','المبلغ الكلي (دينار)',t?comma(t):'','inputmode="numeric"')}${t?`<div class="note" style="text-align:start;margin:-4px 0 10px">هذا مجموع أسعار الأغراض، عدّله إذا مو مضبوط.</div>`:''}
+  <div class="acts"><button class="btn">حفظ</button></div>`,async()=>{
+    const a=num(g('#fAmt'));if(!a)return mark('#fAmt');closeSheet();const n=(x.items||[]).length;let ref=null;
+    if(!await write(async()=>{ref=await db.collection('tx').add({type:'expense',amount:a,cat:'أكل وبقالة',date:x.date,note:`مسواق · ${n} غرض`,req:'week',items:(x.items||[]).map(i=>i.title||i),ts:Date.now(),by:S.uid||''})}))return;
+    await write(()=>db.collection('shoplog').doc(id).update({cost:a,tx:ref.id}));toast('انحفظت الكلفة ✓');
+  });
 }
 /* ----- سجل كل مادة: كم مرة، بشكد، وشكد تكفي ----- */
 const isKg=t=>{const c=catItem(t);return!!c&&c[2]==='كغم'};
@@ -1574,7 +1592,7 @@ function scrArchive(){
     if(old.length)h+=`<h2>قبل هذا الشهر</h2><div class="card">${old.map(x=>row(x,`آخر مرة ${dlabel(x.last.date)}`,'')).join('')}</div>`;
     return h;
   }
-  return h+`<div class="card">${L.map(x=>`<div class="row"><div class="main" data-act="logview" data-id="${esc(x.id)}"><div class="t">${esc(dfull(x.date))}</div><div class="s">${[`${(x.items||[]).length} ${(x.items||[]).length===1?'غرض':'أغراض'}`,+x.cost?fmt(x.cost):'',x.who?'كمّلها '+x.who:''].filter(Boolean).map(esc).join(' · ')}</div></div><button class="x" data-act="logdel" data-v="${esc(x.id)}">مسح</button></div>`).join('')}</div>${L.length>1?`<div style="text-align:center;margin-top:12px"><button class="linkbtn dng" data-act="logdel" data-v="all">امسح الكل</button></div>`:''}`;
+  return h+`<div class="card">${L.map(x=>`<div class="row"><div class="main" data-act="logview" data-id="${esc(x.id)}"><div class="t">${esc(dfull(x.date))}</div><div class="s">${[`${(x.items||[]).length} ${(x.items||[]).length===1?'غرض':'أغراض'}`,+x.cost?fmt(x.cost):'بدون كلفة',x.who?'كمّلها '+x.who:''].filter(Boolean).map(esc).join(' · ')}</div></div><button class="x" data-act="logdel" data-v="${esc(x.id)}">مسح</button></div>`).join('')}</div>${L.length>1?`<div style="text-align:center;margin-top:12px"><button class="linkbtn dng" data-act="logdel" data-v="all">امسح الكل</button></div>`:''}`;
 }
 function itemSheet(key){
   const x=itemStats().find(i=>i.key===key);if(!x)return;sheetKind='item';sheetId=key;
@@ -1607,6 +1625,7 @@ function logDelSheet(v){
 function logSheet(id){
   const x=S.shoplog.find(y=>y.id===id);if(!x)return;sheetKind='log';sheetId=id;
   showSheet(`<h3>مسواق ${esc(dfull(x.date))}</h3>${+x.cost?`<div class="note" style="text-align:start;margin:0 0 10px">الكلفة: ${esc(fmt(x.cost))}</div>`:''}<div class="card">${(x.items||[]).map(i=>`<div class="row"><div class="main"><div class="t">${esc(i.title||i)}</div>${i.qty?`<div class="s">${esc(i.qty)}</div>`:''}</div>${+i.price?`<span class="amt">${esc(fmt(i.price))}</span>`:''}</div>`).join('')}</div>
+  ${x.tx?'':`<button type="button" class="linkbtn" data-act="logcost" data-id="${esc(id)}">${+x.cost?'':'+ أضف الكلفة'}</button>`}
   <div class="acts" style="margin-top:14px"><button class="btn" type="button" data-act="logrepeat" data-id="${esc(id)}">رجّعها للمسواق</button></div>`);
 }
 /* ----- الزوج والزوجة والأطفال ----- */
@@ -1740,12 +1759,33 @@ function screenView(){
   if(s==='fixed')return vOb();
   return scrHome();
 }
-function go(scr){if(scr==='shop'&&!['archive','prices','shop'].includes(S.screen))SCR_BACK.shop=S.screen==='husb'?'husb':'home';if(scr==='notes')SCR_BACK.notes=S.screen==='wife'?'wife':'husb';if(scr==='budget'&&S.screen==='home')S.bOpen=null;if(scr==='spend'||scr==='fixed')S.month=curCyc();S.screen=scr;S.gOpen=null;render();scrollTo(0,0)}
+function go(scr){if(scr==='shop'&&!['archive','prices','shop'].includes(S.screen))SCR_BACK.shop=S.screen==='husb'?'husb':'home';if(scr==='notes')SCR_BACK.notes=S.screen==='wife'?'wife':'husb';if(scr==='budget'&&S.screen==='home')S.bOpen=null;if(scr==='spend'||scr==='fixed')S.month=curCyc();S.screen=scr;S.gOpen=null;render();scrollTo(0,0);syncHist()}
 const goBought=()=>{closeSheet();go(myRole()==='husband'?'archive':'wife')};
+/* زر العودة بالمتصفح (وبالتطبيق المنصّب من المتصفح): كل شاشة أو نافذة تنفتح إلها خطوة بسجل المتصفح،
+ * فالعودة ترجّع خطوة وحدة داخل بيتنا، وما يطلع إلا من الرئيسية. تطبيق الأندرويد عنده backButton */
+let HS=[0],histSkip=0,histT=null;
+const histDepth=()=>{let n=0,x=S.screen;while(x&&x!=='home'&&n<6){x=SCR_BACK[x]||'home';n++}return n+(sheetKind?1:0)};
+function syncHist(){if(NATIVE)return;clearTimeout(histT);histT=setTimeout(()=>{
+  if(histSkip)return;const w=histDepth();let back=0;
+  while(HS.length>1&&HS[HS.length-2]>=w){HS.pop();back++}
+  if(back){histSkip=1;history.go(-back);return} // يكمل من popstate
+  const top=HS[HS.length-1];
+  if(top<w){HS.push(w);history.pushState({d:w,i:HS.length-1},'')}
+  else if(top>w){HS[HS.length-1]=w;history.replaceState({d:w,i:HS.length-1},'')}
+},0)}
 function goBack(){if(sheetKind){closeSheet();return true}if(S.screen==='home')return false;go(SCR_BACK[S.screen]||'home');return true}
 
 /* ---------- تطبيق الأندرويد: إشعارات على الجهاز ---------- */
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+if(!NATIVE){
+  const i0=(history.state&&history.state.i)||0;if(i0>0){histSkip=1;history.go(-i0)}
+  addEventListener('popstate',e=>{
+    if(histSkip){histSkip=0;syncHist();return}
+    const st=e.state||{},d=st.d||0;HS=HS.slice(0,Math.min(HS.length,(st.i||0)+1));
+    for(let n=0;n<8&&histDepth()>d&&goBack();n++);
+    syncHist();
+  });
+}
 const PL=n=>NATIVE&&CAP.Plugins?CAP.Plugins[n]:null;
 const LN=PL('LocalNotifications'),BR=PL('CapacitorBackgroundRunner'),BAT=PL('Battery'),CApp=PL('App'),PU=PL('BayPush');
 let lnSig='',lnTimer=null,batOff=false,batBrand='';
