@@ -30,8 +30,8 @@ const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const S={ob:[],tx:[],tasks:[],shop:[],req:[],staples:[],plan:[],routine:[],shoplog:[],kids:[],nudge:[],notif:[],note:[],cycles:[],savings:[],undo:[],bOpen:null,calM:null,calD:null,screen:'home',bView:'month',items:[],profiles:[],reqList:'week',settings:{},car:{},tab:'home',sub:{house:'req'},expP:'month',month:ymOf(new Date()),loaded:0,canWrite:true,uid:null,names:{},asked:new Set()};
 let db=null,user=null;
 const dlabel=s=>{const d=pd(s);return d.getDate()+' '+MONTHS[d.getMonth()]};
-// التاريخ كامل: الخميس 31 كانون الأول (والسنة إذا مو هذه السنة)
-const dfull=s=>{const d=pd(s);return`${DOW[d.getDay()]} ${dlabel(s)}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}`};
+// التاريخ كامل: الخميس 31 كانون الأول (والسنة إذا التاريخ بعيد)
+const dfull=s=>{const d=pd(s);return`${DOW[d.getDay()]} ${dlabel(s)}${Math.abs(Date.now()-d)>180*864e5?' '+d.getFullYear():''}`};
 const monthLabel=k=>{const d=pd(k+'-01');return MONTHS[d.getMonth()]+' '+d.getFullYear()};
 const shiftMonth=(k,n)=>{const d=pd(k+'-01');d.setMonth(d.getMonth()+n);return ymOf(d)};
 const dueIn=(k,day)=>{const d=pd(k+'-01');const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d};
@@ -1196,7 +1196,7 @@ function boughtSheet(){
   const rows=tx.map(t=>{const l=S.shoplog.find(x=>x.tx===t.id),shop=isShopTx(t),names=l?(l.items||[]).map(i=>i.title||i):Array.isArray(t.items)?t.items:[];
     return{d:t.date||'',ts:t.ts||0,v:fmt(t.amount),t:shop&&names.length?'مسواق':t.note||(shop?'مسواق':fnm(t.cat||'أخرى')),s:names.length?names.join('، '):t.note&&!shop?fnm(t.cat||''):'',act:l?`data-act="logview" data-id="${esc(l.id)}"`:`data-act="edit" data-kind="tx" data-id="${esc(t.id)}"`}});
   // مسواق اكتمل بدون ما تنكتب كلفته: يظهر بالقائمة وما يدخل بالمجموع
-  for(const l of S.shoplog)if(!l.tx&&!+l.cost&&l.date>=a&&l.date<=z)rows.push({d:l.date,ts:l.ts||0,v:'أضف الكلفة',nc:1,t:'مسواق',s:(l.items||[]).map(i=>i.title||i).join('، '),act:`data-act="logcost" data-id="${esc(l.id)}"`});
+  for(const l of S.shoplog)if(!l.tx&&!+l.cost&&l.date>=a&&l.date<=z)rows.push({d:l.date,ts:l.ts||0,v:logSum(l)?fmt(logSum(l)):'أضف الكلفة',nc:1,t:'مسواق',s:(l.items||[]).map(i=>i.title||i).join('، '),act:`data-act="logcost" data-id="${esc(l.id)}"`});
   rows.sort((x,y)=>y.d.localeCompare(x.d)||y.ts-x.ts);const G={};for(const r of rows)(G[r.d]=G[r.d]||[]).push(r);
   showSheet(`<h3>المصاريف الجارية</h3><div class="note" style="text-align:start;margin:-10px 0 8px">${esc(cycRange(k))}</div>
   ${rows.length?`<div class="how"><div class="kv tot" style="border-top:0!important"><span>المجموع</span><b>${esc(fmt(tot))}</b></div></div>${Object.entries(G).map(([d,xs])=>`<div class="day">${esc(dfull(d))}</div><div class="card">${xs.map(r=>`<div class="row" ${r.act}><div class="main"><div class="t">${esc(r.t)}</div>${r.s?`<div class="s">${esc(r.s)}</div>`:''}</div><span class="${r.nc?'nc':'amt'}">${esc(r.v)}</span></div>`).join('')}</div>`).join('')}`:'<p>ماكو مشتريات هذا الشهر.</p>'}
@@ -1436,7 +1436,7 @@ function scrShop(){
     if(myRole()!=='husband')h+=open.some(r=>(r.ts||0)>lastSent())?`<button type="button" class="btn wideb" data-act="sendlist">خلصت القائمة، أرسلها للزوج</button>`:`<div class="pills"><button type="button" class="pill" data-act="nudge">👋 ذكّر الزوج</button></div>`;
     h+=`<div class="pills"><a class="pill" href="https://wa.me/?text=${esc(encodeURIComponent(shareText(open)))}" target="_blank" rel="noopener">📤 واتساب</a></div>`;
   }
-  if(pend.length){const est=sum(open,priceOf)+sum(bought,priceOf);h+=`<div class="shopbar"><div><small>${bought.length?`انشترى ${bought.length} من ${pend.length}`:'التقدير'}</small><b>${est?'~'+esc(fmt(est)):'—'}</b></div><button type="button" data-act="shopdone" ${bought.length?'':'disabled'}>اكتملت</button></div>`}
+  if(pend.length){const est=sum(open,priceOf)+sum(bought,priceOf);h+=`<div class="shopbar"><div><small>${bought.length?`انشترى ${bought.length} من ${pend.length}`:'الكلفة الكلية'}</small><b>${est?'~'+esc(fmt(est)):'—'}</b></div><button type="button" data-act="shopdone" ${bought.length?'':'disabled'}>اكتملت</button></div>`}
   if(open.length>1)h+=`<div style="text-align:center;margin-top:14px"><button class="linkbtn dng" data-act="cancelall">إلغاء القائمة كلها</button></div>`;
   h+=`<div class="pills foot"><button class="pill" data-act="shoprem">🔔 ${esc(remTxt())}</button><button class="pill" data-act="scr" data-v="archive">🗂 السابق</button><button class="pill" data-act="scr" data-v="prices">🏷 الأسعار</button></div>`;
   return h;
@@ -1527,7 +1527,7 @@ function shopDoneSheet(){
     const a=num(g('#fAmt'));if(!a&&!skip){$('#noCost').hidden=false;return mark('#fAmt')}
     const pr=[...document.querySelectorAll('#sForm [data-pr]')].map(i=>num(i.value)),date=g('#fDate')||ymd(new Date());closeSheet();let txId=null;
     if(a){const ref=await db.collection('tx').add({type:'expense',amount:a,cat:'أكل وبقالة',date,note:`مسواق · ${bought.length} غرض`,req:'week',items:bought.map(r=>r.title),ts:Date.now(),by:S.uid||''});txId=ref.id}
-    const log=await db.collection('shoplog').add({date,items:bought.map((r,i)=>({title:r.title,qty:r.qty||'',price:pr[i]||'',est:pr[i]===E[i],cat:catOf(r)})),cost:a||'',tx:txId,who:me(),ts:Date.now(),by:S.uid||''});
+    const log=await db.collection('shoplog').add({date,items:bought.map((r,i)=>({title:r.title,qty:r.qty||'',price:pr[i]||'',est:pr[i]===E[i],cat:catOf(r)})),cost:a||'',tx:txId,nocost:!a,who:me(),ts:Date.now(),by:S.uid||''});
     for(const r of bought)await write(()=>db.collection('req').doc(r.id).update({archived:true,log:log.id}));
     tell(`🛍️ ${me()||'البيت'} كمّل المسواق: ${bought.slice(0,3).map(r=>r.title).join('، ')}${bought.length>3?` و${bought.length-3} غيرها`:''}`);
     setTimeout(()=>{const f=a&&food();toast(f?`اكتمل ✓ ${f.e.name}: ${foodLine(f)}`:'اكتمل المسواق ✓')},60);
@@ -1537,16 +1537,26 @@ function shopDoneSheet(){
   $('#sForm').addEventListener('input',e=>{if(e.target.id==='fAmt')own=true;else if(e.target.dataset.pr&&!own)$('#fAmt').value=N([...document.querySelectorAll('#sForm [data-pr]')].reduce((x,i)=>x+num(i.value),0))});
   $('#noCost').onclick=()=>{skip=true;$('#sForm').requestSubmit()};
 }
-// كلفة قائمة قديمة انحفظت بدون مبلغ
+// كلفة القائمة: المبلغ المكتوب، وإذا ماكو فمجموع أسعار أغراضها
 const logSum=l=>sum(l.items||[],i=>+i.price||qAmt(i.qty));
+const logCost=l=>+l.cost||logSum(l);
+const logTx=l=>'log-'+l.id; // معرّف ثابت: الجهازين ما يسجلون نفس القائمة مرتين
+const putLogTx=(l,a)=>write(async()=>{await db.collection('tx').doc(logTx(l)).set({type:'expense',amount:a,cat:'أكل وبقالة',date:l.date,note:`مسواق · ${(l.items||[]).length} غرض`,req:'week',items:(l.items||[]).map(i=>i.title||i),ts:l.ts||Date.now(),by:l.by||S.uid||''});await db.collection('shoplog').doc(l.id).update({cost:a,tx:logTx(l)})});
+// قائمة من هذا الشهر بيها أسعار وما انحسبت: تنحسب وحدها ضمن المصاريف الجارية
+let logT=null;
+function checkLogs(){clearTimeout(logT);logT=setTimeout(async()=>{
+  if(!S.loaded||Store.status.state!=='ok'||Store.status.pending)return;const a=cycStart(curCyc());
+  for(const l of S.shoplog)if(!l.tx&&!+l.cost&&!l.nocost&&(l.date||'')>=a){const t=logSum(l);if(t)await putLogTx(l,t)}
+},1200)}
 function costSheet(id){
-  const x=S.shoplog.find(y=>y.id===id);if(!x||x.tx)return;const t=logSum(x);sheetKind='cost';sheetId=id;
+  const x=S.shoplog.find(y=>y.id===id);if(!x)return;const t=logCost(x);sheetKind='cost';sheetId=id;
   showSheet(`<h3>كلفة مسواق ${esc(dfull(x.date))}</h3><div class="note" style="text-align:start;margin:-8px 0 12px">${esc((x.items||[]).map(i=>i.title||i).join('، '))}</div>
-  ${fld('fAmt','المبلغ الكلي (دينار)',t?comma(t):'','inputmode="numeric"')}${t?`<div class="note" style="text-align:start;margin:-4px 0 10px">هذا مجموع أسعار الأغراض، عدّله إذا مو مضبوط.</div>`:''}
+  ${fld('fAmt','الكلفة الكلية (دينار)',t?comma(t):'','inputmode="numeric"')}
   <div class="acts"><button class="btn">حفظ</button></div>`,async()=>{
-    const a=num(g('#fAmt'));if(!a)return mark('#fAmt');closeSheet();const n=(x.items||[]).length;let ref=null;
-    if(!await write(async()=>{ref=await db.collection('tx').add({type:'expense',amount:a,cat:'أكل وبقالة',date:x.date,note:`مسواق · ${n} غرض`,req:'week',items:(x.items||[]).map(i=>i.title||i),ts:Date.now(),by:S.uid||''})}))return;
-    await write(()=>db.collection('shoplog').doc(id).update({cost:a,tx:ref.id}));toast('انحفظت الكلفة ✓');
+    const a=num(g('#fAmt'));if(!a)return mark('#fAmt');closeSheet();
+    if(x.tx&&S.tx.some(y=>y.id===x.tx)){await write(()=>db.collection('tx').doc(x.tx).update({amount:a}));await write(()=>db.collection('shoplog').doc(id).update({cost:a}))}
+    else await putLogTx(x,a);
+    toast('انحفظت الكلفة ✓');
   });
 }
 /* ----- سجل كل مادة: كم مرة، بشكد، وشكد تكفي ----- */
@@ -1592,7 +1602,7 @@ function scrArchive(){
     if(old.length)h+=`<h2>قبل هذا الشهر</h2><div class="card">${old.map(x=>row(x,`آخر مرة ${dlabel(x.last.date)}`,'')).join('')}</div>`;
     return h;
   }
-  return h+`<div class="card">${L.map(x=>`<div class="row"><div class="main" data-act="logview" data-id="${esc(x.id)}"><div class="t">${esc(dfull(x.date))}</div><div class="s">${[`${(x.items||[]).length} ${(x.items||[]).length===1?'غرض':'أغراض'}`,+x.cost?fmt(x.cost):'بدون كلفة',x.who?'كمّلها '+x.who:''].filter(Boolean).map(esc).join(' · ')}</div></div><button class="x" data-act="logdel" data-v="${esc(x.id)}">مسح</button></div>`).join('')}</div>${L.length>1?`<div style="text-align:center;margin-top:12px"><button class="linkbtn dng" data-act="logdel" data-v="all">امسح الكل</button></div>`:''}`;
+  return h+`<div class="card">${L.map(x=>`<div class="row"><div class="main" data-act="logview" data-id="${esc(x.id)}"><div class="t">${esc(dfull(x.date))}</div><div class="s">${[`${(x.items||[]).length} ${(x.items||[]).length===1?'غرض':'أغراض'}`,logCost(x)?fmt(logCost(x)):'بدون كلفة',x.who?'كمّلها '+x.who:''].filter(Boolean).map(esc).join(' · ')}</div></div><button class="x" data-act="logdel" data-v="${esc(x.id)}">مسح</button></div>`).join('')}</div>${L.length>1?`<div style="text-align:center;margin-top:12px"><button class="linkbtn dng" data-act="logdel" data-v="all">امسح الكل</button></div>`:''}`;
 }
 function itemSheet(key){
   const x=itemStats().find(i=>i.key===key);if(!x)return;sheetKind='item';sheetId=key;
@@ -1606,7 +1616,7 @@ function boughtBlock(){
   const N=newLogs();
   if(!N.length)return''; // بعد يوم يختفي، والقوائم تبقى بـ"السابق" بشاشة المسواق
   const open=pendingReq().filter(r=>!r.done),cx=cancelledForMe();
-  return`<h2>🛍️ انشترى</h2>`+N.map((l,i)=>`<div class="card bought"><div class="ghd">${esc(l.who||'')} ${esc(dfull(l.date))}</div>${(l.items||[]).map(x=>`<div class="row" style="min-height:44px;padding-block:8px"><div class="main"><div class="t">${esc(x.title)}</div></div><span style="color:var(--mute)">${esc(x.qty||'')}</span></div>`).join('')}${i===0&&open.length?`<div class="bx">بعده بالانتظار: ${esc(open.slice(0,8).map(r=>r.title).join('، '))}${open.length>8?'…':''}</div>`:''}${i===0&&cx.length?`<div class="bx">انلغى: ${esc(cx.map(r=>r.title).join('، '))}</div>`:''}<div style="padding:10px 14px"><button class="btn" style="width:100%" data-act="got" data-id="${esc(l.id)}">وصلت ✓</button></div></div>`).join('');
+  return`<h2>🛍️ انشترى</h2>`+N.map((l,i)=>`<div class="card bought"><div class="ghd">${esc(l.who||'')} ${esc(dfull(l.date))}</div>${(l.items||[]).map(x=>`<div class="row" style="min-height:44px;padding-block:8px"><div class="main"><div class="t">${esc(x.title)}</div></div><span style="color:var(--mute)">${esc(qAmt(x.qty)?'':x.qty||'')}</span></div>`).join('')}${logCost(l)?totRow(logCost(l),l.id):''}${i===0&&open.length?`<div class="bx">بعده بالانتظار: ${esc(open.slice(0,8).map(r=>r.title).join('، '))}${open.length>8?'…':''}</div>`:''}${i===0&&cx.length?`<div class="bx">انلغى: ${esc(cx.map(r=>r.title).join('، '))}</div>`:''}<div style="padding:10px 14px"><button class="btn" style="width:100%" data-act="got" data-id="${esc(l.id)}">وصلت ✓</button></div></div>`).join('');
 }
 function logDelSheet(v){
   const xs=v==='all'?S.shoplog.slice():S.shoplog.filter(x=>x.id===v);if(!xs.length)return;
@@ -1622,10 +1632,11 @@ function logDelSheet(v){
     toast('انمسح ✓');
   });
 }
+const totRow=(t,id)=>`<div class="row totr" data-act="logcost" data-id="${esc(id)}"><div class="main">الكلفة الكلية</div><span class="${t?'amt':'nc'}">${t?esc(fmt(t)):'أضف الكلفة'}</span></div>`;
 function logSheet(id){
   const x=S.shoplog.find(y=>y.id===id);if(!x)return;sheetKind='log';sheetId=id;
-  showSheet(`<h3>مسواق ${esc(dfull(x.date))}</h3>${+x.cost?`<div class="note" style="text-align:start;margin:0 0 10px">الكلفة: ${esc(fmt(x.cost))}</div>`:''}<div class="card">${(x.items||[]).map(i=>`<div class="row"><div class="main"><div class="t">${esc(i.title||i)}</div>${i.qty?`<div class="s">${esc(i.qty)}</div>`:''}</div>${+i.price?`<span class="amt">${esc(fmt(i.price))}</span>`:''}</div>`).join('')}</div>
-  ${x.tx?'':`<button type="button" class="linkbtn" data-act="logcost" data-id="${esc(id)}">${+x.cost?'':'+ أضف الكلفة'}</button>`}
+  const tot=logCost(x);
+  showSheet(`<h3>مسواق ${esc(dfull(x.date))}</h3><div class="card">${(x.items||[]).map(i=>{const pr=+i.price||qAmt(i.qty);return`<div class="row"><div class="main"><div class="t">${esc(i.title||i)}</div>${i.qty&&!qAmt(i.qty)?`<div class="s">${esc(i.qty)}</div>`:''}</div>${pr?`<span class="amt">${esc(fmt(pr))}</span>`:''}</div>`}).join('')}${totRow(tot,id)}</div>
   <div class="acts" style="margin-top:14px"><button class="btn" type="button" data-act="logrepeat" data-id="${esc(id)}">رجّعها للمسواق</button></div>`);
 }
 /* ----- الزوج والزوجة والأطفال ----- */
@@ -1917,9 +1928,9 @@ function startApp(){
   gate.hidden=true;gate.innerHTML='';$('#app').hidden=false;
   if(started){render();return}started=true;
   db=Store.db;user=Store.user;S.uid=Store.meta.uid;
-  Store.onStatus(paintSync);
+  Store.onStatus(paintSync);Store.onStatus(st=>{if(st.state==='ok'&&!st.pending)checkLogs()});
   const cols=['ob','tx','tasks','shop','req','staples','plan','routine','shoplog','items','profiles','kids','nudge','notif','note','cycles','savings','undo'];
-  for(const k of cols)db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));S.loaded=1;render();if(k==='shop'&&S.shop.length)migrateShop();if(k==='undo'&&S.undo.length)purgeUndo();if(k==='tx')checkWeek()});
+  for(const k of cols)db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));S.loaded=1;render();if(k==='shop'&&S.shop.length)migrateShop();if(k==='undo'&&S.undo.length)purgeUndo();if(k==='tx')checkWeek();if(k==='shoplog')checkLogs()});
   setInterval(autoReset,60*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoReset()});
   db.doc('settings/main').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};render()});
   db.doc('settings/week').onSnapshot(s=>{S.weekDoc=s.exists?{...s.data()}:{};S.weekReady=1;checkWeek()});
