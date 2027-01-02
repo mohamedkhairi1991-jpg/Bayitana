@@ -52,7 +52,9 @@ function saveNotif(t){if(!t||!db||!S.uid)return;write(async()=>{await db.collect
 // اللي وصلني من الطرف الثاني، وتنبيه حد الأسبوع للاثنين. nudge: قوائم انبعثت من نسخة قديمة
 function myNotifs(){
   const mine=S.notif.filter(x=>x.by!==S.uid||/^⚠️/u.test(x.text||'')),old=S.nudge.filter(x=>x.by!==S.uid&&!S.notif.some(y=>y.text===x.text&&Math.abs((y.ts||0)-(x.ts||0))<6e4));
-  return[...mine,...old].filter(x=>x.text).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  // نفس القائمة تنبعث أكثر من مرة باليوم (كل ما انضاف غرض): يبقى آخر إشعار بس، وبدون السعر
+  const day=new Set();
+  return[...mine,...old].filter(x=>x.text).sort((a,b)=>(b.ts||0)-(a.ts||0)).filter(x=>{if(!/^(🛒|👋)/u.test(x.text))return true;const d=ymd(new Date(x.ts));return!day.has(d)&&!!day.add(d)}).map(x=>({...x,text:x.text.replace(/، ~[\d,]+ د\.ع$/,'')}));
 }
 const nSeen=()=>+LS.get('nseen')||0;
 const newNotifs=()=>myNotifs().filter(x=>(x.ts||0)>nSeen());
@@ -1250,7 +1252,7 @@ function scrHome(){
   ${tile('budget',bl,0,{wide:true,extra:bx})}
   ${tile('shop','',open.length)}
   ${tile('kids','',kOpen)}
-  ${tile('husb','',hOpen+open.length,{late:hLate})}
+  ${tile('husb','',hOpen,{late:hLate})}
   ${tile('wife','',rtLeft+laund+wOpen+(role==='wife'?newLogs().length:0))}
   ${tile('needs','',S.items.filter(i=>i.sec==='need'&&!i.done).length,{wide:true})}
   </div>`;
@@ -1471,8 +1473,8 @@ async function sendToHusband(kind,text){
   toast(Store.meta.members===1?'انحفظت، بس الطرف الثاني بعده ما منضم للتطبيق':navigator.onLine?'انبعثت للزوج ✓':'تنبعث أول ما يرجع النت');
 }
 async function sendList(){
-  const open=pendingReq().filter(r=>!r.done);if(!open.length)return;const est=sum(open,priceOf);
-  await sendToHusband('list',`🛒 ${me()||'البيت'}: قائمة المسواق جاهزة، ${open.length} ${open.length===1?'غرض':'أغراض'}${est?`، ~${fmt(est)}`:''}`);
+  const open=pendingReq().filter(r=>!r.done);if(!open.length)return;
+  await sendToHusband('list',`🛒 ${me()||'البيت'}: قائمة المسواق جاهزة، ${open.length} ${open.length===1?'غرض':'أغراض'}`);
 }
 async function nudge(){
   const open=pendingReq().filter(r=>!r.done);if(!open.length)return;
@@ -1619,10 +1621,10 @@ function scrNotes(){
   return h;
 }
 document.addEventListener('input',e=>{if(e.target.id!=='noteQ')return;const q=e.target.value.trim();document.querySelectorAll('#noteL .row').forEach(r=>r.hidden=!!q&&!r.textContent.includes(q))});
-// المسواق المطلوب داخل صفحة الزوج: نفس القائمة، يأشر عليها ويكمّلها من هنا
+// صفحة الزوج: سطر واحد للمسواق، والقائمة تنفتح من ينضغط
 function wantedBlock(){
-  const pend=pendingReq(),open=pend.filter(r=>!r.done).sort((a,b)=>(a.ts||0)-(b.ts||0)),bought=pend.filter(r=>r.done);if(!pend.length)return'';
-  return`<h2>المسواق المطلوب <small>${open.length} · من ${esc(dlabel(ymd(new Date(Math.min(...pend.map(r=>+r.ts||Date.now()))))))}</small></h2><div class="card">${[...open,...bought].map(shopRow).join('')}</div>${bought.length?`<button type="button" class="btn wideb" data-act="shopdone">اكتملت</button>`:''}`;
+  const n=pendingReq().filter(r=>!r.done).length;if(!n)return'';
+  return`<button class="linkrow" data-act="scr" data-v="shop" style="margin-bottom:10px"><span>🛒 المسواق المطلوب <small style="color:var(--mute)">${n} ${n===1?'غرض':'أغراض'}</small></span><span class="go">‹</span></button>`;
 }
 function scrHusb(){
   const c=S.car,ca=carAlerts();
@@ -1738,7 +1740,7 @@ function screenView(){
   if(s==='fixed')return vOb();
   return scrHome();
 }
-function go(scr){if(scr==='notes')SCR_BACK.notes=S.screen==='wife'?'wife':'husb';if(scr==='budget'&&S.screen==='home')S.bOpen=null;if(scr==='spend'||scr==='fixed')S.month=curCyc();S.screen=scr;S.gOpen=null;render();scrollTo(0,0)}
+function go(scr){if(scr==='shop'&&!['archive','prices','shop'].includes(S.screen))SCR_BACK.shop=S.screen==='husb'?'husb':'home';if(scr==='notes')SCR_BACK.notes=S.screen==='wife'?'wife':'husb';if(scr==='budget'&&S.screen==='home')S.bOpen=null;if(scr==='spend'||scr==='fixed')S.month=curCyc();S.screen=scr;S.gOpen=null;render();scrollTo(0,0)}
 const goBought=()=>{closeSheet();go(myRole()==='husband'?'archive':'wife')};
 function goBack(){if(sheetKind){closeSheet();return true}if(S.screen==='home')return false;go(SCR_BACK[S.screen]||'home');return true}
 

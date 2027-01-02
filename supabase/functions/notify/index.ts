@@ -111,7 +111,7 @@ Deno.serve(async (req) => {
     const events = (Array.isArray(body.events) ? body.events : []).map((e: unknown) => String(e).slice(0, 160)).slice(0, 20);
     if (!events.length) return json({ ok: true, sent: 0 });
     const { data: subs } = await sb.from("push_subs").select("*").eq("household_id", m.household_id).neq("user_id", u.user.id);
-    const sent = await sendTo(subs || [], { title: "بيتنا", body: events.join("\n"), tag: "partner-" + Date.now(), url: events.some((e: string) => /^(🛒|👋)/u.test(e)) ? "./#shop" : events.some((e: string) => /^🛍️/u.test(e)) ? "./#bought" : events.some((e: string) => /^⚠️/u.test(e)) ? "./#budget" : "./" });
+    const sent = await sendTo(subs || [], { title: "بيتنا", body: events.join("\n"), tag: events.every((e: string) => /^(🛒|👋)/u.test(e)) ? "list" : "partner-" + Date.now(), url: events.some((e: string) => /^(🛒|👋)/u.test(e)) ? "./#shop" : events.some((e: string) => /^🛍️/u.test(e)) ? "./#bought" : events.some((e: string) => /^⚠️/u.test(e)) ? "./#budget" : "./" });
     return json({ ok: true, sent });
   } catch (e: any) {
     console.error(e);
